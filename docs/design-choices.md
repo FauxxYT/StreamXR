@@ -228,7 +228,18 @@ even where they look like something to "fix".
 - The video title opens the Description tab (and folds it again); the channel name opens
   the Channel panel (and folds it again).
 - A title too long for the controls panel scrolls like a marquee: still for 2 s, slides at
-  60 px/s, rests 1.5 s at the end, then starts over.
+  60 px/s, rests 1.5 s at the end, then starts over. The info line under it does the same when
+  it doesn't fit (the maintainer, 2026-11-10: a long content warning was cut off), on every
+  site; a line that fits doesn't move.
+- A Twitch clip opened in VR plays **on its own and only the clip**: its part of its VOD (a
+  clip's own video can't be drawn), with a seek bar of the clip's length, a pause at its end,
+  and Play there replays it (the maintainer, 2026-11-10; first "keep watching the VOD", changed
+  after testing). Kept after asking again (the maintainer, 2026-11-10): Twitch still blocks
+  drawing a clip's own video, and fetching it ourselves would break decision 0002.
+- Twitch's Low latency switch (Settings → Playback) shows on live streams only: Twitch has none
+  for a VOD.
+- Twitch's Unfollow question confirms in Twitch Purple, not the danger red (the maintainer,
+  2026-11-10; Twitch's own asks in purple).
 - A card's grey line too long for it (e.g. "1.2M vistas · Transmitido hace 2 horas")
   scrolls the same way **only while the card is pointed at** (the maintainer, 2026-11-07:
   calmer than every card moving, and it's the card being read), still for 1 s first; not

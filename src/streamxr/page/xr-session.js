@@ -84,7 +84,7 @@
     for (const ms of RETRY_WAITS) {
       await wait(ms);
       if (navigator.userActivation && !navigator.userActivation.isActive) break;   // the click no longer counts
-      console.warn(`[streamxr] VR closed before its first frame, asking again after ${ms} ms`);
+      ns.log.warn(`[streamxr] VR closed before its first frame, asking again after ${ms} ms`);
       try { return await startOnce(provider, fmt, listener, opts); }
       catch (err) {
         // Still shutting down (NotSupportedError) or closed at once again: wait and try again.
@@ -118,7 +118,7 @@
       const ar = known != null ? known : !!opts.passthrough;
       if (ar) {
         try { session = await navigator.xr.requestSession('immersive-ar', { optionalFeatures: FEATURES }); }
-        catch (err) { console.warn('[streamxr] see-through session refused, starting VR:', err); }
+        catch (err) { ns.log.warn('[streamxr] see-through session refused, starting VR:', err); }
       }
       if (!session) session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: FEATURES });
     } catch (err) {
@@ -247,19 +247,19 @@
       try {
         const vaos = ns.gl.vertexArrays(gl);
         if (vaos && ns.pauseOverlay) pauseOverlay = ns.pauseOverlay.createPauseOverlay(gl, vaos);
-      } catch (err) { console.warn('[streamxr] pause overlay disabled:', err); }
+      } catch (err) { ns.log.warn('[streamxr] pause overlay disabled:', err); }
 
       // Captions over the video (the site's caption lines: siteSide.captions()). Optional.
       let captionsOverlay = null;
       try {
         const vaos = ns.gl.vertexArrays(gl);
         if (vaos && ns.captionsOverlay && siteSide.captions) captionsOverlay = ns.captionsOverlay.create(gl, vaos);
-      } catch (err) { console.warn('[streamxr] captions disabled:', err); }
+      } catch (err) { ns.log.warn('[streamxr] captions disabled:', err); }
 
       // Controller models are optional: VR still works without them.
       let controllers = null;
       try { controllers = ns.controllers ? ns.controllers.create(gl) : null; }
-      catch (err) { console.warn('[streamxr] controllers disabled:', err); }
+      catch (err) { ns.log.warn('[streamxr] controllers disabled:', err); }
 
       // yaw: the direction you faced at the last recenter (the sphere is turned by it);
       // wantRecenter: set by the grip / Recenter button, handled at the next frame;
@@ -272,7 +272,7 @@
       // recenterFade: { at (ms), done (recentered yet) } while a fade runs.
       const FADE_OUT = 120, FADE_IN = 180;
       let recenterFade = null, fadePass = null;
-      try { fadePass = ns.fadePass ? ns.fadePass.create(gl) : null; } catch (err) { console.warn('[streamxr] recenter fade off:', err); }
+      try { fadePass = ns.fadePass ? ns.fadePass.create(gl) : null; } catch (err) { ns.log.warn('[streamxr] recenter fade off:', err); }
       const askRecenter = () => {
         if (!fadePass) { wantRecenter = true; return; }
         if (!recenterFade) recenterFade = { at: performance.now(), done: false };
@@ -332,12 +332,12 @@
           state: () => ({ ...siteSide.state(), viewSettings: viewSettings(),
             format: { current: fmt, options: formatOptions() } }),            // what's on screen (cinema during ads)
         }, siteSide.site) : null;
-      } catch (err) { console.warn('[streamxr] VR panel disabled:', err); }
+      } catch (err) { ns.log.warn('[streamxr] VR panel disabled:', err); }
       // Run a panel call; if it throws, log it and switch the panel off for the rest of the
       // session instead of breaking the video (the panel is optional).
       const panelSafely = (what, fn) => {
         if (!panel) return;
-        try { fn(); } catch (err) { console.warn(`[streamxr] VR panel ${what} failed, turning it off:`, err); panel = null; }
+        try { fn(); } catch (err) { ns.log.warn(`[streamxr] VR panel ${what} failed, turning it off:`, err); panel = null; }
       };
 
       panelSafely('targets', () => panel.setTargets([view.interaction]));   // cinema screen handles
@@ -423,7 +423,7 @@
         yaw = wrapAngle(yaw + offYaw * k); pitch += offPitch * k;
         if (Math.abs(offYaw) < S.followDone * D2R && Math.abs(offPitch) < S.followDone * D2R) { following = false; awaySince = 0; }
         lastHead = { position: lastHead.position, yaw, pitch };
-        try { if (view.place) view.place(lastHead.position, yaw, pitch); } catch (err) { console.warn('[streamxr] placing the video failed:', err); }
+        try { if (view.place) view.place(lastHead.position, yaw, pitch); } catch (err) { ns.log.warn('[streamxr] placing the video failed:', err); }
         panelSafely('placement', () => panel.place(lastHead.position, yaw, pitch));
       }
 
@@ -458,7 +458,7 @@
           else { placeholderFor = null; source.invalidate(); }   // (the video's frame again, even paused)
         }
         input.poll(session.inputSources);
-        try { followAds(); } catch (err) { console.warn('[streamxr] ad handling failed:', err); }
+        try { followAds(); } catch (err) { ns.log.warn('[streamxr] ad handling failed:', err); }
         // A recenter fade (askRecenter): recenter once the view is fully dark; how dark it is
         // now (veil, 0..1) is drawn over everything at the end of the frame.
         let veil = 0;
@@ -475,7 +475,7 @@
           wantRecenter = false;
           pitch = 0;
           lastHead = { position: pose.transform.position, yaw, pitch };
-          try { if (view.place) view.place(lastHead.position, yaw); } catch (err) { console.warn('[streamxr] placing the video failed:', err); }
+          try { if (view.place) view.place(lastHead.position, yaw); } catch (err) { ns.log.warn('[streamxr] placing the video failed:', err); }
           panelSafely('placement', () => panel.place(pose.transform.position, yaw));
         }
         followHead(pose);
@@ -496,7 +496,7 @@
             uploadFails = 0;
           } catch (err) {
             const refused = err && err.name === 'SecurityError';
-            if (++uploadFails === 1) console.warn('[streamxr] video frame upload failed, trying again:', err);
+            if (++uploadFails === 1) ns.log.warn('[streamxr] video frame upload failed, trying again:', err);
             if (refused || uploadFails >= UPLOAD_TRIES) {
               listener({ state: 'error', message: refused
                 ? ns.i18n.t('vr.blockedFrames', { site: provider.name })
@@ -539,13 +539,13 @@
           // (with no video, nothing to pause or wait for)
           const playing = !!source.element();
           try { pauseOverlay.draw(pose, layer, playing && provider.isPaused(), performance.now(), anchor, playing && provider.buffering()); }
-          catch (err) { console.warn('[streamxr] pause overlay failed, turning it off:', err); pauseOverlay = null; }
+          catch (err) { ns.log.warn('[streamxr] pause overlay failed, turning it off:', err); pauseOverlay = null; }
         }
         // Captions over the bottom of the video (the cinema screen's captionAnchor; on
         // 180°/360° below your view).
         if (captionsOverlay) {
           try { captionsOverlay.draw(pose, layer, siteSide.captions(), view.captionAnchor ? view.captionAnchor() : null); }
-          catch (err) { console.warn('[streamxr] captions failed, turning them off:', err); captionsOverlay = null; }
+          catch (err) { ns.log.warn('[streamxr] captions failed, turning them off:', err); captionsOverlay = null; }
         }
         // The panels, with the video behind them for the glass look (none while the room shows:
         // the camera image never reaches the page, so passthrough gets the tint alone).
@@ -557,13 +557,13 @@
         if (!session.visibilityState || session.visibilityState === 'visible') {   // (no visibilityState: an older browser)
           if (controllers) {
             try { controllers.draw(frame, refSpace, pose, layer, session.inputSources, panel ? panel.iconSwaps() : null, input.holds()); }
-            catch (err) { console.warn('[streamxr] controller drawing failed, turning it off:', err); controllers = null; }
+            catch (err) { ns.log.warn('[streamxr] controller drawing failed, turning it off:', err); controllers = null; }
           }
           panelSafely('laser drawing', () => panel.drawLasers(pose, layer, controllers ? controllers.alphas() : null));
         }
         // The recenter fade's veil, over everything.
         if (veil > 0 && fadePass) {
-          try { fadePass.draw(veil, layer); } catch (err) { console.warn('[streamxr] recenter fade failed, turning it off:', err); fadePass = null; }
+          try { fadePass.draw(veil, layer); } catch (err) { ns.log.warn('[streamxr] recenter fade failed, turning it off:', err); fadePass = null; }
         }
       };
 

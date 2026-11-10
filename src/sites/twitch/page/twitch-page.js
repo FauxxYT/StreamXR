@@ -53,7 +53,7 @@
     if (location.href === lastHref) return;
     lastHref = location.href;
     const r = route();
-    for (const fn of watchers) { try { fn(r); } catch (err) { console.warn('[streamxr] Twitch navigation handler failed:', err); } }
+    for (const fn of watchers) { try { fn(r); } catch (err) { ns.log.warn('[streamxr] Twitch navigation handler failed:', err); } }
   }
   function onNavigate(fn) {
     watchers.add(fn);
@@ -124,9 +124,65 @@
     return until(() => !bonusReady(), 3000);
   }
 
+  // Twitch's Low Latency setting (player Settings → Advanced). Twitch saves it in the page's
+  // storage (`lowLatencyModeEnabled`, 'true' | 'false'; missing = on, Twitch's default), but its
+  // menu keeps its own copy from when the page loaded, and the player's isLiveLowLatency()
+  // changes only when the stream reloads: so the setting is read from storage, and changed by
+  // pressing Twitch's own switch, which updates all three. The Low Latency row is the one in
+  // Advanced without a name of its own (the others are marked mini player, video stats, ad
+  // stats), which holds in every language.
+  const lowLatencySetting = () => { try { return localStorage.getItem('lowLatencyModeEnabled') !== 'false'; } catch (_) { return true; } };
+  async function setLowLatency(on) {
+    const btn = document.querySelector('[data-a-target="player-settings-button"]');
+    const menu = () => document.querySelector('[data-a-target="player-settings-menu"]');
+    if (!btn) return false;
+    if (!menu()) btn.click();
+    let ok = false;
+    const advanced = () => menu() && menu().querySelector('[data-a-target="player-settings-menu-item-advanced"]');
+    if (await until(advanced, 1500)) {
+      advanced().click();
+      const row = () => menu() && [...menu().querySelectorAll('[role="menuitemcheckbox"]')].find(r => !r.querySelector('[data-a-target^="player-settings-submenu-advanced"]'));
+      if (await until(row, 1500)) {
+        const input = row().querySelector('input');
+        if (input && input.checked !== !!on) input.click();
+        ok = !!input && input.checked === !!on;
+      }
+    }
+    if (menu()) btn.click();                         // (close Twitch's menu again)
+    // (no switch to press, e.g. on a VOD: at least the saved setting, for the next stream)
+    if (!ok) try { localStorage.setItem('lowLatencyModeEnabled', String(!!on)); } catch (_) { /* storage blocked */ }
+    return ok;
+  }
+
+  // Twitch's logo (the "glitch" in the top bar), as a big sharp picture for VR's screen while
+  // nothing plays: a Promise of an image, or of null without one. The body in Twitch Purple,
+  // the face white (its own colors; the hover animations left out).
+  function logo() {
+    const svg = document.querySelector('a[data-a-target="home-link"] svg');
+    if (!svg) return Promise.resolve(null);
+    const copy = svg.cloneNode(true);
+    for (const a of copy.querySelectorAll('animate, animateTransform')) a.remove();
+    const src = [...svg.querySelectorAll('polygon, path')], dst = [...copy.querySelectorAll('polygon, path')];
+    src.forEach((el, i) => {
+      const m = /rgba?\((\d+), (\d+), (\d+)/.exec(getComputedStyle(el).fill || '');
+      const white = m && +m[1] > 230 && +m[2] > 230 && +m[3] > 230;
+      dst[i].setAttribute('fill', white ? '#ffffff' : '#9147ff');
+    });
+    for (const el of [copy, ...copy.querySelectorAll('*')]) { el.removeAttribute('class'); el.removeAttribute('style'); }
+    copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    copy.setAttribute('width', '900'); copy.setAttribute('height', '900');
+    const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+  }
+
   ns.twitchPage = {
-    route, onChannelPlayer, navigate, onNavigate, press, until,
+    route, onChannelPlayer, navigate, onNavigate, press, until, logo,
     canFollow, canUnfollow, follow, unfollow, isFollowing,
-    contentGate, startWatching, bonusReady, claimBonus,
+    contentGate, startWatching, bonusReady, claimBonus, lowLatencySetting, setLowLatency,
   };
 })(globalThis.__streamxr = globalThis.__streamxr || {});

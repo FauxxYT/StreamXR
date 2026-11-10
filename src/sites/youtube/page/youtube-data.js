@@ -137,7 +137,7 @@
   const navListeners = [];
   document.addEventListener('yt-navigate-finish', e => {
     try { navResponse = e.detail && e.detail.response && e.detail.response.response || null; } catch (_) { navResponse = null; }
-    for (const fn of navListeners) { try { fn(); } catch (err) { console.warn('[streamxr] navigate listener failed:', err); } }
+    for (const fn of navListeners) { try { fn(); } catch (err) { ns.log.warn('[streamxr] navigate listener failed:', err); } }
   });
   // Run fn whenever YouTube finishes switching to another video (to reset our caches).
   const onNavigate = fn => { navListeners.push(fn); };

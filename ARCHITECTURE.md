@@ -81,6 +81,7 @@ src/core/                      THE CORE (shell, part 1): the VR interface, site-
   page/                        page world
     math3d.js                  mat4 / vector helpers, head yaw
     pose-smoother.js           steadies the laser's pose against hand tremor (One Euro filter)
+    log.js                     StreamXR's own warnings (ns.log.warn / error; loaded first; the page's console is never wrapped)
     gl-utils.js                shader programs, VAOs, buffers, textures
     storage.js                 remembered settings (streamxr.* in localStorage)
     sites.js                   the site registry: each site registers its provider; current()
@@ -187,7 +188,8 @@ src/sites/youtube/             YOUTUBE
     main.js                    isolated-world entry: keeps the button in the page
   home/
     site.js                    YouTube's entry on StreamXR Home and the toolbar popup (name, address, color)
-src/sites/twitch/              TWITCH (in progress: not loaded by manifest.json yet; docs/twitch.md)
+src/sites/twitch/              TWITCH (in progress, docs/twitch.md; in manifest.json for development only:
+                               its host permission is decided before the release)
   page/
     twitch-data.js             plumbing: GraphQL (StreamXR's own queries, the page's saved ones),
                                what the page fetched, live-update topics, picture URLs
@@ -198,8 +200,24 @@ src/sites/twitch/              TWITCH (in progress: not loaded by manifest.json 
     twitch-chat.js             live chat over IRC (read, send, reply), its messages, history,
                                badges, emotes, cheers, blocked users, a VOD's chat replay
     twitch-browse.js           featured, live channels, categories and tags, search, Following
-    twitch-channel.js          a channel, its videos / clips / schedule, a VOD, goals, the poll,
-                               Stream Together, your points, streaks and drops
+    twitch-channel.js          a channel, its videos / clips / schedule, a VOD (and its seek
+                               previews), a clip, goals, the poll, Stream Together, your points,
+                               streaks and drops
+    provider/                  the provider: the middle layer to the shell
+      provider.js              what's playing (live, VOD, a clip as its VOD), the controls panel,
+                               the screens Twitch won't play past (warning, restriction, offline),
+                               ads, raids; registers Twitch in core/page/sites.js
+      panels.js                Twitch's panels (Settings for now; more with each build step)
+      settings.js              Settings: Twitch's Playback tab (Low latency) + the shell's tabs
+      badges.js                the partner badge beside a channel's name
+      strings-en.js            the words of Twitch's panels (keys 'tw.*')
+  ui/                          isolated world, on Twitch's page
+    site.js                    the site's name and color for the popup
+    buttons.js                 the VR buttons in the player's controls and the top bar
+    button.css                 their look
+    main.js                    isolated-world entry: keeps the buttons on the page
+  home/
+    site.js                    Twitch's entry on StreamXR Home and the toolbar popup
 icons/                         the extension's icons, 16-128 px (tools/icons/make-icons.html)
 skip-helper/                   SEPARATE optional extension: presses YouTube's Skip ad button
 site/                          NOT the extension: StreamXR's website (https://fauxxyt.github.io/StreamXR/),

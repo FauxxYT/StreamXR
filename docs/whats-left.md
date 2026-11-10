@@ -232,7 +232,7 @@ shown by `src/streamxr/ui/panel.js`). Left for later, most useful first:
   `gpus` proves not enough; run it only when asked (a button in Details), never on its own.
 - [ ] **Screen size, language, signed-in state**: not needed for VR problems; add only if a
   report needs them.
-- [ ] **A logger instead of wrapping the console** (optional cleanup): `diagnostics.js` wraps
+- [x] **A logger instead of wrapping the console** (done in 1.0.9: `log.js`): `diagnostics.js` wraps
   the page's `console.warn` / `console.error` to keep StreamXR's warnings, so DevTools links
   every warning (YouTube's too) to `diagnostics.js`. An `ns.log.warn()` that keeps the copy
   and then calls the real console would keep the links right; it means switching the 67
@@ -269,6 +269,16 @@ desktop Chrome. To do:
   the file list built from the manifest's) on grant and removes them on revoke; a NEW badge
   after the update. A plain `host_permissions` entry (or Twitch in `content_scripts`) would
   disable StreamXR on update until each user accepts it.
+  **For development only** (the maintainer, 2026-11-10): `manifest.json` lists `www.twitch.tv`
+  as a plain host permission with Twitch's two `content_scripts` entries (1.0.7), so the work
+  can be tested. **Not for a release:** replace them per the decision above before anything
+  ships, and don't merge to `main` before then.
+  Build progress: step 1 (site modules) and step 2 (provider, controls panel, the screens
+  Twitch won't play past, ads, raids, VR buttons) done; a live stream played in the headset
+  (2026-11-10).
+  Open from step 2: the LIVE chip is Twitch Purple (the shell draws it in the brand color),
+  not the red `#E91916` in design-choices.md: a generic "live color" theme role would fix it
+  (a small shell change, checked on YouTube first).
 - [ ] **Jellyfin / Plex** (later; each needs a host permission for the user's own server):
   test first on a real server. WebXR needs HTTPS or localhost (a plain `http://192.168…`
   address blocks VR); Plex's video comes from the server's own address and needs CORS; Plex's

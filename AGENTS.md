@@ -110,7 +110,7 @@ for the code rules.
   `src/streamxr/` (the video player: session, media source, renderers, formats, captions,
   popup, `main.js`). The shell never names a site. YouTube: `src/sites/youtube/` (page/ with
   the youtube-*.js files and provider/, which registers it in `sites.js`; ui/ with the VR
-  buttons). Namespace `globalThis.__streamxr`, logs `[streamxr]`, events and CSS classes
+  buttons). Namespace `globalThis.__streamxr`, logs `[streamxr]` (through `ns.log.warn` / `ns.log.error`, log.js; never wrap the page's console), events and CSS classes
   `streamxr-*`, storage `streamxr.*` (storage.js moves old `streamvr.*` / `ytvr.*` values over).
 - No ES modules: each file is a plain script that adds to `globalThis.__streamxr`, and
   `manifest.json` holds the load order.

@@ -104,7 +104,9 @@
 
   // Open (or, if already open, close) the panel: inside the player element (its button in
   // the player, player-button.js), or with opts.fixed under the button `anchor` outside it
-  // (the top bar's, topbar-button.js). Shows "Reading video info..." at once, asks the page
+  // (the top bar's, topbar-button.js); opts.above: over the button instead of under it, for
+  // a button low on the page (e.g. in a player whose own layers would cover a popup inside it).
+  // Shows "Reading video info..." at once, asks the page
   // world about the video and VR, then fills in the format picker (preselected from format
   // detection; with no video playing, a line saying VR opens without one instead), the Enter
   // VR button, the help list and Details.
@@ -124,7 +126,11 @@
     else {
       const r = anchor.getBoundingClientRect();
       pop.classList.add('streamxr-pop-fixed');
-      pop.style.top = `${Math.round(r.bottom + 8)}px`;
+      if (opts.above) {
+        pop.style.top = 'auto';
+        pop.style.bottom = `${Math.round(window.innerHeight - r.top + 8)}px`;
+        pop.style.maxHeight = `${Math.max(200, Math.round(r.top - 24))}px`;   // (room above the button)
+      } else pop.style.top = `${Math.round(r.bottom + 8)}px`;
       pop.style.right = `${Math.max(8, Math.round(window.innerWidth - r.right))}px`;
       document.body.appendChild(pop);
     }

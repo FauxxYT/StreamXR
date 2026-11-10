@@ -242,7 +242,7 @@
         for (let i = 0; i < 50 && !p.done && plDetails === d; i++) {
           for (const it of await p.next()) { d.order.push(it); if (!d.byId.has(it.id)) d.byId.set(it.id, it); }
         }
-      })().catch(err => console.warn('[streamxr] playlist details unavailable:', err && err.message || err));
+      })().catch(err => ns.log.warn('[streamxr] playlist details unavailable:', err && err.message || err));
     }
     const BLANK_CARD = { type: 'video', id: '', title: '', channel: '', views: '', age: '', duration: '', kind: '2D', thumb: '' };
     const playlist = cached(() => {
@@ -355,8 +355,8 @@
         subBusy = true;
         Promise.resolve(setSubscribed(id, !subscribed)).then(res => {
           if (res && res.ok) { const ch = panel('channel'); if (ch && ch.noteSubscribed) ch.noteSubscribed(id, !subscribed); }
-          else console.warn('[streamxr] subscription change failed:', res && res.error);
-        }, err => console.warn('[streamxr] subscription change failed:', err)).finally(() => { subBusy = false; });
+          else ns.log.warn('[streamxr] subscription change failed:', res && res.error);
+        }, err => ns.log.warn('[streamxr] subscription change failed:', err)).finally(() => { subBusy = false; });
       };
       if (!subscribed) { change(); return; }
       Promise.resolve(shell && shell.confirm
@@ -388,13 +388,13 @@
       setMuted: youtube.setMuted,
       storyboard: time => (liveNow() ? null : youtube.storyboard(time)),          // live streams: no previews
       skipAd: () => youtube.skipAd().then(res => {
-        if (!res.ok) console.warn('[streamxr] skipping the ad failed:', res.error || res);
+        if (!res.ok) ns.log.warn('[streamxr] skipping the ad failed:', res.error || res);
         adNow.reset();
       }),
       previousVideo: youtube.previousVideo,
       nextVideo: youtube.nextVideo,
       // YouTube's own panels (sites/youtube/page/provider/*.js).
-      openVideo: (id, playlistId, index, params) => { if (!page.openVideo(id, playlistId, index, params)) console.warn('[streamxr] couldn’t open that video'); },
+      openVideo: (id, playlistId, index, params) => { if (!page.openVideo(id, playlistId, index, params)) ns.log.warn('[streamxr] couldn’t open that video'); },
       // Channel panel: any channel's header, tab lists and About page (youtube-channel.js), and
       // Subscribe / Unsubscribe confirmed by YouTube (youtube-subscriptions.js).
       channelHeader: id => ns.youtubeChannel.channel(id),
@@ -438,7 +438,7 @@
       browsePlaylist: id => ns.youtubeContent.playlistVideos(id),
       // A playlist opened from its card (playlist.js): its details, saving it to your library.
       // Add to queue (a card's quick button): YouTube's own queue (youtube-page.js addToQueue).
-      addToQueue: id => { if (page.addToQueue(id)) ns.ytVr.queue.noteQueued(id); else console.warn('[streamxr] couldn’t add to the queue'); },
+      addToQueue: id => { if (page.addToQueue(id)) ns.ytVr.queue.noteQueued(id); else ns.log.warn('[streamxr] couldn’t add to the queue'); },
       // The queue's Clear (the Queue box's own command) and Save: where it can go (Watch later and
       // your playlists), adding all its videos to one, and a new playlist of them.
       clearQueue: () => {

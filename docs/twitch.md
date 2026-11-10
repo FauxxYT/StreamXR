@@ -12,9 +12,10 @@ the end of the work).
 ## The site modules (`src/sites/twitch/page/`, built 2026-11-10)
 
 The `twitch-*.js` files are the **only place** that reads, clicks or requests anything from
-Twitch (as YouTube's). Not loaded by `manifest.json` yet (the permission is decided when the
-Twitch work is complete); checked live against Twitch in a browser (signed out from a local
-page, signed in in a Twitch tab).
+Twitch (as YouTube's). Loaded by `manifest.json` **for development only** since 1.0.7 (a plain
+host permission; the real permission is decided when the Twitch work is complete:
+whats-left.md); checked live against Twitch in a browser (signed out from a local page,
+signed in in a Twitch tab).
 
 - `twitch-data.js` (`ns.twitchData`): `gql(query, vars)` (StreamXR's own query text, the
   `Client-Id` from the page's `window.clientId`, the sign-in token when signed in),
@@ -41,7 +42,28 @@ page, signed in in a Twitch tab).
   `search(term)`, `followedLive()`, `followedCategories()`, `notifications()`.
 - `twitch-channel.js` (`ns.twitchChannel`): `channel(login)`, `videos(login, type, sort)`,
   `clips(login, period)`, `schedule(login)`, `vod(id)`, `goals(login)`, `poll(login)`,
-  `partners(channelId)`, `points(login)`, `streaks()`, `drops()`.
+  `partners(channelId)`, `points(login)`, `streaks()`, `drops()`; added in step 2:
+  `storyboard(url)` (a VOD's seek previews) and `clip(slug)`; `twitchPage.logo()`.
+
+Learned in step 2 (2026-11-10):
+- **A VOD's seek previews** (`seekPreviewsURL`, a JSON on CloudFront): `[{ quality: "low" |
+  "high", count, cols, rows, width, height, interval (seconds per tile), images: [file names
+  next to the JSON] }]` (e.g. high: 220×124 tiles, 5 × 10 per sheet, 4 sheets, 200 tiles). A
+  stream still being processed answers **403** (no previews yet).
+- `clip(slug: ID!) { … video { id } videoOffsetSeconds }`, `stream { restriction { type } }`
+  and `video { restriction { type } }` work raw (null when unrestricted).
+- **The VR buttons' places:** the player's `.player-controls__right-control-group` (its first
+  child), and the top bar's `.top-nav__menu` last child (its right-hand side). Twitch's own
+  class names are build hashes, so StreamXR adds its own buttons rather than copying Twitch's.
+- **Low Latency** (player Settings → Advanced): Twitch saves it in `localStorage`
+  `lowLatencyModeEnabled` (`'true'` / `'false'`; missing = on). Its menu keeps its own copy
+  from page load (writing the storage doesn't change the menu), and the player's
+  `isLiveLowLatency()` only changes when the stream reloads. So VR reads the storage and
+  presses Twitch's own switch (`twitchPage.setLowLatency`): the menu's row for it is the one
+  `role="menuitemcheckbox"` in Advanced with no `player-settings-submenu-advanced-*` target
+  (Mini Player, Video Stats and Ad Stats have one), which works in every language.
+- **Twitch's logo** (`a[data-a-target="home-link"] svg`, 40 × 40): a purple body, a white face
+  and purple eyes, with hover animations (left out of VR's copy).
 
 Learned while building them (2026-11-10):
 - **Chat history needs a signed-in request**: `recentChatMessages` answers "unauthenticated"
@@ -239,6 +261,7 @@ settings" = the site's Settings popup (as YouTube's `settings` panel).
 | Follow | Action pill (primary) | Presses the page's own Follow / Unfollow (+ "Yes, unfollow"); state from `self.follower`. |
 | Ads | Shell: ad progress | `ad()` from `video-ad-countdown` ("Ad (0:57)") and the page's ad events (`ad_position`, `total_ads`): `{ position, duration, remaining, pod, skippable: false }`. Not skippable. Later: the muted stream Twitch shows small during ads ("picture by picture") could float beside the screen (a new generic slot; not now). |
 | Content warning, restrictions, offline | Shell: `playable: false` + `poster()` | The warning's text with **Start Watching** (presses the page's button) and Go Home; a restriction's reason; offline: the channel's offline banner as the poster, and a "Watch the latest video" choice. |
+| A clip | Only the clip, from its VOD, by itself (the maintainer, 2026-11-10) | A clip's own video can't be drawn, so a clip page opened in VR moves to the clip's VOD at its moment on its own (once per clip; "Play the clip" for a clip page opened again), and the controls panel shows **only the clip**: its title, "A clip from: <VOD title>", a seek bar from 0 to the clip's length (seeking and the stick kept inside it), a pause at its end ("End of the clip: Play watches it again") and Play there replays it. A VOD that opens elsewhere (where the account last stopped) is moved to the clip's start. Leaving that VOD ends clip mode. A clip whose VOD is gone shows its picture and says so. |
 | Closed Captions | Extra (left): Captions | Only when the channel sends them; lines drawn by the shell's captions overlay (`lines()`), as YouTube's. Unchecked: no channel with captions found yet. |
 | Chapter Select | The seek bar's chapters | Already on the bar (and its preview); no separate button. |
 | Channel points | Extra (right): Points, signed in | Your balance as its label; a menu with the rewards (read only) and **Claim bonus** when the chest is up (presses the page's button: needs your OK to test). |
@@ -333,7 +356,8 @@ below (it replaces the first draft of five).
    touch each other.
 1. (**Done** 2026-11-10: "The site modules" above.) **Data modules** (`twitch-data.js`, `-player.js`, `-page.js`, `-chat.js`, `-browse.js`,
    `-channel.js`), checked in the browser.
-2. **The provider and the controls panel** (the approved plan): watching a live stream or a
+2. (**Written** 2026-11-10, 1.0.7, to test in the headset: `page/provider/`, `ui/`, `home/`.)
+   **The provider and the controls panel** (the approved plan): watching a live stream or a
    VOD in VR, ads, the warning / offline screens (S15's no-change route), the controls a
    live stream can't use (S14), following a **raid** to the new channel. Early headset check:
    quality, frame rate and points while the page counts as hidden.

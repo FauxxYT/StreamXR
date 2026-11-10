@@ -114,7 +114,7 @@
       }, err => {
         if (chat !== c) return;
         if (attempt + 1 < START_TRIES) { c.status = 'retry'; c.retryAt = performance.now() + START_RETRY_MS; return; }   // (tick tries again)
-        console.warn('[streamxr] live chat unavailable:', err && err.message || err);
+        ns.log.warn('[streamxr] live chat unavailable:', err && err.message || err);
         c.status = 'error';
       }).then(() => { c.busy = false; c.due = performance.now() + (c.replay ? 0 : POLL_MS); });   // (a replay fetches at once)
     }
@@ -146,7 +146,7 @@
         c.due = performance.now() + POLL_MS;
       }, err => {
         if (chat !== c) return;
-        if (++c.tries >= MAX_TRIES) { console.warn('[streamxr] live chat stopped:', err && err.message || err); c.status = 'error'; }
+        if (++c.tries >= MAX_TRIES) { ns.log.warn('[streamxr] live chat stopped:', err && err.message || err); c.status = 'error'; }
         c.due = performance.now() + RETRY_MS;
       }).then(() => { c.busy = false; });
     }
@@ -181,7 +181,7 @@
         c.due = performance.now() + (items.length ? 0 : POLL_MS);
       }, err => {
         if (chat !== c) return;
-        if (++c.tries >= MAX_TRIES) { console.warn('[streamxr] chat replay stopped:', err && err.message || err); c.status = 'error'; }
+        if (++c.tries >= MAX_TRIES) { ns.log.warn('[streamxr] chat replay stopped:', err && err.message || err); c.status = 'error'; }
         c.due = performance.now() + RETRY_MS;
       }).then(() => { c.busy = false; });
     }
@@ -220,7 +220,7 @@
         f.rows = r.fans; f.you = r.you ? { ...r.you, name: r.you.name || tr('yt.chat.you') } : null; f.error = '';
       }, err => {
         if (fans !== f) return;
-        console.warn('[streamxr] top fans unavailable:', err && err.message || err);
+        ns.log.warn('[streamxr] top fans unavailable:', err && err.message || err);
         if (!f.rows.length) f.error = tr('yt.chat.fansError');
       }).then(() => { f.busy = false; f.loading = false; f.at = performance.now(); f.version++; });
     }
@@ -324,7 +324,7 @@
       sending = true; sendError = '';
       ns.youtubeChat.send(chat.input, segments).then(ok => {
         if (ok) { if (draft === text) draft = ''; resume(); } else sendError = tr('yt.chat.sendFailed');
-      }, err => { console.warn('[streamxr] chat message not sent:', err && err.message || err); sendError = tr('yt.chat.sendFailed'); })
+      }, err => { ns.log.warn('[streamxr] chat message not sent:', err && err.message || err); sendError = tr('yt.chat.sendFailed'); })
         .then(() => { sending = false; });
     }
 
@@ -341,8 +341,8 @@
       const r = chat && chat.reactions[k], now = performance.now();
       if (!r || now - lastReact < REACT_GAP_MS) return;
       lastReact = now; lit[k] = now;
-      ns.youtubeChat.react(r).then(ok => { if (!ok) console.warn('[streamxr] reaction not taken:', r.emoji); },
-        err => console.warn('[streamxr] reaction failed:', err && err.message || err));
+      ns.youtubeChat.react(r).then(ok => { if (!ok) ns.log.warn('[streamxr] reaction not taken:', r.emoji); },
+        err => ns.log.warn('[streamxr] reaction failed:', err && err.message || err));
     }
 
     function event(ev) {

@@ -94,7 +94,7 @@
   function create(gl, actions, site) {
     const cfg = ns.vrPanelConfig;
     const vaos = ns.gl.vertexArrays(gl);
-    if (!vaos) { console.warn('[streamxr] no vertex array objects; VR panel off'); return null; }
+    if (!vaos) { ns.log.warn('[streamxr] no vertex array objects; VR panel off'); return null; }
     // Sizes: every canvas is shown at the same pixel density, MPX metres per pixel, so its
     // text looks cfg.layout.pxPerDegree pixels per degree from cfg.layout.distance away,
     // times the panel size setting (Settings → Appearance: rescale() below).
@@ -1352,7 +1352,7 @@
         if (pKey !== p.key) {
           p.style.draw(pm, pui);
           if (p.ctrl.afterDraw) p.ctrl.afterDraw();
-          try { p.pass.upload(); } catch (err) { console.warn(`[streamxr] ${p.reg.id} panel blocked (images):`, err); }
+          try { p.pass.upload(); } catch (err) { ns.log.warn(`[streamxr] ${p.reg.id} panel blocked (images):`, err); }
           p.key = pKey;
         }
       }

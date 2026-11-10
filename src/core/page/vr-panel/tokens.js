@@ -98,7 +98,7 @@
   // for every M3 role, or null if the library isn't loaded. About 0.4 ms each.
   function scheme(seed, variant = 'tonalSpot') {
     const mc = ns.materialColor;
-    if (!mc) { console.warn('[streamxr] Material Color Utilities missing: keeping the default palette'); return null; }
+    if (!mc) { ns.log.warn('[streamxr] Material Color Utilities missing: keeping the default palette'); return null; }
     const Cls = mc[VARIANTS[variant] || VARIANTS.tonalSpot];
     const s = new Cls(mc.Hct.fromInt(mc.argbFromHex(seed)), true, 0);
     const out = {};
@@ -160,7 +160,7 @@
     if (!spec || spec[0] === '#' || spec.startsWith('rgb')) return spec;
     let [role, a] = spec.split('/');
     if (!color[role]) {
-      if (!warned.has(role)) { warned.add(role); console.warn(`[streamxr] no colour role "${role}"`); }
+      if (!warned.has(role)) { warned.add(role); ns.log.warn(`[streamxr] no colour role "${role}"`); }
       role = 'onSurfaceVariant';
     }
     return a != null ? alpha(role, a) : color[role];

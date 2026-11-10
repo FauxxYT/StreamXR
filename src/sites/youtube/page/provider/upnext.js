@@ -53,7 +53,7 @@
       if (!actions.loadMoreRecommendations || moreLoading || moreDone || !all.length || page < pageCount - 2) return;
       moreLoading = true;
       Promise.resolve(actions.loadMoreRecommendations())
-        .then(n => { if (!n) moreDone = true; }, err => { moreDone = true; console.warn('[streamxr] loading more Up next failed:', err); })
+        .then(n => { if (!n) moreDone = true; }, err => { moreDone = true; ns.log.warn('[streamxr] loading more Up next failed:', err); })
         .finally(() => { moreLoading = false; });
     }
 
@@ -135,7 +135,7 @@
     function clearQueue() {
       inUse = 'clearQueue';
       Promise.resolve(host.confirm({ title: tr('yt.queue.clearTitle'), text: tr('yt.queue.clearText'), confirm: tr('yt.queue.clear'), danger: true }))
-        .then(yes => { if (yes && !actions.clearQueue()) console.warn('[streamxr] couldn’t clear the queue'); })
+        .then(yes => { if (yes && !actions.clearQueue()) ns.log.warn('[streamxr] couldn’t clear the queue'); })
         .finally(() => { inUse = null; });
     }
     // Save: a menu (on the Save button) of "New playlist…", then Watch later and your playlists

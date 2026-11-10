@@ -48,6 +48,13 @@ permissions, Firefox) are in [ARCHITECTURE.md](../ARCHITECTURE.md#known-limits).
 
 ## Known quirks
 
+- **Twitch: Low latency switched in VR doesn't always show in Twitch's own menu** (the
+  maintainer, 2026-11-10, 1.0.12: "it works, mark it as a known issue"). The setting itself
+  takes effect, but Twitch's player menu (Settings → Advanced) may keep showing the old value
+  until the page is reloaded. VR presses Twitch's own switch (`twitchPage.setLowLatency`);
+  when that doesn't reach the menu (e.g. the page held back while in VR), it saves Twitch's
+  stored setting (`lowLatencyModeEnabled`), which the menu reads on the next load. Ideas if it
+  matters later: check in the headset whether the menu press runs at all while VR is up.
 - **Captions on 180°/360° need improvement** (the maintainer, 0.77.1: "good enough for now"): they
   sit 22° below the horizon and glide after your view once you look 25° aside
   (`captions-overlay.js` `headAnchor`, `SETTINGS`). Ideas to try: a placement setting (height,

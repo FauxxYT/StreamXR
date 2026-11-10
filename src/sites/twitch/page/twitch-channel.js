@@ -9,14 +9,15 @@
   const B = () => ns.twitchBrowse;
 
   // A channel: { id, login, name, avatar (300), banner, offlineImage, description, followers,
-  // partner, affiliate, live: stream | null (twitchBrowse.streamOf), lastBroadcast: { title,
+  // partner, affiliate, live: stream | null (twitchBrowse.streamOf, plus restriction: e.g.
+  // 'SUB_ONLY_LIVE' | null), lastBroadcast: { title,
   // startedAt, game } | null, socials: [{ name, title, url }], team: name | null,
   // panels: [{ title, text, link, image }] }. null when there's no such channel.
   async function channel(login) {
     const d = await D().gql(`query($l: String!) { user(login: $l) {
       id login displayName description profileImageURL(width: 300) bannerImageURL offlineImageURL
       followers { totalCount } roles { isPartner isAffiliate } primaryTeam { displayName }
-      stream { id title viewersCount createdAt type language previewImageURL(width: 440, height: 248) freeformTags { name }
+      stream { id title viewersCount createdAt type language previewImageURL(width: 440, height: 248) freeformTags { name } restriction { type }
         contentClassificationLabels { id localizedName } game { id slug displayName boxArtURL(width: 144, height: 192) } }
       lastBroadcast { title startedAt game { displayName } }
       channel { socialMedias { name title url } }
@@ -24,6 +25,7 @@
     const u = d.user;
     if (!u) return null;
     const live = u.stream ? B().streamOf({ ...u.stream, broadcaster: { id: u.id, login: u.login, displayName: u.displayName, profileImageURL: u.profileImageURL, roles: u.roles } }) : null;
+    if (live) live.restriction = D().dig(u.stream, 'restriction', 'type') || null;   // (e.g. 'SUB_ONLY_LIVE')
     return {
       id: u.id, login: u.login, name: u.displayName, avatar: u.profileImageURL || '', banner: u.bannerImageURL || '', offlineImage: u.offlineImageURL || '',
       description: u.description || '', followers: D().dig(u, 'followers', 'totalCount') || 0,
@@ -35,10 +37,12 @@
   }
 
   // A video: { id, title, length (s), views, publishedAt (ms), type ('ARCHIVE' | 'HIGHLIGHT'
-  // | 'UPLOAD' | 'PAST_PREMIERE'), thumb (320x180), game, restricted }.
-  const VIDEO = 'id title lengthSeconds viewCount publishedAt broadcastType previewThumbnailURL(width: 320, height: 180) game { displayName } self { isRestricted }';
+  // | 'UPLOAD' | 'PAST_PREMIERE'), thumb (320x180), game, restricted (this viewer can't watch
+  // it), restriction (its kind, e.g. 'SUB_ONLY_LIVE', or null) }.
+  const VIDEO = 'id title lengthSeconds viewCount publishedAt broadcastType previewThumbnailURL(width: 320, height: 180) game { displayName } restriction { type } self { isRestricted }';
   const videoOf = v => ({ id: v.id, title: v.title || '', length: v.lengthSeconds || 0, views: v.viewCount || 0, publishedAt: Date.parse(v.publishedAt) || null,
-    type: v.broadcastType, thumb: v.previewThumbnailURL || '', game: D().dig(v, 'game', 'displayName') || '', restricted: !!D().dig(v, 'self', 'isRestricted') });
+    type: v.broadcastType, thumb: v.previewThumbnailURL || '', game: D().dig(v, 'game', 'displayName') || '', restricted: !!D().dig(v, 'self', 'isRestricted'),
+    restriction: D().dig(v, 'restriction', 'type') || null });
   // A channel's videos, the first page (up to 30): type 'ARCHIVE' (past broadcasts) |
   // 'HIGHLIGHT' | 'UPLOAD' | 'PAST_PREMIERE' | null (all); sort 'TIME' | 'VIEWS'.
   async function videos(login, type = null, sort = 'TIME') {
@@ -79,6 +83,35 @@
     return { ...videoOf(v), storyboard: v.seekPreviewsURL || '',
       channel: v.owner ? { login: v.owner.login, name: v.owner.displayName, avatar: v.owner.profileImageURL || '' } : null,
       chapters: (D().dig(v, 'moments', 'edges') || []).map(e => ({ title: e.node.description || '', start: (e.node.positionMilliseconds || 0) / 1000, length: (e.node.durationMilliseconds || 0) / 1000 })) };
+  }
+
+  // A VOD's seek previews (its storyboard: the JSON at vod().storyboard), the sharpest set:
+  // { count, cols, rows, width, height (one tile, px), interval (seconds per tile), images:
+  // [full URLs] }, or null (none: e.g. a stream still being processed answers 403).
+  async function storyboard(url) {
+    if (!url) return null;
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const sets = await res.json();
+    const best = (Array.isArray(sets) ? sets : []).filter(s => s && s.cols && s.rows && s.width && (s.images || []).length)
+      .sort((a, b) => b.width - a.width)[0];
+    if (!best) return null;
+    const base = url.slice(0, url.lastIndexOf('/') + 1);
+    return { count: best.count || 0, cols: best.cols, rows: best.rows, width: best.width, height: best.height, interval: best.interval || 0,
+      images: best.images.map(name => base + name) };
+  }
+
+  // A clip: { id, slug, title, length, thumb, game, channel: { login, name }, vod: { id, offset }
+  // | null (clips play in VR as their VOD from that point: their own video can't be drawn) },
+  // or null.
+  async function clip(slug) {
+    const d = await D().gql(`query($s: ID!) { clip(slug: $s) { id slug title thumbnailURL durationSeconds videoOffsetSeconds video { id }
+      broadcaster { login displayName } game { displayName } } }`, { s: slug });
+    const c = d.clip;
+    if (!c) return null;
+    return { id: c.id, slug: c.slug, title: c.title || '', length: c.durationSeconds || 0, thumb: c.thumbnailURL || '', game: D().dig(c, 'game', 'displayName') || '',
+      channel: c.broadcaster ? { login: c.broadcaster.login, name: c.broadcaster.displayName } : null,
+      vod: c.video ? { id: c.video.id, offset: c.videoOffsetSeconds || 0 } : null };
   }
 
   // Active goals: [{ id, description, current, target }].
@@ -125,5 +158,5 @@
         required: x.requiredMinutesWatched || 0, claimed: !!D().dig(x, 'self', 'isClaimed') })) }));
   }
 
-  ns.twitchChannel = { channel, videos, clips, schedule, vod, goals, poll, partners, points, streaks, drops };
+  ns.twitchChannel = { channel, videos, clips, schedule, vod, storyboard, clip, goals, poll, partners, points, streaks, drops };
 })(globalThis.__streamxr = globalThis.__streamxr || {});

@@ -1,0 +1,13 @@
+/* The VR buttons on Twitch's page (isolated world, buttons.js): square-ish icon buttons in the
+   size of Twitch's own (30 px in the player, 30 px in the top bar), white in the player,
+   Twitch's text color in the top bar, with a faint background when pointed at or pressed. */
+.streamxr-tw-btn, .streamxr-tw-top-btn {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 30px; height: 30px; padding: 0; margin: 0 2px;
+  border: 0; border-radius: 4px; background: transparent; cursor: pointer;
+}
+.streamxr-tw-btn { color: #fff; }
+.streamxr-tw-top-btn { color: var(--color-text-base, #efeff1); margin: 0 6px 0 0; align-self: center; }
+.streamxr-tw-btn:hover, .streamxr-tw-top-btn:hover { background: rgba(255, 255, 255, 0.15); }
+.streamxr-tw-btn:active, .streamxr-tw-top-btn:active { background: rgba(255, 255, 255, 0.25); }
+.streamxr-tw-btn svg, .streamxr-tw-top-btn svg { pointer-events: none; }

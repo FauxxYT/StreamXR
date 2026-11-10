@@ -120,7 +120,7 @@
   // onImageLoaded(): called when a storyboard sheet finishes loading (so the caller redraws).
   // Returns { canvas, aspect, width, height, draw(state), hitTest(u, v), rectOf(id),
   // seekFraction(u),
-  // previewReady(url), titleMoving() (the title is scrolling: redraw every frame), animating()
+  // previewReady(url), titleMoving() (the title or the info line is scrolling: redraw every frame), animating()
   // (a hover / press is still easing: redraw every
   // frame) }.
   function createPanelUI(onImageLoaded) {
@@ -131,19 +131,41 @@
 
     // A title too long for its space scrolls: how far (px) at time `now` (ms). It stays still
     // for TITLE.holdMs, slides to its end at TITLE.speed px/s, rests TITLE.endMs, then jumps
-    // back and repeats; the cycle restarts whenever the title changes. titleMoving: whether
+    // back and repeats; the cycle restarts whenever the title changes. marquee().moving: whether
     // the last drawn title scrolls (so the caller keeps redrawing).
+    // The info line under it scrolls the same way when it doesn't fit (a marquee of its own).
     const TITLE = { holdMs: 2000, endMs: 1500, speed: 60 };
     const titleCanvas = document.createElement('canvas');   // the title is drawn here, then copied
-    let titleSeen = '', titleSince = 0, titleMoving = false;
-    function titleOffset(title, overflow, now) {
-      now = now != null ? now : performance.now();
-      if (title !== titleSeen) { titleSeen = title; titleSince = now; }
-      titleMoving = overflow > 0;
-      if (overflow <= 0) return 0;
-      const slide = overflow / TITLE.speed * 1000, cycle = TITLE.holdMs + slide + TITLE.endMs;
-      const t = (now - titleSince) % cycle;
-      return t < TITLE.holdMs ? 0 : Math.min(overflow, (t - TITLE.holdMs) / 1000 * TITLE.speed);
+    const infoCanvas = document.createElement('canvas');    // and the info line, when it scrolls
+    // A marquee's clock: offset(text, overflow, now) -> px scrolled; moving: whether it scrolls.
+    function marquee() {
+      const m = { seen: '', since: 0, moving: false };
+      m.offset = (text, overflow, now) => {
+        now = now != null ? now : performance.now();
+        if (text !== m.seen) { m.seen = text; m.since = now; }
+        m.moving = overflow > 0;
+        if (overflow <= 0) return 0;
+        const slide = overflow / TITLE.speed * 1000, cycle = TITLE.holdMs + slide + TITLE.endMs;
+        const t = (now - m.since) % cycle;
+        return t < TITLE.holdMs ? 0 : Math.min(overflow, (t - TITLE.holdMs) / 1000 * TITLE.speed);
+      };
+      return m;
+    }
+    const titleMarquee = marquee(), infoMarquee = marquee();
+    const titleOffset = (title, overflow, now) => titleMarquee.offset(title, overflow, now);
+    // Fade the ends of a marquee's canvas where more text continues (the right while there's
+    // more, the left once it has scrolled). (An alpha mask for 'destination-out', not a
+    // colour: only its opacity counts.)
+    function fadeEnds(tg, w, h, off, overflow) {
+      tg.globalCompositeOperation = 'destination-out';
+      const fade = (x, solidAt) => {
+        const grad = tg.createLinearGradient(x, 0, x + 36, 0);
+        grad.addColorStop(solidAt, 'rgba(0,0,0,1)'); grad.addColorStop(1 - solidAt, 'rgba(0,0,0,0)');
+        tg.fillStyle = grad; tg.fillRect(x, 0, 36, h);
+      };
+      if (off < overflow - 1) fade(w - 36, 1);
+      if (off > 1) fade(0, 0);
+      tg.globalCompositeOperation = 'source-over';
     }
 
     // Storyboard sheets (i.ytimg.com, CORS-enabled so the canvas stays usable in WebGL).
@@ -275,14 +297,24 @@
         return t;
       };
       g.textAlign = 'left'; g.textBaseline = 'middle';
-      // Line 1: the info pieces in a row (a piece after the first only when there's room).
+      // Line 1: the info pieces in a row. Too long for its space, the whole line scrolls like
+      // the title (infoMarquee), clipped, with faded edges.
       g.font = F('bodyMedium');
-      let sx = left;
-      (np.info || []).forEach((p, i) => {
-        if (!p.text || (i > 0 && sx >= left + maxW - 80)) return;
-        const t = clip(p.text, left + maxW - sx);
-        g.fillStyle = P[p.color] || P.onSurfaceVariant; g.fillText(t, sx, 82); sx += g.measureText(t).width;
-      });
+      const pieces = (np.info || []).filter(p => p.text);
+      const infoW = pieces.reduce((w, p) => w + g.measureText(p.text).width, 0);
+      const infoOff = infoMarquee.offset(pieces.map(p => p.text).join(''), infoW - maxW, state.now);
+      if (infoW > maxW) {
+        const tc = infoCanvas, tg = tc.getContext('2d');
+        tc.width = Math.ceil(maxW); tc.height = 32;
+        tg.font = F('bodyMedium'); tg.textBaseline = 'middle'; tg.textAlign = 'left';
+        let px = -infoOff;
+        for (const p of pieces) { tg.fillStyle = P[p.color] || P.onSurfaceVariant; tg.fillText(p.text, px, 16); px += tg.measureText(p.text).width; }
+        fadeEnds(tg, tc.width, 32, infoOff, infoW - maxW);
+        g.drawImage(tc, left, 82 - 16);
+      } else {
+        let sx = left;
+        for (const p of pieces) { g.fillStyle = P[p.color] || P.onSurfaceVariant; g.fillText(p.text, sx, 82); sx += g.measureText(p.text).width; }
+      }
       // Line 2: creator  [badge]  stats
       const CY = 116, c = np.creator || {};
       let x = left;
@@ -467,18 +499,7 @@
         tg.font = F('titleLargeEmphasized'); tg.textBaseline = 'middle'; tg.textAlign = 'left';
         tg.fillStyle = P.onSurface;
         tg.fillText(title, -off, 24);
-        if (textW > maxText) {
-          tg.globalCompositeOperation = 'destination-out';
-          const fade = (x, solidAt) => {
-            const grad = tg.createLinearGradient(x, 0, x + 36, 0);
-            // (An alpha mask for 'destination-out', not a colour: only its opacity counts.)
-            grad.addColorStop(solidAt, 'rgba(0,0,0,1)'); grad.addColorStop(1 - solidAt, 'rgba(0,0,0,0)');
-            tg.fillStyle = grad; tg.fillRect(x, 0, 36, 48);
-          };
-          if (off < textW - maxText - 1) fade(tc.width - 36, 1);
-          if (off > 1) fade(0, 0);
-          tg.globalCompositeOperation = 'source-over';
-        }
+        if (textW > maxText) fadeEnds(tg, tc.width, 48, off, textW - maxText);
         g.drawImage(tc, 48, 44 - 24);
       }
       drawNowPlaying(state);
@@ -661,7 +682,7 @@
     const seekFraction = u => Math.min(1, Math.max(0, (u * W - seekRect.x) / seekRect.w));
 
     return { canvas, aspect: H / W, width: W, height: H, draw, hitTest, rectOf, seekFraction, previewReady,
-      titleMoving: () => titleMoving, animating: motion.moving };
+      titleMoving: () => titleMarquee.moving || infoMarquee.moving, animating: motion.moving };
   }
 
   // The Format button's icon for a format id (also each row's icon in the Format menu: vr-panel.js).

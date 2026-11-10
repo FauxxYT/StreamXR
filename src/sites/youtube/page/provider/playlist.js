@@ -51,7 +51,7 @@
       if (!pager || loading || pager.done) return;
       const p = pager;
       loading = true; bump();
-      p.next().catch(err => { if (p === pager) { error = String(err && err.message || err); console.warn('[streamxr] playlist videos unavailable:', error); } })
+      p.next().catch(err => { if (p === pager) { error = String(err && err.message || err); ns.log.warn('[streamxr] playlist videos unavailable:', error); } })
         .finally(() => { if (p === pager) { loading = false; bump(); } });
     }
 
@@ -62,7 +62,7 @@
       pager = live ? null : actions.browsePlaylist(id);
       if (isMix(id) || /^TLPQ/.test(id)) details = null;             // (a mix or YouTube's queue: no page of its own)
       else Promise.resolve(actions.playlistDetails(id)).then(d => { if (my === gen) { details = d || null; bump(); } },
-        err => { if (my === gen) { details = null; console.warn('[streamxr] playlist details unavailable:', err && err.message || err); bump(); } });
+        err => { if (my === gen) { details = null; ns.log.warn('[streamxr] playlist details unavailable:', err && err.message || err); bump(); } });
       bump(); loadMore();
     }
     function close() { if (item) { item = null; live = null; pager = null; gen++; bump(); } }
@@ -73,8 +73,8 @@
       const d = details, on = !isSaved(d);
       noteSaved(d.id, on); saving = true; bump();
       Promise.resolve(actions.savePlaylist(d.id, on)).then(res => {
-        if (!res || !res.ok) { noteSaved(d.id, !on); console.warn('[streamxr] saving the playlist failed:', res && res.error); }
-      }, err => { noteSaved(d.id, !on); console.warn('[streamxr] saving the playlist failed:', err); })
+        if (!res || !res.ok) { noteSaved(d.id, !on); ns.log.warn('[streamxr] saving the playlist failed:', res && res.error); }
+      }, err => { noteSaved(d.id, !on); ns.log.warn('[streamxr] saving the playlist failed:', err); })
         .finally(() => { saving = false; bump(); });
     }
 

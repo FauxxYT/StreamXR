@@ -125,7 +125,7 @@
     let ws = null, login = null, status = 'closed', closed = false, wait = 1000, me = null;
     const pending = [];                                     // sends waiting for Twitch's answer
     const setStatus = s => { status = s; if (opts.onStatus) try { opts.onStatus(s); } catch (_) { /* theirs */ } };
-    const emit = m => { if (m && opts.onMessage) try { opts.onMessage(m); } catch (err) { console.warn('[streamxr] Twitch chat handler failed:', err); } };
+    const emit = m => { if (m && opts.onMessage) try { opts.onMessage(m); } catch (err) { ns.log.warn('[streamxr] Twitch chat handler failed:', err); } };
 
     async function myLogin() {
       if (me || !auth) return me;

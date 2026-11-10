@@ -143,7 +143,7 @@
       let msg;
       try { msg = typeof text === 'string' ? JSON.parse(text) : text; if (typeof msg === 'string') msg = JSON.parse(msg); }
       catch (_) { msg = { type: null, raw: text }; }
-      try { fn(msg); } catch (err) { console.warn('[streamxr] Twitch live update handler failed:', err); }
+      try { fn(msg); } catch (err) { ns.log.warn('[streamxr] Twitch live update handler failed:', err); }
     });
     return () => { try { handle && handle(); } catch (_) { /* already gone */ } };
   }

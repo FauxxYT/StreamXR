@@ -12,8 +12,7 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
 - **Twitch's site files** (`src/sites/twitch/page/`, step 1 of the Twitch work: docs/twitch.md,
   "The site modules"): Twitch's data (GraphQL, saved queries, live updates), its player, its
   page and own buttons, its chat (IRC, history, badges, emotes, cheers, VOD replay), browsing
-  and channels. Not loaded by the extension yet (no change for users); checked live against
-  Twitch.
+  and channels. Checked live against Twitch; loaded from 1.0.7 (development only, above).
 - **StreamXR's website** (https://fauxxyt.github.io/StreamXR/): one page in `site/` that
   introduces StreamXR, with the store screenshots and links to the Chrome Web Store, the Steam
   Frame install and the repository; link previews, structured data and a sitemap so search
@@ -29,6 +28,82 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   "Right on the Steam Frame"; updates are automatic). The one-line download moved to the
   Frame's tips, for the Skip Helper, whose README steps now cover the PC and the Frame
   separately.
+
+## 1.0.12
+
+### Changed
+- Twitch (development only): **a clip plays as just the clip.** It still comes from the clip's
+  VOD (a clip's own video can't be drawn), but the controls panel now shows only the clip: its
+  title, "A clip from: <VOD title>", a seek bar of the clip's length (seeking and the stick
+  stay inside it), a pause at its end, and Play there plays it again. If the VOD opens
+  somewhere else, VR moves it to the clip's start. "Play the clip" on a clip page opened again.
+- Twitch: Settings' **Playback** tab (Low latency) shows on live streams only: Twitch has no
+  such setting for a VOD (switching it there only saved it for the next stream).
+
+## 1.0.11
+
+### Changed
+- Twitch (development only): **a clip plays in VR by itself**: opening a clip page in VR
+  moves to the clip's VOD at the clip's moment (a clip's own video can't be drawn), the info
+  line starts with "Clip: <title>", and VR pauses where the clip ends ("End of the clip: Play
+  keeps watching the video"). "Watch in the video" stays for a clip page opened again.
+
+## 1.0.10
+
+### Changed
+- **A long info line scrolls** on the controls panel (the line under the title), the way a
+  long title does, instead of being cut off with "…": e.g. Twitch's content warning, or a long
+  reason YouTube gives for not playing a video. A line that fits draws exactly as before
+  (checked against 1.0.9: same pixels).
+
+### Fixed
+- Twitch (development only): **Unfollow's question** confirms in Twitch Purple instead of red.
+- Twitch: VR's **Low latency** switch now matches Twitch's own: it reads Twitch's saved
+  setting and changes it by pressing the switch in Twitch's player menu (it used to change only
+  the player, so Twitch's menu still showed the old value).
+
+## 1.0.9
+
+### Changed
+- **StreamXR no longer wraps the page's console.** Its own warnings go through a small
+  logger (`src/core/page/log.js`, `ns.log.warn` / `ns.log.error`, loaded first), which keeps
+  the recent ones for the popup's Details as before. So Chrome's Errors page for the extension
+  stops listing the site's own warnings (Twitch's player logs many; YouTube's some) as
+  StreamXR's, and DevTools links each warning to its real source. About 90 warnings in 27
+  files moved over; nothing changes on screen.
+
+## 1.0.8
+
+### Fixed
+- **The "Watch in VR" popup from Twitch's player button** (development only) was covered by
+  Twitch's own layers inside the player: it now floats over the button instead. The popup
+  gained a generic `above` option for that (`src/streamxr/ui/panel.js`); YouTube's popups are
+  unchanged.
+
+## 1.0.7
+
+### Added
+- **Twitch in VR, first step** (step 2 of the Twitch work: docs/twitch.md, "Build order";
+  **development only, not for release**: `manifest.json` lists `www.twitch.tv` as a plain host
+  permission so it can be tested, until the permission decision in docs/whats-left.md).
+  - Twitch's provider (`src/sites/twitch/page/provider/`): live streams and VODs on the cinema
+    screen with the controls panel: Play / Pause, the seek bar with chapters and seek previews,
+    -10 s / +10 s on VODs (greyed on live streams, which can't be rewound), Quality with Auto,
+    Speed on VODs (greyed on live), Volume, the LIVE chip, the title, the info line (category,
+    viewers and uptime; on a VOD views, date and category), the channel with its partner badge
+    and followers, and **Follow** through Twitch's own button (Unfollow asks first).
+  - Ads: Twitch's countdown and label in place of the seek bar ("Ad 1 of 2 · 0:27"); a display
+    ad on the page is mentioned in the info line.
+  - Screens Twitch won't play past: a **content warning** (its labels, Start watching / Go
+    home), a stream or video for **subscribers only**, an **offline** channel (its offline
+    banner, the last stream, Watch the latest video), and a **clip** (its picture; Watch in the
+    video plays its VOD from that moment, since a clip's own video can't be drawn).
+  - **Raids:** the countdown in the info line; VR follows when Twitch's page moves on.
+  - Settings with Twitch's Playback tab (**Low latency**), the "Twitch" and "Material 3" color
+    themes, Twitch's logo while nothing plays.
+  - The VR button in Twitch's player and its top bar; Twitch on StreamXR Home and the
+    toolbar popup.
+  - Twitch's site files gained a VOD's seek previews, a clip's details, restrictions and the logo.
 
 ## 1.0.6
 

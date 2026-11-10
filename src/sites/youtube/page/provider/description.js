@@ -73,7 +73,7 @@
         Promise.resolve(actions.transcript()).then(lines => {
           if (transcript.id === forId) transcript = { id: forId, status: lines && lines.length ? 'ready' : 'none', lines: lines || [] };
         }, err => {
-          console.warn('[streamxr] transcript unavailable:', err && err.message || err);
+          ns.log.warn('[streamxr] transcript unavailable:', err && err.message || err);
           if (transcript.id === forId) transcript = { id: forId, status: 'none', lines: [] };
         });
       }

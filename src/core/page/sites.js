@@ -15,10 +15,10 @@
 
   function register(site) {
     if (!site || !site.id || !site.provider || !Array.isArray(site.hosts)) {
-      console.warn('[streamxr] a site registration is missing id, hosts or provider:', site);
+      ns.log.warn('[streamxr] a site registration is missing id, hosts or provider:', site);
       return;
     }
-    if (registry.some(s => s.id === site.id)) { console.warn(`[streamxr] site "${site.id}" registered twice`); return; }
+    if (registry.some(s => s.id === site.id)) { ns.log.warn(`[streamxr] site "${site.id}" registered twice`); return; }
     registry.push(site);
   }
 
