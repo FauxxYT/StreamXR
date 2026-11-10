@@ -460,3 +460,12 @@ even where they look like something to "fix".
   desktop (the maintainer, 2026-10-30; 0.101.60 to 0.101.61). **Clicking a thread line folds** the replies under
   it (a comment's: as Hide; a reply's: its own replies, then "⌄ N replies" opens them again); the
   lines light up while pointed at (the maintainer, 2026-10-30; 0.101.62).
+- **Barebones mode follows the video you picked (the maintainer, 2026-11-10; planned):** on a
+  site without its own provider, StreamXR shows the video whose in-page **Watch in VR** button
+  you clicked, and **never switches to another video by guessing** (bigger, or playing). It
+  moves only if your video is removed from the page, to the video that replaces it in the same
+  spot. Ads: one that plays in the same video shows in VR (it's what the page plays); ads in
+  another site's frame are out of reach; an ad that's a separate video over yours (yours paused,
+  another playing) shows **"Ad playing on the page"** with the controls still up, until yours
+  plays again. Ad hints (an "ad" class, a short duration, an ad network's address) only decide
+  whether to show that message, never which video to follow.

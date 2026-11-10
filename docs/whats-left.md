@@ -70,7 +70,10 @@ until another headset or two has been tried and the unverified items are cleared
 10. Barebones mode, **experimental** (the maintainer, 2026-10-17: kept out of 1.0 and after the
     full providers, since how well it works depends on each site and first impressions
     matter): any `<video>` on any site on the cinema screen with basic controls (play, seek,
-    volume, format), a generic provider for sites without one. Likely shape: `activeTab` +
+    volume, format), a generic provider for sites without one. It follows **the video you
+    picked** (its in-page Watch in VR button) and never switches by guessing; an ad playing in
+    a separate video over it shows "Ad playing on the page" until yours plays again
+    (`design-choices.md`, "Behavior"). Likely shape: `activeTab` +
     `scripting` (it runs only on a page where you click StreamXR's button; nothing added to
     the install warning), to agree on first. Unprotected video only (DRM: see 11), and videos
     served cross-origin without CORS can't be drawn in WebGL, so many sites will refuse.
