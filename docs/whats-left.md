@@ -148,10 +148,12 @@ movies are copy-protected, so they can't play in VR yet: `features/video-page.md
 ## After 1.0: being found
 
 - [ ] **Website and search** (`site/`, built 2026-11-09): StreamXR wasn't showing on Google
-  for its own name. Left: turn on Pages (Settings → Pages → Source: GitHub Actions) and
-  publish it with the next merge to `main`; verify it in Google Search Console and submit
-  `sitemap.xml`; set it as the store listing's Official URL; fill in the repository's About
-  box (description, website, topics).
+  for its own name. Done: the site is live at https://fauxxyt.github.io/StreamXR/ and verified
+  in Google Search Console, with `sitemap.xml` submitted and indexing requested (2026-11-09).
+  Left: check in a few days that the site shows on Google and the sitemap reads "Success"
+  (if it still says "Couldn't fetch", resubmit it as `sitemap.xml?v=2`); check that the store
+  listing update (Official URL, homepage, support and privacy links, submitted 2026-11-09)
+  went through. The repository's About box is filled in.
 
 ## Next: from u/TehSuperFruitSnack's Reddit feedback (after 0.88.1)
 
