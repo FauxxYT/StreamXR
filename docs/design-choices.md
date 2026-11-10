@@ -205,6 +205,18 @@ even where they look like something to "fix".
 - **VR from any page (0.78.0, the maintainer):** a VR button in YouTube's top bar next to + Create on
   every page; with no video, the screen shows YouTube's logo (from its own top bar) until you
   pick a video in VR. The VR buttons and popup use Material Symbols' Head Mounted Device icon.
+- **Twitch's colors (the maintainer, 2026-11-10; for the Twitch provider, not built yet):** the
+  ones twitch.tv's own dark theme uses (its CSS variables, read 2026-11-10):
+  - **Twitch Purple `#9147FF`**: the accent and the Material 3 seed, as YouTube Red is for
+    YouTube (its brand page says `#9146FF`; the site uses `#9147FF`). Hover `#772CE8`,
+    pressed `#5C16C5`; **white `#FFFFFF`** text on it (about 4.6:1, readable).
+  - **Backgrounds:** the page `#0E0E10`, panels and cards `#18181B`, raised parts `#26262C`.
+  - **Text** `#EFEFF1`; links and purple text `#BF94FF`.
+  - **Live: red `#E91916`** with white text (the LIVE tag). Twitch's green (`#00F593`) is only
+    for success messages, not live status.
+
+  A "Twitch" theme built from these goes first in Settings → Appearance → Colors, the way
+  YouTube's own look does.
 
 ## Behavior
 
@@ -460,6 +472,64 @@ even where they look like something to "fix".
   desktop (the maintainer, 2026-10-30; 0.101.60 to 0.101.61). **Clicking a thread line folds** the replies under
   it (a comment's: as Hide; a reply's: its own replies, then "⌄ N replies" opens them again); the
   lines light up while pointed at (the maintainer, 2026-10-30; 0.101.62).
+- **Shell changes for a new site are proven on YouTube first (the maintainer, 2026-11-10):**
+  each shell change the Twitch work needs (docs/twitch.md, "Shell changes: compatibility
+  analysis") is built on its own, checked with before / after canvas hashes on every YouTube
+  panel it touches, released and tested in the headset on YouTube before any Twitch code uses
+  it. YouTube also adopts two of them: the **emoji button** beside the live chat field and
+  **live chat polls** (after a YouTube audit); not timestamps, the Top fans strip, animated
+  images, the screen card or floating notes (for now).
+- **No seeking on a live stream that can't rewind (the maintainer, 2026-11-10; planned,
+  every site):** on a live stream without DVR (`live && !live.dvr`), the controls panel greys
+  −10 s / +10 s and the stick no longer seeks (today they look active, and on YouTube they
+  can't seek there anyway); the seek bar is already disabled. Part of the Twitch shell
+  changes (docs/twitch.md, S14).
+- **Twitch's controls panel (the maintainer, 2026-11-10; planned):** the plan in
+  docs/twitch.md, "Control panel plan". In short: the shell's buttons filled from Twitch's
+  player (Play / Pause, ±10 s and the seek bar with chapters and previews on VODs, the LIVE
+  label on live, Quality with Auto, Speed on VODs and greyed on live, Volume); the title and
+  an info line of category · viewers · uptime; the channel as the creator button; **Follow**
+  as the action pill (pressing Twitch's own button); ads as the shell's ad progress (not
+  skippable); content warnings, restrictions and the offline banner through `playable: false`
+  and the poster; extras: **Captions** (left, when the channel has them) and **Points**
+  (right, signed in); **Low Latency** in Twitch's settings popup. Left out: Clip, Theatre
+  Mode, Fullscreen, Popout, Mini Player, Video / Ad Stats, Report, Keyboard Shortcuts, Copy
+  Video URL, Subscribe and Gift a Sub. One shell change: the Speed button greyed when a
+  provider offers no speeds.
+- **Twitch's panels (the maintainer, 2026-11-10; planned):** the plan in docs/twitch.md,
+  "Panels plan". Left: **About** (Info, default: the stream and the channel's details) and
+  **Channel** (Profile). Right: **Chat** (Info's chat, default while live or on a VOD with
+  replay), **More like this** (Queue), **Browse** (Catalog: categories with tags, live
+  channels, the vertical pages) and **Following** (Catalog, signed in). Top: **Search**. The
+  pill: **Settings** (a Twitch tab first). The Points menu on the controls panel. The content
+  warning, restrictions and the offline screen on the video screen. The shell changes it
+  needs are listed and checked for YouTube and future sites in docs/twitch.md, "Shell
+  changes: compatibility analysis" (S1-S17, all optional and generic), and a build order
+  whose steps 1-6 are the first release. Added the same day: following a **raid** to the new channel (with
+  Leave Raid), hiding **blocked users** and an **emote picker** in Chat, **Stream Together**
+  partners in About, **notifications** in Following (and an "X is live" note), **drops
+  progress** in the Points menu, whispers read-only later; extensions named as "not available
+  in VR" (another site's frames).
+- **Twitch's chat settings in VR (the maintainer, 2026-11-10; planned):** a **Chat** tab in
+  Settings (after a **Playback** tab with Low Latency): hide filtered messages and its four
+  kinds, Replies (Expanded / Minimum), timestamps, readable name colors, animated emotes and
+  cheers, GIFs and their animation, message effects, the leaderboard line, chat text size.
+  They start from Twitch's own chat settings and save back to them (readable colors and the
+  leaderboard line are StreamXR's own). Left out: Pause Chat, Screen Reader, Celebrations,
+  Hide / Popout Chat, Emote Attribution, View Chat Rules. Details: docs/twitch.md, "Chat
+  settings in VR".
+- **Twitch chat's Commands popup (the maintainer, 2026-11-10; planned):** a Commands button
+  beside the VR chat field lists the channel's `!` bot commands so they can be sent without
+  the keyboard, gathered **only from Twitch** (the stream title, the commands chat uses and
+  bots answer, the About panels' text), never from the bots' own websites (privacy). One tap
+  sends a command; one that needs more text goes into the chat field with the keyboard.
+  Details: docs/twitch.md, "Commands popup".
+- **Twitch's "load more" (the maintainer, 2026-11-10; planned):** Twitch refuses every page
+  after a list's first 30 unless the request carries its anti-bot integrity token, which
+  only Twitch's own page holds. At the end of a VR list, StreamXR opens the matching Twitch
+  page in the tab (the stream keeps playing in Twitch's mini player), scrolls its list so
+  Twitch loads more itself, and shows what it fetched. Fallback: the first 30 only. StreamXR
+  never makes, copies or reuses the token (docs/twitch.md, "The big picture").
 - **Barebones mode follows the video you picked (the maintainer, 2026-11-10; planned):** on a
   site without its own provider, StreamXR shows the video whose in-page **Watch in VR** button
   you clicked, and **never switches to another video by guessing** (bigger, or playing). It

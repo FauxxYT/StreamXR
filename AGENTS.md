@@ -136,6 +136,8 @@ for the code rules.
   identities, Subscribe / Like, formats and VR180 detection, ads and the Skip Helper, live
   streams, long playlists, comments / description / transcript, captions, audio tracks.
   Add new YouTube findings there.
+- [docs/twitch.md](docs/twitch.md): Twitch's pages, GraphQL data, player, chat and tags (the
+  audit for the Twitch site layer, not built yet). Add new Twitch findings there.
 - [docs/hardware.md](docs/hardware.md): the Steam Frame and its controllers in Chrome.
 - [docs/design-choices.md](docs/design-choices.md): the decisions about placement, sizes,
   colors and behavior. Don't change these without asking; add new ones when they're made.

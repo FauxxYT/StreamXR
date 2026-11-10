@@ -257,7 +257,18 @@ desktop Chrome. To do:
 - [ ] **A second site: Twitch** (needs the maintainer's OK for its host permission): an
   ordinary `<video>` with no DRM, chat on the page, mostly flat streams (the cinema screen),
   ads inside the stream (detect the ad overlay to show it in VR). The best test of the
-  shell / provider split (`docs/Future-Plans.md`).
+  shell / provider split (`docs/Future-Plans.md`). Next after 1.0, ahead of barebones mode
+  (the maintainer, 2026-11-10); colors in `design-choices.md` ("Twitch's colors"). First
+  audit of its pages done (signed out, 2026-11-10): [twitch.md](twitch.md), with what's
+  still to audit and the plan for `src/sites/twitch/`.
+  **Permissions, decided once the Twitch feature is complete** (the maintainer, 2026-11-10): the proposal is
+  an *optional* host permission (`optional_host_permissions: www.twitch.tv`) plus `scripting`,
+  so an update adds no warning and doesn't disable StreamXR for existing users. Twitch is
+  turned on from a Sites list in the toolbar popup and the Dashboard (Chrome's own question);
+  the background script registers Twitch's scripts (`chrome.scripting.registerContentScripts`,
+  the file list built from the manifest's) on grant and removes them on revoke; a NEW badge
+  after the update. A plain `host_permissions` entry (or Twitch in `content_scripts`) would
+  disable StreamXR on update until each user accepts it.
 - [ ] **Jellyfin / Plex** (later; each needs a host permission for the user's own server):
   test first on a real server. WebXR needs HTTPS or localhost (a plain `http://192.168…`
   address blocks VR); Plex's video comes from the server's own address and needs CORS; Plex's
