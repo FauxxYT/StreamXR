@@ -187,6 +187,19 @@ src/sites/youtube/             YOUTUBE
     main.js                    isolated-world entry: keeps the button in the page
   home/
     site.js                    YouTube's entry on StreamXR Home and the toolbar popup (name, address, color)
+src/sites/twitch/              TWITCH (in progress: not loaded by manifest.json yet; docs/twitch.md)
+  page/
+    twitch-data.js             plumbing: GraphQL (StreamXR's own queries, the page's saved ones),
+                               what the page fetched, live-update topics, picture URLs
+    twitch-player.js           the player core (Amazon IVS): playback, quality, speed, volume,
+                               latency, its events, the ad on screen
+    twitch-page.js             which page, in-page navigation, Twitch's own buttons (Follow,
+                               the bonus chest, Start Watching)
+    twitch-chat.js             live chat over IRC (read, send, reply), its messages, history,
+                               badges, emotes, cheers, blocked users, a VOD's chat replay
+    twitch-browse.js           featured, live channels, categories and tags, search, Following
+    twitch-channel.js          a channel, its videos / clips / schedule, a VOD, goals, the poll,
+                               Stream Together, your points, streaks and drops
 icons/                         the extension's icons, 16-128 px (tools/icons/make-icons.html)
 skip-helper/                   SEPARATE optional extension: presses YouTube's Skip ad button
 site/                          NOT the extension: StreamXR's website (https://fauxxyt.github.io/StreamXR/),

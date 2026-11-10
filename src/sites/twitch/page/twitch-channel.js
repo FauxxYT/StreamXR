@@ -1,0 +1,129 @@
+// A Twitch channel (docs/twitch.md, "A channel page", "A live stream", "A VOD"): its
+// details and what it's streaming, its videos, clips and schedule, its panels, goals and
+// Stream Together partners, a VOD's details and chapters, and the signed-in viewer's
+// channel points, watch streak and drops there. Plain objects out.
+(function (ns) {
+  'use strict';
+
+  const D = () => ns.twitchData;
+  const B = () => ns.twitchBrowse;
+
+  // A channel: { id, login, name, avatar (300), banner, offlineImage, description, followers,
+  // partner, affiliate, live: stream | null (twitchBrowse.streamOf), lastBroadcast: { title,
+  // startedAt, game } | null, socials: [{ name, title, url }], team: name | null,
+  // panels: [{ title, text, link, image }] }. null when there's no such channel.
+  async function channel(login) {
+    const d = await D().gql(`query($l: String!) { user(login: $l) {
+      id login displayName description profileImageURL(width: 300) bannerImageURL offlineImageURL
+      followers { totalCount } roles { isPartner isAffiliate } primaryTeam { displayName }
+      stream { id title viewersCount createdAt type language previewImageURL(width: 440, height: 248) freeformTags { name }
+        contentClassificationLabels { id localizedName } game { id slug displayName boxArtURL(width: 144, height: 192) } }
+      lastBroadcast { title startedAt game { displayName } }
+      channel { socialMedias { name title url } }
+      panels { id type ... on DefaultPanel { title description linkURL imageURL } } } }`, { l: login });
+    const u = d.user;
+    if (!u) return null;
+    const live = u.stream ? B().streamOf({ ...u.stream, broadcaster: { id: u.id, login: u.login, displayName: u.displayName, profileImageURL: u.profileImageURL, roles: u.roles } }) : null;
+    return {
+      id: u.id, login: u.login, name: u.displayName, avatar: u.profileImageURL || '', banner: u.bannerImageURL || '', offlineImage: u.offlineImageURL || '',
+      description: u.description || '', followers: D().dig(u, 'followers', 'totalCount') || 0,
+      partner: !!D().dig(u, 'roles', 'isPartner'), affiliate: !!D().dig(u, 'roles', 'isAffiliate'), live,
+      lastBroadcast: u.lastBroadcast ? { title: u.lastBroadcast.title || '', startedAt: Date.parse(u.lastBroadcast.startedAt) || null, game: D().dig(u, 'lastBroadcast', 'game', 'displayName') || '' } : null,
+      socials: D().dig(u, 'channel', 'socialMedias') || [], team: D().dig(u, 'primaryTeam', 'displayName') || null,
+      panels: (u.panels || []).filter(p => p.type === 'DEFAULT').map(p => ({ title: p.title || '', text: p.description || '', link: p.linkURL || '', image: p.imageURL || '' })),
+    };
+  }
+
+  // A video: { id, title, length (s), views, publishedAt (ms), type ('ARCHIVE' | 'HIGHLIGHT'
+  // | 'UPLOAD' | 'PAST_PREMIERE'), thumb (320x180), game, restricted }.
+  const VIDEO = 'id title lengthSeconds viewCount publishedAt broadcastType previewThumbnailURL(width: 320, height: 180) game { displayName } self { isRestricted }';
+  const videoOf = v => ({ id: v.id, title: v.title || '', length: v.lengthSeconds || 0, views: v.viewCount || 0, publishedAt: Date.parse(v.publishedAt) || null,
+    type: v.broadcastType, thumb: v.previewThumbnailURL || '', game: D().dig(v, 'game', 'displayName') || '', restricted: !!D().dig(v, 'self', 'isRestricted') });
+  // A channel's videos, the first page (up to 30): type 'ARCHIVE' (past broadcasts) |
+  // 'HIGHLIGHT' | 'UPLOAD' | 'PAST_PREMIERE' | null (all); sort 'TIME' | 'VIEWS'.
+  async function videos(login, type = null, sort = 'TIME') {
+    const d = await D().gql(`query($l: String!, $t: BroadcastType, $s: VideoSort) { user(login: $l) { videos(first: 30, type: $t, sort: $s) { edges { node { ${VIDEO} } } pageInfo { hasNextPage } } } }`,
+      { l: login, t: type, s: sort });
+    const c = D().dig(d, 'user', 'videos');
+    return { items: (D().dig(c, 'edges') || []).map(e => videoOf(e.node)), more: !!D().dig(c, 'pageInfo', 'hasNextPage') };
+  }
+
+  // A channel's clips, most viewed, the first page: period 'LAST_DAY' | 'LAST_WEEK' |
+  // 'LAST_MONTH' | 'ALL_TIME'. A clip: { id, slug, title, views, length, createdAt, thumb,
+  // clipper, game, vod: { id, offset } | null } (clips play in VR as their VOD from that point).
+  async function clips(login, period = 'LAST_WEEK') {
+    const d = await D().gql(`query($l: String!, $p: ClipsPeriod) { user(login: $l) { clips(first: 30, criteria: { period: $p, sort: VIEWS_DESC }) { edges { node {
+      id slug title viewCount durationSeconds createdAt thumbnailURL curator { displayName } game { displayName } videoOffsetSeconds video { id } } } pageInfo { hasNextPage } } } }`,
+    { l: login, p: period });
+    const c = D().dig(d, 'user', 'clips');
+    return { items: (D().dig(c, 'edges') || []).map(e => { const n = e.node; return { id: n.id, slug: n.slug, title: n.title || '', views: n.viewCount || 0, length: n.durationSeconds || 0,
+      createdAt: Date.parse(n.createdAt) || null, thumb: n.thumbnailURL || '', clipper: D().dig(n, 'curator', 'displayName') || '', game: D().dig(n, 'game', 'displayName') || '',
+      vod: n.video ? { id: n.video.id, offset: n.videoOffsetSeconds || 0 } : null }; }), more: !!D().dig(c, 'pageInfo', 'hasNextPage') };
+  }
+
+  // A channel's schedule: [{ start (ms), end (ms), title, categories: [name] }] ([] for none).
+  async function schedule(login) {
+    const d = await D().gql('query($l: String!) { user(login: $l) { channel { schedule { segments { startAt endAt title categories { displayName } } } } } }', { l: login });
+    return (D().dig(d, 'user', 'channel', 'schedule', 'segments') || []).map(s => ({ start: Date.parse(s.startAt) || null, end: Date.parse(s.endAt) || null, title: s.title || '',
+      categories: (s.categories || []).map(c => c.displayName) }));
+  }
+
+  // A VOD: { id, title, length, views, publishedAt, channel: { login, name, avatar }, game,
+  // storyboard (the seek previews' JSON URL), chapters: [{ title, start (s), length (s) }],
+  // restricted }.
+  async function vod(id) {
+    const d = await D().gql(`query($v: ID!) { video(id: $v) { ${VIDEO} seekPreviewsURL owner { login displayName profileImageURL(width: 70) }
+      moments(first: 50, momentRequestType: VIDEO_CHAPTER_MARKERS) { edges { node { description positionMilliseconds durationMilliseconds } } } } }`, { v: String(id) });
+    const v = d.video;
+    if (!v) return null;
+    return { ...videoOf(v), storyboard: v.seekPreviewsURL || '',
+      channel: v.owner ? { login: v.owner.login, name: v.owner.displayName, avatar: v.owner.profileImageURL || '' } : null,
+      chapters: (D().dig(v, 'moments', 'edges') || []).map(e => ({ title: e.node.description || '', start: (e.node.positionMilliseconds || 0) / 1000, length: (e.node.durationMilliseconds || 0) / 1000 })) };
+  }
+
+  // Active goals: [{ id, description, current, target }].
+  async function goals(login) {
+    const d = await D().gql('query($l: String!) { channel(name: $l) { goals(states: [ACTIVE]) { edges { node { id description currentContributions targetContributions } } } } }', { l: login });
+    return (D().dig(d, 'channel', 'goals', 'edges') || []).map(e => ({ id: e.node.id, description: e.node.description || '', current: e.node.currentContributions || 0, target: e.node.targetContributions || 0 }));
+  }
+
+  // The live poll, or null: { id, title, status, choices: [{ title, votes }] }.
+  async function poll(login) {
+    const d = await D().gql('query($l: String!) { user(login: $l) { viewablePoll { id title status choices { title votes { total } } } } }', { l: login });
+    const p = D().dig(d, 'user', 'viewablePoll');
+    return p ? { id: p.id, title: p.title || '', status: p.status, choices: (p.choices || []).map(c => ({ title: c.title, votes: D().dig(c, 'votes', 'total') || 0 })) } : null;
+  }
+
+  // Stream Together partners (the other channels in its collaboration): [{ login, name, viewers }].
+  async function partners(channelId) {
+    const d = await D().gql('query($c: ID!) { collaborationGroupByChannel(channelID: $c) { collaborators { user { id login displayName stream { viewersCount } } } } }', { c: channelId });
+    return (D().dig(d, 'collaborationGroupByChannel', 'collaborators') || []).map(c => c.user).filter(u => u && u.id !== channelId)
+      .map(u => ({ login: u.login, name: u.displayName, viewers: D().dig(u, 'stream', 'viewersCount') || 0 }));
+  }
+
+  // The signed-in viewer here: { points, bonusReady } (channel points: twitchPage claims the
+  // bonus), or null signed out.
+  async function points(login) {
+    if (!D().signedIn()) return null;
+    const d = await D().gql('query($l: String!) { channel(name: $l) { self { communityPoints { balance availableClaim { id } } } } }', { l: login });
+    const c = D().dig(d, 'channel', 'self', 'communityPoints');
+    return c ? { points: c.balance || 0, bonusReady: !!c.availableClaim } : null;
+  }
+  // The viewer's watch streaks: [{ login, name, value, state }] (signed out: []).
+  async function streaks() {
+    if (!D().signedIn()) return [];
+    const d = await D().gql('query { batchGetWatchStreaks(filter: ALL) { channel { displayName owner { login } } value isSuspended state } }');
+    return (d.batchGetWatchStreaks || []).map(s => ({ login: D().dig(s, 'channel', 'owner', 'login') || '', name: D().dig(s, 'channel', 'displayName') || '', value: s.value || 0, state: s.state, suspended: !!s.isSuspended }));
+  }
+  // Drops in progress: [{ campaign, game, endsAt, drops: [{ name, image, watched, required, claimed }] }] (signed out: []).
+  async function drops() {
+    if (!D().signedIn()) return [];
+    const d = await D().gql(`query { currentUser { inventory { dropCampaignsInProgress { name game { displayName } endAt
+      timeBasedDrops { name requiredMinutesWatched self { currentMinutesWatched isClaimed } benefitEdges { benefit { imageAssetURL } } } } } } }`);
+    return (D().dig(d, 'currentUser', 'inventory', 'dropCampaignsInProgress') || []).map(c => ({ campaign: c.name, game: D().dig(c, 'game', 'displayName') || '', endsAt: Date.parse(c.endAt) || null,
+      drops: (c.timeBasedDrops || []).map(x => ({ name: x.name, image: D().dig(x, 'benefitEdges', 0, 'benefit', 'imageAssetURL') || '', watched: D().dig(x, 'self', 'currentMinutesWatched') || 0,
+        required: x.requiredMinutesWatched || 0, claimed: !!D().dig(x, 'self', 'isClaimed') })) }));
+  }
+
+  ns.twitchChannel = { channel, videos, clips, schedule, vod, goals, poll, partners, points, streaks, drops };
+})(globalThis.__streamxr = globalThis.__streamxr || {});

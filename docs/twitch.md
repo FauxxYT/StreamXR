@@ -9,6 +9,49 @@ site layer is at the end; how site layers fit the shell is in
 "Twitch's colors". Permissions: [whats-left.md](whats-left.md), the Twitch item (decided at
 the end of the work).
 
+## The site modules (`src/sites/twitch/page/`, built 2026-11-10)
+
+The `twitch-*.js` files are the **only place** that reads, clicks or requests anything from
+Twitch (as YouTube's). Not loaded by `manifest.json` yet (the permission is decided when the
+Twitch work is complete); checked live against Twitch in a browser (signed out from a local
+page, signed in in a Twitch tab).
+
+- `twitch-data.js` (`ns.twitchData`): `gql(query, vars)` (StreamXR's own query text, the
+  `Client-Id` from the page's `window.clientId`, the sign-in token when signed in),
+  `saved(name, vars)` (the page's saved queries, for the Following lists; hashes kept current
+  from the page's own requests), `watchPage()` / `pageAnswers(name)` / `onPageAnswer(fn)`
+  (what the page itself fetched: the "load more" lists), `listen(topic, fn)` (live-update
+  topics through the page's client), picture helpers.
+- `twitch-player.js` (`ns.twitch`): the player core (`mediaPlayerInstance`), playback, seek
+  (VODs), volume, speed (VODs), qualities and Auto, latency and Low Latency, `on(event, fn)`,
+  `ad()` (from the countdown: remaining seconds, the label, the muted stream beside it),
+  `displayAd()`.
+- `twitch-page.js` (`ns.twitchPage`): `route()` (home / channel / vod / clip / directory /
+  category / search), `navigate(path)`, `onNavigate(fn)`, and Twitch's own buttons:
+  `follow()` / `unfollow()` (with its "Yes, unfollow"), `isFollowing(login)`,
+  `contentGate()` / `startWatching()`, `bonusReady()` / `claimBonus()`.
+- `twitch-chat.js` (`ns.twitchChat`): `connect({ onMessage, onStatus })` (IRC: anonymous or
+  signed in, `join(login)`, `send(text, replyToId)` with Twitch's answer, reconnecting),
+  messages as plain objects (`message`, `event`, `delete`, `clear`, `room`, `self`,
+  `notice`), `pieces(msg)` (text, emotes, GIFs), `history(login)`, `badges(login)`,
+  `emoteSets(channelId)`, `cheermotes(login)` / `cheerImage()`, `blocked()`,
+  `replay(videoId, offset)`.
+- `twitch-browse.js` (`ns.twitchBrowse`): `featured()`, `streams(opts)`, `categories(tagIds)`,
+  `category(slug, opts)`, `categoryTags(text)`, `streamTags(text)`, `suggestions(text)`,
+  `search(term)`, `followedLive()`, `followedCategories()`, `notifications()`.
+- `twitch-channel.js` (`ns.twitchChannel`): `channel(login)`, `videos(login, type, sort)`,
+  `clips(login, period)`, `schedule(login)`, `vod(id)`, `goals(login)`, `poll(login)`,
+  `partners(channelId)`, `points(login)`, `streaks()`, `drops()`.
+
+Learned while building them (2026-11-10):
+- **Chat history needs a signed-in request**: `recentChatMessages` answers "unauthenticated"
+  signed out (whatever fields are asked), so signed out the chat starts empty and fills.
+- A watch streak's channel has no `login`: `channel { displayName owner { login } }`.
+- The player's `PlayerVolumeChanged` didn't fire while the page was muted (it did unmuted in
+  the audit): read the volume, don't rely on that event alone.
+- Unconfirmed: the shape of a followed live channel in `FollowingLive_CurrentUser` (the test
+  account followed no one).
+
 ## The big picture
 
 - **One data source: Twitch's GraphQL API**, `POST https://gql.twitch.tv/gql`. Every page is
@@ -288,7 +331,7 @@ below (it replaces the first draft of five).
    card buttons), S10 and S11 (cards and Catalog chips), then S12 and S13 when their steps
    come. Each can be built while the Twitch data modules are worked on, since they don't
    touch each other.
-1. **Data modules** (`twitch-data.js`, `-player.js`, `-page.js`, `-chat.js`, `-browse.js`,
+1. (**Done** 2026-11-10: "The site modules" above.) **Data modules** (`twitch-data.js`, `-player.js`, `-page.js`, `-chat.js`, `-browse.js`,
    `-channel.js`), checked in the browser.
 2. **The provider and the controls panel** (the approved plan): watching a live stream or a
    VOD in VR, ads, the warning / offline screens (S15's no-change route), the controls a

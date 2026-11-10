@@ -1,0 +1,139 @@
+// Browsing Twitch (docs/twitch.md, "Browse", "Tags", "Search", "Signed in"): the home
+// page's featured streams, categories and their tags, live channels (all, or a category's,
+// sorted and filtered), search and its suggestions, and the signed-in user's Following
+// lists and notifications. Plain objects out; the provider turns them into cards.
+// The first page of a list (up to 30) comes from StreamXR's own query; later pages need
+// Twitch's integrity token, so they come from Twitch's own page (twitchData.pageAnswers).
+(function (ns) {
+  'use strict';
+
+  const D = () => ns.twitchData;
+  const MAX = 30;                                       // Twitch's limit on one page of a list
+
+  // The fields of a live stream, and the plain object they become:
+  //   { id, title, viewers, startedAt (ms), language, tags: [name], labels: [{ id, name }]
+  //     (content warnings), preview (440x248), channel: { id, login, name, avatar, partner },
+  //     game: { id, slug, name, boxArt } | null }
+  const STREAM = `id title viewersCount createdAt type language previewImageURL(width: 440, height: 248)
+    freeformTags { name } contentClassificationLabels { id localizedName }
+    broadcaster { id login displayName profileImageURL(width: 70) roles { isPartner } }
+    game { id slug displayName boxArtURL(width: 144, height: 192) }`;
+  const streamOf = s => (!s ? null : {
+    id: s.id, title: s.title || '', viewers: s.viewersCount || 0, startedAt: Date.parse(s.createdAt) || null, language: s.language || '',
+    tags: (s.freeformTags || []).map(t => t.name), labels: (s.contentClassificationLabels || []).map(l => ({ id: l.id, name: l.localizedName })),
+    preview: s.previewImageURL || '',
+    channel: s.broadcaster ? { id: s.broadcaster.id, login: s.broadcaster.login, name: s.broadcaster.displayName, avatar: s.broadcaster.profileImageURL || '',
+      partner: !!D().dig(s.broadcaster, 'roles', 'isPartner') } : null,
+    game: s.game ? { id: s.game.id, slug: s.game.slug, name: s.game.displayName, boxArt: s.game.boxArtURL || '' } : null,
+  });
+  // A category: { id, slug, name, viewers, boxArt (285x380, 3:4), tags: [name] (Twitch's
+  // category tags) }.
+  const GAME = 'id slug displayName viewersCount boxArtURL(width: 285, height: 380) tags(tagType: CONTENT) { id localizedName }';
+  const gameOf = g => (!g ? null : { id: g.id, slug: g.slug, name: g.displayName, viewers: g.viewersCount || 0, boxArt: g.boxArtURL || '', tags: (g.tags || []).map(t => t.localizedName) });
+
+  // Stream sorts (Twitch's "Sort by"): Recommended For You, Viewers (High to Low), Viewers
+  // (Low to High), Recently Started.
+  const SORTS = ['RELEVANCE', 'VIEWER_COUNT', 'VIEWER_COUNT_ASC', 'RECENT'];
+  // The options object of a stream list: { sort, tags: [free-form tag names], languages: ['EN' …] }.
+  const optionsOf = (o = {}) => ({ sort: SORTS.includes(o.sort) ? o.sort : 'RELEVANCE', freeformTags: o.tags && o.tags.length ? o.tags : null,
+    broadcasterLanguages: (o.languages || []).map(l => String(l).toUpperCase()) });
+
+  // ---------------------------------------------------------------- home
+  // The home page's featured streams (its carousel): [{ stream, sponsored }].
+  async function featured(language = 'en') {
+    const d = await D().gql(`query($lang: String) { featuredStreams(first: 8, language: $lang) { isSponsored stream { ${STREAM} } } }`, { lang: language });
+    return (d.featuredStreams || []).map(f => ({ stream: streamOf(f.stream), sponsored: !!f.isSponsored })).filter(f => f.stream);
+  }
+
+  // ---------------------------------------------------------------- live channels
+  // Live streams across Twitch, the first page: { items: [stream], more }.
+  async function streams(opts) {
+    const d = await D().gql(`query($o: StreamOptions) { streams(first: ${MAX}, options: $o) { edges { node { ${STREAM} } } pageInfo { hasNextPage } } }`, { o: optionsOf(opts) });
+    return { items: (D().dig(d, 'streams', 'edges') || []).map(e => streamOf(e.node)), more: !!D().dig(d, 'streams', 'pageInfo', 'hasNextPage') };
+  }
+
+  // ---------------------------------------------------------------- categories
+  // Categories by viewers (optionally only those with Twitch category tag ids `tagIds`), the
+  // first page: { items: [category], more }.
+  async function categories(tagIds = []) {
+    const d = await D().gql(`query($t: [String!]) { games(first: ${MAX}, options: { sort: VIEWER_COUNT, tags: $t }) { edges { node { ${GAME} } } pageInfo { hasNextPage } } }`, { t: tagIds });
+    return { items: (D().dig(d, 'games', 'edges') || []).map(e => gameOf(e.node)), more: !!D().dig(d, 'games', 'pageInfo', 'hasNextPage') };
+  }
+  // A category's page: its header (category + followers, description) and its live streams'
+  // first page: { category, followers, description, items: [stream], more }.
+  async function category(slug, opts) {
+    const d = await D().gql(`query($s: String!, $o: GameStreamOptions) { game(slug: $s) { ${GAME} followersCount description
+      streams(first: ${MAX}, options: $o) { edges { node { ${STREAM} } } pageInfo { hasNextPage } } } }`, { s: slug, o: optionsOf(opts) });
+    const g = d.game;
+    if (!g) return null;
+    return { category: gameOf(g), followers: g.followersCount || 0, description: g.description || '',
+      items: (D().dig(g, 'streams', 'edges') || []).map(e => streamOf(e.node)), more: !!D().dig(g, 'streams', 'pageInfo', 'hasNextPage') };
+  }
+
+  // ---------------------------------------------------------------- tags
+  // Twitch's category tags matching `text` ('' : all of them, about 40): [{ id, name }].
+  async function categoryTags(text = '') {
+    const d = await D().gql('query($q: String!) { searchCategoryTags(userQuery: $q, limit: 100) { id localizedName } }', { q: text });
+    return (d.searchCategoryTags || []).map(t => ({ id: t.id, name: t.localizedName }));
+  }
+  // Streamers' free-form tags matching `text` (a category page's tag search): [name].
+  async function streamTags(text) {
+    if (!text) return [];
+    const d = await D().gql('query($q: String!) { searchFreeformTags(userQuery: $q, first: 100) { edges { node { tagName } } } }', { q: text });
+    return (D().dig(d, 'searchFreeformTags', 'edges') || []).map(e => e.node.tagName);
+  }
+
+  // ---------------------------------------------------------------- search
+  // Suggestions while typing: [{ text, kind: 'channel' | 'category' | 'term', login, live, slug }].
+  async function suggestions(text) {
+    if (!text) return [];
+    const d = await D().gql(`query($q: String!) { searchSuggestions(queryFragment: $q, withOfflineChannelContent: false) { edges { node { text content {
+      __typename ... on SearchSuggestionChannel { login isLive } ... on SearchSuggestionCategory { game { slug } } } } } } }`, { q: text });
+    return (D().dig(d, 'searchSuggestions', 'edges') || []).map(e => {
+      const n = e.node, c = n.content || {};
+      return c.__typename === 'SearchSuggestionChannel' ? { text: n.text, kind: 'channel', login: c.login, live: !!c.isLive }
+        : c.__typename === 'SearchSuggestionCategory' ? { text: n.text, kind: 'category', slug: D().dig(c, 'game', 'slug') }
+          : { text: n.text, kind: 'term' };
+    });
+  }
+  // Search results: { channels: [{ login, name, avatar, followers, live: stream | null }],
+  // channelsTotal, categories: [category], videos: [{ id, title, length, views, thumb, login, name }] }.
+  async function search(term) {
+    const d = await D().gql(`query($q: String!) { searchFor(userQuery: $q, platform: "web") {
+      channels { totalMatches edges { item { ... on User { login displayName profileImageURL(width: 70) followers { totalCount } stream { ${STREAM} } } } } }
+      games { edges { item { ... on Game { ${GAME} } } } }
+      videos { edges { item { ... on Video { id title lengthSeconds viewCount previewThumbnailURL(width: 320, height: 180) owner { login displayName } } } } } } }`, { q: term });
+    const s = d.searchFor || {};
+    return {
+      channels: (D().dig(s, 'channels', 'edges') || []).map(e => e.item).filter(Boolean).map(u => ({ login: u.login, name: u.displayName, avatar: u.profileImageURL || '',
+        followers: D().dig(u, 'followers', 'totalCount') || 0, live: streamOf(u.stream) })),
+      channelsTotal: D().dig(s, 'channels', 'totalMatches') || 0,
+      categories: (D().dig(s, 'games', 'edges') || []).map(e => gameOf(e.item)).filter(Boolean),
+      videos: (D().dig(s, 'videos', 'edges') || []).map(e => e.item).filter(Boolean).map(v => ({ id: v.id, title: v.title, length: v.lengthSeconds || 0,
+        views: v.viewCount || 0, thumb: v.previewThumbnailURL || '', login: D().dig(v, 'owner', 'login') || '', name: D().dig(v, 'owner', 'displayName') || '' })),
+    };
+  }
+
+  // ---------------------------------------------------------------- signed in
+  // Followed channels live now (the page's saved query; signed out: []). Each entry's shape
+  // (a user with its stream) is unconfirmed: the test account followed no one (docs/twitch.md).
+  async function followedLive() {
+    if (!D().signedIn()) return [];
+    const d = await D().saved('FollowingLive_CurrentUser', { limit: MAX, imageWidth: 50, includeCostreaming: true });
+    return (D().dig(d, 'currentUser', 'followedLiveUsers', 'edges') || []).map(e => streamOf(e.node && e.node.stream ? { ...e.node.stream, broadcaster: e.node } : null)).filter(Boolean);
+  }
+  // Followed categories that are live (StreamXR's own query works for these).
+  async function followedCategories() {
+    if (!D().signedIn()) return [];
+    const d = await D().gql(`query { currentUser { followedGames(first: ${MAX}, type: LIVE) { nodes { ${GAME} } } } }`);
+    return (D().dig(d, 'currentUser', 'followedGames', 'nodes') || []).map(gameOf);
+  }
+  // The bell's notifications: [{ id, type, text, at (ms), read }].
+  async function notifications() {
+    if (!D().signedIn()) return [];
+    const d = await D().gql('query { currentUser { notifications(first: 20) { edges { node { id type body createdAt isRead } } } } }');
+    return (D().dig(d, 'currentUser', 'notifications', 'edges') || []).map(e => ({ id: e.node.id, type: e.node.type, text: e.node.body || '', at: Date.parse(e.node.createdAt) || 0, read: !!e.node.isRead }));
+  }
+
+  ns.twitchBrowse = { SORTS, streamOf, gameOf, featured, streams, categories, category, categoryTags, streamTags, suggestions, search, followedLive, followedCategories, notifications };
+})(globalThis.__streamxr = globalThis.__streamxr || {});

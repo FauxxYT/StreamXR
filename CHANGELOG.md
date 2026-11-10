@@ -9,6 +9,11 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
 ## Unreleased
 
 ### Added
+- **Twitch's site files** (`src/sites/twitch/page/`, step 1 of the Twitch work: docs/twitch.md,
+  "The site modules"): Twitch's data (GraphQL, saved queries, live updates), its player, its
+  page and own buttons, its chat (IRC, history, badges, emotes, cheers, VOD replay), browsing
+  and channels. Not loaded by the extension yet (no change for users); checked live against
+  Twitch.
 - **StreamXR's website** (https://fauxxyt.github.io/StreamXR/): one page in `site/` that
   introduces StreamXR, with the store screenshots and links to the Chrome Web Store, the Steam
   Frame install and the repository; link previews, structured data and a sitemap so search

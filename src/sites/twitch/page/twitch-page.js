@@ -1,0 +1,132 @@
+// Twitch's page around the player: which page this is, moving to another one without a
+// reload, and Twitch's own buttons for what only they can do (Follow / Unfollow, the bonus
+// chest, Start Watching on a content warning): those send Twitch's integrity token, which
+// StreamXR never makes or copies (docs/twitch.md, "Signed in").
+(function (ns) {
+  'use strict';
+
+  const D = () => ns.twitchData;
+
+  // ---------------------------------------------------------------- which page
+  // Paths that aren't channels (their first segment).
+  const NOT_CHANNELS = new Set(['directory', 'search', 'videos', 'settings', 'subscriptions', 'inventory', 'drops', 'wallet',
+    'downloads', 'jobs', 'p', 'turbo', 'store', 'prime', 'bits', 'subs', 'popout', 'moderator', 'login', 'signup', 'friends', 'u']);
+  // What the page shows: { kind, login, videoId, clip, slug, tab, term }. kind: 'home' |
+  // 'channel' (a channel's own page: live, offline, or a tab: tab = 'videos' | 'clips' |
+  // 'schedule' | 'about') | 'vod' | 'clip' | 'directory' (tab: '' | 'all' | 'gaming' …,
+  // following: true for /directory/following…) | 'category' (slug) | 'search' (term) | 'other'.
+  function route(path = location.pathname, search = location.search) {
+    const parts = path.split('/').filter(Boolean);
+    const q = new URLSearchParams(search);
+    if (!parts.length) return { kind: 'home' };
+    const [a, b, c] = parts;
+    if (a === 'videos' && b) return { kind: 'vod', videoId: b, t: q.get('t') || null };
+    if (a === 'search') return { kind: 'search', term: q.get('term') || '' };
+    if (a === 'directory') {
+      if (b === 'category' && c) return { kind: 'category', slug: c, tab: parts[3] || '', sort: q.get('sort') || null };
+      if (b === 'following') return { kind: 'directory', following: true, tab: c || '' };
+      return { kind: 'directory', tab: b || '' };
+    }
+    if (NOT_CHANNELS.has(a)) return { kind: 'other' };
+    const login = a.toLowerCase();
+    if (b === 'clip' && c) return { kind: 'clip', login, clip: c };
+    if (b === 'video' && c) return { kind: 'vod', login, videoId: c };
+    return { kind: 'channel', login, tab: b || '' };
+  }
+  // Is the channel page showing its live stream (or offline screen) rather than a tab?
+  const onChannelPlayer = () => { const r = route(); return r.kind === 'channel' && !r.tab; };
+
+  // ---------------------------------------------------------------- moving
+  // Move the page to `path` the way Twitch's own links do (its app changes page without a
+  // reload; the player keeps playing in its mini player when leaving a stream).
+  function navigate(path) {
+    if (!path) return;
+    history.pushState({}, '', path);
+    window.dispatchEvent(new PopStateEvent('popstate', { state: {} }));
+  }
+  // fn(route) whenever the page moves (Twitch's own links, back / forward, navigate()).
+  // Returns stop(). Checks the address on history changes and, as a backstop, every second
+  // on the shell's frame clock (VR can hold the page's timers back).
+  const watchers = new Set();
+  let lastHref = location.href, hooked = false;
+  function checkMoved() {
+    if (location.href === lastHref) return;
+    lastHref = location.href;
+    const r = route();
+    for (const fn of watchers) { try { fn(r); } catch (err) { console.warn('[streamxr] Twitch navigation handler failed:', err); } }
+  }
+  function onNavigate(fn) {
+    watchers.add(fn);
+    if (!hooked) {
+      hooked = true;
+      for (const name of ['pushState', 'replaceState']) {
+        const orig = history[name];
+        history[name] = function () { const out = orig.apply(this, arguments); Promise.resolve().then(checkMoved); return out; };
+      }
+      window.addEventListener('popstate', () => Promise.resolve().then(checkMoved));
+      const tick = () => { checkMoved(); if (watchers.size) (ns.frameClock ? ns.frameClock.after(1000, tick) : setTimeout(tick, 1000)); };
+      tick();
+    }
+    return () => watchers.delete(fn);
+  }
+
+  // ---------------------------------------------------------------- Twitch's own buttons
+  const visible = el => !!el && el.getClientRects().length > 0;
+  // Press Twitch's button found by `selector` (the first visible one); true if pressed.
+  function press(selector) {
+    const el = [...document.querySelectorAll(selector)].find(visible);
+    if (!el) return false;
+    el.click();
+    return true;
+  }
+  // Wait (frame clock) until `test()` is true or `ms` pass; resolves to whether it became true.
+  async function until(test, ms = 4000, step = 150) {
+    for (let t = 0; t <= ms; t += step) { try { if (test()) return true; } catch (_) { /* not yet */ } await D().sleep(step); }
+    return false;
+  }
+
+  // Follow / Unfollow the channel whose page is open (its button beside the stream).
+  const canFollow = () => !!document.querySelector('[data-a-target="follow-button"]');
+  const canUnfollow = () => !!document.querySelector('[data-a-target="unfollow-button"]');
+  async function follow() {
+    if (!press('[data-a-target="follow-button"]')) return false;
+    return until(canUnfollow);
+  }
+  // Unfollow asks first ("Yes, unfollow"): StreamXR answers yes, as the viewer asked in VR.
+  async function unfollow() {
+    if (!press('[data-a-target="unfollow-button"]')) return false;
+    if (!(await until(() => !!document.querySelector('[data-a-target="modal-unfollow-button"]'), 2500))) return false;
+    press('[data-a-target="modal-unfollow-button"]');
+    return until(canFollow);
+  }
+  // Is the signed-in user following channel `login`? (null signed out)
+  async function isFollowing(login) {
+    if (!D().signedIn()) return null;
+    const d = await D().gql('query($l: String!) { user(login: $l) { self { follower { followedAt } } } }', { l: login });
+    return !!D().dig(d, 'user', 'self', 'follower');
+  }
+
+  // The content warning over the player, or null: { text (Twitch's own words), labels
+  // (the "It may contain: …" line) }; startWatching() presses its Start Watching.
+  function contentGate() {
+    const el = document.querySelector('[data-a-target="content-classification-gate-overlay"]');
+    if (!visible(el)) return null;
+    const text = (el.innerText || '').trim();
+    const m = /may contain:\s*([^\n]+)/i.exec(text);
+    return { text, labels: m ? m[1].trim() : '' };
+  }
+  const startWatching = () => press('[data-a-target="content-classification-gate-overlay-start-watching-button"]');
+
+  // The channel-points bonus chest (about every 15 minutes of watching): ready?, and claim it.
+  const bonusReady = () => visible(document.querySelector('[aria-label="Claim Bonus"]'));
+  async function claimBonus() {
+    if (!press('[aria-label="Claim Bonus"]')) return false;
+    return until(() => !bonusReady(), 3000);
+  }
+
+  ns.twitchPage = {
+    route, onChannelPlayer, navigate, onNavigate, press, until,
+    canFollow, canUnfollow, follow, unfollow, isFollowing,
+    contentGate, startWatching, bonusReady, claimBonus,
+  };
+})(globalThis.__streamxr = globalThis.__streamxr || {});
