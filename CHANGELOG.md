@@ -25,6 +25,75 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   Frame's tips, for the Skip Helper, whose README steps now cover the PC and the Frame
   separately.
 
+## 1.0.6
+
+### Added
+- **Box-art cards, dropdown chips and richer cards in the shell** (generic options, steps
+  S10 and S11 of the Twitch work: docs/twitch.md). Nothing changes on YouTube (it uses none
+  of them). The Catalog style gets a **portrait card layout** (3:4 pictures, e.g. a game's
+  box art: `shape: 'portrait'`, 4 × 2 cards on a wide panel) and **dropdown chips** at the
+  right end of its pills row (`choices`: e.g. a sort and a language, each opening a menu
+  under it), with the filter pills sliding to their left. Any card can show a **small
+  avatar** left of its title (`avatar`, e.g. the channel) and a grey line of **small tag
+  pills** (`lines: [{ pills }]`).
+
+## 1.0.5
+
+### Added
+- **Chat replies and card buttons in the shell** (generic options, steps S2 and S3 of the
+  Twitch work: docs/twitch.md). Nothing changes on YouTube (it uses none of them); Twitch's
+  chat will. A chat message can carry a **context line** above it ("Replying to @name: …"),
+  and **actions** (e.g. Reply) shown as small buttons while the message is pointed at; the
+  chat's message field gets the **"Replying to" row with an ×** that the comments field has
+  (one shared drawing). A highlighted card can carry a **button** (e.g. "Leave Raid") and a
+  **progress bar** along its bottom (e.g. a countdown). The rows' buttons never take clicks
+  from "jump to newest".
+
+## 1.0.4
+
+### Added
+- **The stick turns the keyboard's emoji pages**: pointing at the VR keyboard while it shows
+  emojis, stick left / right goes to the page before / after (as its ‹ / › keys; the stick's
+  icon changes to the pages one), as it does on panels with page arrows.
+
+### Fixed
+- **Tapping the live chat's field goes back to the letters** when the keyboard was on its
+  emoji page (from the 😀 button); before, the tap did nothing visible (YouTube).
+
+## 1.0.3
+
+### Added
+- **An emoji button beside the live chat field** (YouTube; a shell option, the third step of
+  the Twitch work: docs/twitch.md, S7). A round 😀 button between the message field and Send
+  starts typing with the VR keyboard open on its emoji page (the channel's member emojis
+  first, then the standard ones), so an emoji is two presses away. Any panel's chat field can
+  have it (the Info style's `input.emojiButton`); the keyboard can now be opened on a given
+  page (`host.typeInto(true, { page: 'emoji' })`).
+
+## 1.0.2
+
+### Fixed
+- **A chat message that changes is redrawn as it is now** (a shell change, the second step
+  of the Twitch work: docs/twitch.md, S1). The chat list kept each message's layout by its
+  id and never noticed a change, so a message replaced in place (e.g. by "message deleted")
+  kept its old text and height. The layout is now made again when the message's words and
+  pictures (`runs`), kind or sticker change, or when the site bumps an optional `rev`.
+  YouTube's live chat draws exactly as before (checked: same pixels, first draw and
+  redraws; works in the headset).
+
+## 1.0.1
+
+### Changed
+- **The controls panel greys out what the site can't offer now** (a shell change for every
+  site, the first step of the Twitch work: docs/twitch.md, S14). On a live stream that can't
+  be rewound, **-10 s / +10 s are greyed** and **the stick no longer seeks** (they looked
+  active but couldn't seek; the seek bar was already disabled). A site can also grey Speed
+  (by listing one speed or none), Quality or Volume (a `null` state); YouTube offers all
+  three, so they look as before. A menu whose button goes grey closes. Works in the headset
+  on YouTube (videos, live streams with and without rewinding).
+- The controls panel's site actions (seeking, quality, speed, volume, mute, skip ad,
+  previous / next) are optional for a site: a missing one does nothing instead of failing.
+
 ## 1.0.0
 
 The first release on the [Chrome Web Store](https://chromewebstore.google.com/detail/streamxr/oddgidbdfeehaldomogopedpogcdomnd):

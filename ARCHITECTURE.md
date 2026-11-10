@@ -264,8 +264,11 @@ is the source of truth. In short:
   - `ad()` (optional): the ad playing now, or null.
   - `site`: `{ name, panels (the registry), onControl(id, panel) }`.
 - Optional features simply aren't provided: ads, live streams, the storyboard preview,
-  chapters, a queue, action buttons. Quality, speed and volume are not optional yet (the
-  controls panel always shows those buttons).
+  chapters, a queue, action buttons, and the actions behind them (only `toggle` is required;
+  a missing action's control does nothing). The controls panel always shows Quality, Speed
+  and Volume, but greys out what the site can't offer now (`vr-panel.js` `off`): Quality or
+  Volume when its state is `null`, Speed when `speeds` holds one rate or none, and -10 s /
+  +10 s on a live stream without DVR (the stick then doesn't seek either: `xr-session.js`).
 
 **`nowPlaying`** is what the controls panel draws under the title (`panel-ui.js` documents
 it): `info` (coloured pieces on one line, e.g. views · date, then the playlist),
@@ -325,7 +328,9 @@ are hidden.
   `'p:<panel>|<control>'` and its items `'pi:<index>'` (`panelMenu`). `host.panel(id)` is another
   panel's controller (the You panel opens a channel in the Channel panel with it).
 - Typing: a panel with a text field calls `host.typeInto(true)` to get the keys (and
-  `false` to give them back). One panel types at a time: when another asks, the one that had
+  `false` to give them back); `opts.emojis` hands the keyboard the panel's own emojis, and
+  `opts.page: 'emoji'` opens it on its emoji page (a chat field's 😀 button, the Info
+  style's `input.emojiButton`). One panel types at a time: when another asks, the one that had
   the keys is sent `Escape` (as for a click on nothing) and should stop typing. While it's shown, each key reaches its controller as
   `{ type: 'key', value }`: a character (or an emoji, or a panel emoji's `text`, from the
   keyboard's 😀 pages), `Backspace`, `Enter` or `Escape`. The keys come
@@ -350,7 +355,7 @@ control's id there is `<panel id>|<style id>`.
 | Style | YouTube panel | Draws |
 |---|---|---|
 | **Info** (`info.js`) | Description, Comments, Live chat | header tabs; each tab one content kind: `text` (rich text, links), `paged` (rows in two columns: chapters), `rows` (scrolling, current row followed: transcript), `thread` (pills, count, rows with children and "show more", optionally a message field under them: comments), `chat` (chat.js: a pinned banner, messages with inline pictures and coloured cards, following the newest or paused with a "jump to newest" button; optionally a message field with Send, reaction buttons and a Support button, an XP pill and a ranked Top fans list: live chat), `message` (optional loading indicator) |
-| **Catalog** (`catalog.js`) | Explore, You, Search | title, source tabs, filter pills (tabs and left-aligned pills slide when they don't fit: kit.js createStrip) or a note or a text field with its button (and a suggestions list dropping down from it), card grid (16:9, square or tall 9:16: `shape`), paging, or a `collection` page under a back button (collection.js: an opened playlist, scrolling); trims its height to its cards |
+| **Catalog** (`catalog.js`) | Explore, You, Search | title, source tabs, filter pills (tabs and left-aligned pills slide when they don't fit: kit.js createStrip) with optional dropdown chips at the row's right end (`choices`: a sort, a language; their menus open under them: `rectOf`) or a note or a text field with its button (and a suggestions list dropping down from it), card grid (16:9, square, tall 9:16 or portrait 3:4: `shape`), paging, or a `collection` page under a back button (collection.js: an opened playlist, scrolling); trims its height to its cards |
 | **Queue** (`queue.js`) | Up Next | title or tabs, paging in the header, 3 x 2 cards (or tall 9:16 ones: `shape: 'tall'`, Shorts), a "current" card, or a `collection` page (collection.js: the playing playlist, or one opened from a card under a back button; scrolling) |
 | **Profile** (`profile.js`) | Channel | banner, picture, name + badge, stats line, one action button (looks: primary / secondary / danger / busy) and an optional round icon button beside it (the bell), tabs (shrinking to fit beside the pills), pills, a search button (searching: a back button and a text field in place of the tabs), card grid, paging, or one featured card, or a scrolling body: a text `page` (paragraphs, then label / value facts), a `tiers` page (plans or levels to join: title, price, button, items with small pictures, a note), a `feed` of posts (picture, author, text, pictures, a card, a poll with result bars, buttons with icons and counts), or one opened `post` with a back button and its comments (thread.js), or a `collection` page with a back button (collection.js) |
 | **Options** (`options.js`) | Settings | tabs (with icons); up to 3 rows (name with its hint under it; at the right: a switch, a slider with a Default button and end captions, a ‹ value › stepper, or a button; faded) or a 4 x 4 choice grid with "More" paging |

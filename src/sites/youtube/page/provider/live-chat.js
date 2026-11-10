@@ -287,14 +287,17 @@
       if (!input) return null;
       if (!input.params) return input.restricted ? { note: input.restricted } : null;
       return { runs: pieces(draft).map(p => (p.emoji ? { image: p.emoji.image, label: p.emoji.shortcut } : { text: p.text })),
-        placeholder: input.placeholder || tr('yt.chat.placeholder'), focused: typing, canSend: !!draft.trim() && !sending, error: sendError };
+        placeholder: input.placeholder || tr('yt.chat.placeholder'), focused: typing, canSend: !!draft.trim() && !sending, error: sendError,
+        emojiButton: true };
     }
 
-    // The keys come to the field (the keyboard's emoji pages starting with the channel's own).
-    function startTyping() {
+    // The keys come to the field (the keyboard's emoji pages starting with the channel's own);
+    // page: 'emoji' when the 😀 button beside the field was pressed (the keyboard opens there),
+    // 'letters' when the field itself was tapped (back to the letters from the emoji page).
+    function startTyping(page) {
       if (!canType()) return;
       typing = true;
-      host.typeInto(true, { emojis: chat.emojis.map(e => ({ text: e.shortcut, image: e.image, label: e.label })) });
+      host.typeInto(true, { emojis: chat.emojis.map(e => ({ text: e.shortcut, image: e.image, label: e.label })), page });
     }
     function stopTyping() { if (typing) { typing = false; host.typeInto(false); } }
 
@@ -348,7 +351,8 @@
         if (k !== view) { view = k; ns.storage.set(VIEW_KEY, String(k)); chat = null; }
       } else if (ev.type === 'newest') resume();
       else if (ev.type === 'react') react(+ev.value);
-      else if (ev.type === 'field') startTyping();
+      else if (ev.type === 'field') startTyping('letters');
+      else if (ev.type === 'emojis') startTyping('emoji');
       else if (ev.type === 'send') sendDraft();
       else if (ev.type === 'key') { if (typing) key(ev.value); }
       else if (ev.type === 'support') support();

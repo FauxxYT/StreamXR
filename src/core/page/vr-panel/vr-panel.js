@@ -13,6 +13,9 @@
 //              seekTo(seconds), recenter(), exit(), setQuality(id), setFormat(fmt),
 //              setSpeed(rate), setVolume(0-100), setMuted(bool),
 //              storyboard(seconds) -> frame | null, skipAd(),
+//              (seekBy, seekTo, setQuality, setSpeed, setVolume, setMuted, skipAd,
+//              previousVideo, nextVideo, goLive, extra and storyboard are optional: a site
+//              without one leaves it out and its control does nothing),
 //              previousVideo(), nextVideo() (in a list), goLive() (live streams: jump to
 //              the live moment), extra(id, itemId) (the site's own button `id` was clicked,
 //              or one of its menu's items; itemId null: its menu just opened), ...and
@@ -20,10 +23,13 @@
 //              state() -> { title, time, duration, paused, playable (false: the site won't play
 //                           this video: Play greys out),
 //                           nowPlaying (what the controls panel shows: see panel-ui.js),
-//                           quality: { current, currentLabel, levels: [{ id, label, icons?, disabled? }] },
+//                           quality: { current, currentLabel, levels: [{ id, label, icons?, disabled? }] }
+//                             (null: the site can't change the quality now: its button is greyed),
 //                           live: null | { atHead, behind (seconds), dvr } (a live stream; time
-//                             and duration then cover only the rewindable part),
-//                           speed, speeds: [rates], volume: { level, muted },
+//                             and duration then cover only the rewindable part; without dvr,
+//                             -10 s / +10 s are greyed and the stick doesn't seek),
+//                           speed, speeds: [rates] (one rate or none: Speed is greyed),
+//                           volume: { level, muted } (null: no volume control: greyed),
 //                           chapters: [{ title, start }], heatmap: [{ start, duration,
 //                             intensity (0..1) }] (how much each part is rewatched; optional),
 //                           ad: null | { ... },
@@ -56,7 +62,8 @@
 //   panel.toggleKeyboard()                swap the in-VR keyboard (keyboard.js) and the controls panel, in the same place
 //   panel.claimsGrip(hand)                true if that hand's grip is for the grab bar, not recenter
 //   panel.stickScrolls(hand)              true if that hand's stick scrolls a text panel, not ±10 s
-//   panel.stickPages(hand)                true if that hand's stick turns a panel's pages, not ±10 s
+//   panel.stickPages(hand)                true if that hand's stick turns a panel's pages (or the
+//                                         keyboard's emoji pages), not ±10 s
 //   panel.stickPage(hand, dir)            stick pushed left (dir < 0) / right: turn the page; true if it was ours
 //   panel.iconSwaps()                     { left?, right? } icon swaps for the controller models
 //   panel.update(frame, refSpace, inputSources, nowMs, headPosition)   once per frame
@@ -166,13 +173,15 @@
     // keyboard if it isn't up; giving them back (with no other panel typing) puts it away again
     // if it came up that way. A panel asking while another has the keys takes them over, and
     // the other is sent Escape (as for a click on nothing), so it stops typing too (its caret
-    // goes). opts.emojis: the panel's own emojis for the keyboard's emoji pages (keyboard.js setEmojis).
+    // goes). opts.emojis: the panel's own emojis for the keyboard's emoji pages (keyboard.js setEmojis);
+    // opts.page: the keyboard page to show ('emoji' for an emoji button; else it stays as it was).
     let kbAuto = false;                   // the keyboard came up because a panel asked for keys
     function typeInto(p, on, opts = {}) {
       const before = typing;
       typing = on ? p : (typing === p ? null : typing);
       if (on && before && before !== p) before.ctrl.event({ type: 'key', value: 'Escape' });   // (its giving back changes nothing now)
       if (on || !typing) kb.setEmojis(on ? opts.emojis || [] : []);
+      if (on && opts.page) kb.showPage(opts.page);
       if (on && !kbShown) { showKeyboard(true); kbAuto = true; }
       else if (!on && !typing && kbAuto && kbShown) { showKeyboard(false); kbAuto = false; }
     }
@@ -654,10 +663,13 @@
     // Likewise its left / right turns pages while it points at a panel showing page arrows
     // (h.pagePanel, set in update). stickPage(hand, dir) presses that panel's previous
     // (dir < 0) / next arrow if it's enabled; true if the stick was ours.
-    const stickPages = hand => { const h = hands.get(hand); return !!(h && reachable(h.pagePanel)); };
+    // (The in-VR keyboard too, while it points at its emoji pages: h.kbPages.)
+    const stickPages = hand => { const h = hands.get(hand); return !!(h && (reachable(h.pagePanel) || (kbShown && h.kbPages))); };
     function stickPage(hand, dir) {
       if (!stickPages(hand)) return false;
-      const p = hands.get(hand).pagePanel, id = dir < 0 ? 'page:prev' : 'page:next';
+      const h = hands.get(hand);
+      if (kbShown && h.kbPages) { kb.turnPage(dir); lastActivity = performance.now(); return true; }
+      const p = h.pagePanel, id = dir < 0 ? 'page:prev' : 'page:next';
       if (p.style.has(id)) { sendEvent(p, id); lastActivity = performance.now(); }
       return true;
     }
@@ -748,18 +760,21 @@
       }
       if (site.onControl && site.onControl(id, controller, { confirm })) return;   // controls that lead into a panel
       if (id === 'dialog:confirm' || id === 'dialog:cancel') { closeDialog(id === 'dialog:confirm'); return; }
+      // A site's optional actions (a site without one, e.g. no queue or no speeds, simply
+      // doesn't provide it: the click does nothing).
+      const act = (name, ...args) => { if (typeof actions[name] === 'function') actions[name](...args); };
       if (id === 'play') actions.toggle();
-      else if (id === 'pl:prev') actions.previousVideo();
-      else if (id === 'pl:next') actions.nextVideo();
-      else if (id === 'back10') actions.seekBy(-10);
-      else if (id === 'fwd10') actions.seekBy(10);
+      else if (id === 'pl:prev') act('previousVideo');
+      else if (id === 'pl:next') act('nextVideo');
+      else if (id === 'back10') act('seekBy', -10);
+      else if (id === 'fwd10') act('seekBy', 10);
       else if (id === 'recenter') actions.recenter();
       else if (id === 'exit') actions.exit();
       else if (id === 'quality' || id === 'format' || id === 'speed' || id === 'volume') menu = menu === id ? null : id;
-      else if (id === 'vol:mute') actions.setMuted(!muted);
-      else if (id === 'skipad') actions.skipAd();
-      else if (id.startsWith('q:')) { actions.setQuality(id.slice(2)); menu = null; }
-      else if (id.startsWith('s:')) { actions.setSpeed(+id.slice(2)); menu = null; }
+      else if (id === 'vol:mute') act('setMuted', !muted);
+      else if (id === 'skipad') act('skipAd');
+      else if (id.startsWith('q:')) { act('setQuality', id.slice(2)); menu = null; }
+      else if (id.startsWith('s:')) { act('setSpeed', +id.slice(2)); menu = null; }
       else if (id.startsWith('f:')) { actions.setFormat(id.slice(2)); menu = null; }
       else if (id === 'live') { if (actions.goLive) actions.goLive(); }
       else if (id.startsWith('x:')) {                 // a site button: its menu, or just the click
@@ -783,8 +798,9 @@
 
     // Moving the volume slider also unmutes (as video players do).
     function setVolume(level, st) {
+      if (typeof actions.setVolume !== 'function') return;   // (a site without volume control)
       actions.setVolume(level);
-      if (st.volume && st.volume.muted && level > 0) actions.setMuted(false);
+      if (st.volume && st.volume.muted && level > 0 && typeof actions.setMuted === 'function') actions.setMuted(false);
     }
 
     // Scroll panel p's scrolling area by `px` (its controller clamps and keeps it).
@@ -1009,6 +1025,8 @@
         // On a panel showing paging arrows (anywhere on it, outside a scrolling area): the
         // stick's left / right turns its pages instead (stickPage, called by the seek binding).
         h.pagePanel = hp && !h.scrollPanel && (hp.style.has('page:prev') || hp.style.has('page:next')) ? hp : null;
+        // On the keyboard while it shows its emoji pages: the stick turns those.
+        h.kbPages = onPanel && surface === 'keyboard' && kb.turnsPages();
         if (onPanel) lastActivity = now;
 
         // Grip on a target starts dragging it; grip on the panel's grab bar picks the panel up.
@@ -1131,7 +1149,7 @@
           if (menuDrag && menuDrag.hand === hand) menuDrag = null;
           if (textDrag && textDrag.hand === hand) textDrag = null;
           if (kbRepeat && kbRepeat.hand === hand) kbRepeat = null;
-          if (scrub && scrub.hand === hand) { actions.seekTo(scrub.time); scrub = null; }
+          if (scrub && scrub.hand === hand) { if (typeof actions.seekTo === 'function') actions.seekTo(scrub.time); scrub = null; }
           else if (!dragged && !slid && pressed && pressed.hand === hand && pressed.id === hover && !hover.startsWith('kb:')) click(hover);
           if (pressed && pressed.hand === hand) pressed = null;
           lastActivity = now;
@@ -1196,6 +1214,17 @@
       for (const h of hands.values()) if (h.hover) hover = h.hover;
       let topModel = null;
       if (visible) {
+        // Controls the site can't offer now (greyed out on the button row): Quality or Volume
+        // when its state is null (not when Quality's list is empty, which only means "not
+        // listed yet": its menu says so), Speed when it lists one speed or none, and
+        // -10 s / +10 s on a live stream that can't be rewound. A menu whose button goes grey
+        // closes.
+        const off = {
+          quality: st.quality === null, volume: st.volume === null,
+          speed: Array.isArray(st.speeds) && st.speeds.length <= 1,
+          skip: !!(st.live && !st.live.dvr),
+        };
+        if ((menu === 'quality' && off.quality) || (menu === 'speed' && off.speed) || (menu === 'volume' && off.volume)) menu = null;
         const quality = st.quality || { current: null, levels: [] };
         const format = st.format || { current: null, options: [] };
         const currentFormat = format.options.find(o => o.id === format.current);
@@ -1243,7 +1272,7 @@
           hover, pressed: pressed && pressed.id, scrubTime: scrub ? scrub.time : null,
           quality, format: { id: format.current, label: currentFormat ? currentFormat.short : '' },
           speed: st.speed || 1, volume: shownVolume, chapters: st.chapters || [], heatmap: st.heatmap || [], preview, ad,
-          menuOpen: menu, grabbing: !!grab,
+          menuOpen: menu, grabbing: !!grab, off,
           extras: extrasNow ? { left: (extrasNow.left || []).map(stripMenu), right: (extrasNow.right || []).map(stripMenu), seek: extrasNow.seek || null } : null,
         };
         const pf = preview && preview.frame;
@@ -1251,6 +1280,7 @@
           JSON.stringify(state.nowPlaying), JSON.stringify(state.extras), state.hover, state.pressed, scrub ? Math.round(scrub.time * 4) : '',
           quality.current, quality.levels.map(q => q.id).join(','), format.current, menu, !!grab,
           state.speed, Math.round(shownVolume.level), shownVolume.muted, state.chapters.length, state.heatmap.length,
+          `${off.quality}/${off.speed}/${off.volume}/${off.skip}`,
           preview ? Math.round(preview.time) : '', pf ? `${pf.url}#${pf.col},${pf.row}` : '', previewLoaded,
           ad ? `${Math.round(ad.position * 4)}/${Math.round(ad.duration)}/${ad.pod}/${ad.skippable}/${ad.skipIn}/${ad.canSkipInVR}` : '',
           state.live ? `${state.live.atHead}/${Math.floor(state.live.behind)}/${state.live.dvr}` : '',

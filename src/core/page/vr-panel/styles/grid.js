@@ -3,7 +3,7 @@
 // row of filter chips (sorts, filters), a text field with its button and the suggestions
 // dropping from it, a magnifier, the card grid (laid out to fit the panel), and the paging
 // row ("2 / 9+" and arrows). Canvas 2D; cards come from the kit (kit.js). Control ids are
-// the standard ones: 'tab:<id>', 'pill:<id>', 'field:<id>' / 'clear:<id>' / 'submit:<id>',
+// the standard ones: 'tab:<id>', 'pill:<id>', 'choice:<id>', 'field:<id>' / 'clear:<id>' / 'submit:<id>',
 // 'suggest:<index>', 'item:<index on page>', 'page:prev', 'page:next'.
 (function (ns) {
   'use strict';
@@ -22,9 +22,9 @@
   // MAX_THUMB_H tall) and rows as the space above the paging row allows.
   // fit: move the paging row up to just under the last row of cards (no empty band between);
   // the panel then trims its canvas to the returned `height`.
-  // Returns { PER_PAGE, PER_PAGE_SQUARE, PER_PAGE_TALL (cards per page in the square and
-  // tall layouts), height,
-  // tabs(...), pills(...), divider(y), grid(...), paging(...),
+  // Returns { PER_PAGE, PER_PAGE_SQUARE, PER_PAGE_TALL, PER_PAGE_PORTRAIT (cards per page in
+  // the square, tall and portrait layouts), height,
+  // tabs(...), pills(...), choices(...), divider(y), grid(...), paging(...),
   // point(x, y), moving() } (the sliding rows: see `strips`);
   // each drawing call pushes its clickable rectangles onto the `regions` array it is given.
   function createGrid(g, kit, W, H, gridTop, lines = 2, fit = false) {
@@ -55,6 +55,16 @@
     const TL_GAP = TL_COLS > 1 ? (W - PAD * 2 - TL_COLS * TL_W) / (TL_COLS - 1) : 0;
     const TL_BOX = { w: TL_W, h: TL_H, thumbH: TL_TH };
     const PER_PAGE_TALL = TL_COLS * TL_ROWS;
+    // The portrait layout (shape 'portrait', e.g. a game's box art): 3:4 pictures, as many
+    // columns as keep the cards at least MIN_PORTRAIT_W px wide, then as many rows as fit
+    // the standard rows' height (at least one: its picture shortens if even one doesn't).
+    const MIN_PORTRAIT_W = 170;
+    const PT_COLS = Math.max(1, Math.floor((W - PAD * 2 + GAP) / (MIN_PORTRAIT_W + GAP)));
+    const PT_W = (W - PAD * 2 - GAP * (PT_COLS - 1)) / PT_COLS;
+    const PT_TH = Math.min(Math.round(PT_W * 4 / 3), ROOM - TEXT_H);
+    const PT_ROWS = Math.max(1, Math.floor((ROOM + GAP) / (PT_TH + TEXT_H + GAP)));
+    const PT_BOX = { w: PT_W, h: PT_TH + TEXT_H, thumbH: PT_TH };
+    const PER_PAGE_PORTRAIT = PT_COLS * PT_ROWS;
     const ARROWS = { prev: { x: W - PAD - 124, y: BOTTOM_Y - 2, w: 56, h: 56 }, next: { x: W - PAD - 56, y: BOTTOM_Y - 2, w: 56, h: 56 } };   // round tonal buttons
 
     // The tab row and the left-aligned chip row slide sideways when they're wider than their
@@ -104,6 +114,21 @@
         ctx.textBaseline = 'middle';
         (list || []).forEach((p, i) => { one(ctx, reg, p, x, ws[i]); x += ws[i] + 10; });
       });
+    }
+
+    // Dropdown chips (kit.js dropChip) packed against `rightEdge` in a row of height h at y:
+    // [{ id, label (the current choice) }], ids 'choice:<id>' (the panel opens its menu
+    // under one: rectOf); the one whose menu is open (`open`: its id) shows tonal. Returns
+    // where the leftmost starts (rightEdge with none), so filter chips can stop before it.
+    function choices(list, open, y, h, ui, regions, rightEdge = W - PAD) {
+      let right = rightEdge;
+      for (const c of [...(list || [])].reverse()) {
+        const w = ns.vrKit.dropChipWidth(g, c.label);
+        right -= w;
+        ns.vrKit.dropChip(g, regions, `choice:${c.id}`, right, y + 4, w, h - 8, c.label, c.id === open, ui);
+        right -= 10;
+      }
+      return list && list.length ? right + 10 : rightEdge;
     }
 
     // A thin line across the panel.
@@ -190,7 +215,7 @@
     // indicator in the middle of the grid; with `emptyIcon` (a Material Symbols name), larger
     // in the middle of the grid with the icon after it (a placeholder, e.g. "Coming soon").
     // shape: 'square' for the square layout (square cards), 'tall' for the tall one (9:16
-    // cards), else the standard one.
+    // cards), 'portrait' for the portrait one (3:4 cards), else the standard one.
     function grid(cards, ui, regions, emptyText, loadingAt = null, emptyIcon = null, shape = null) {
       if (!cards.length && emptyIcon) {
         const cy = gridTop + (BOTTOM_Y - gridTop) / 2, ICON = 44;
@@ -217,9 +242,9 @@
         g.fillText(emptyText, PAD, gridTop + 40);
       }
       cards.forEach((card, i) => {
-        const sq = shape === 'square', tl = shape === 'tall';
-        const cols = sq ? SQ_COLS : tl ? TL_COLS : COLS, box = sq ? SQ_BOX : tl ? TL_BOX : BOX;
-        const step = sq ? THUMB_H + SQ_GAP : tl ? TL_W + TL_GAP : BOX.w + GAP;
+        const sq = shape === 'square', tl = shape === 'tall', pt = shape === 'portrait';
+        const cols = sq ? SQ_COLS : tl ? TL_COLS : pt ? PT_COLS : COLS, box = sq ? SQ_BOX : tl ? TL_BOX : pt ? PT_BOX : BOX;
+        const step = sq ? THUMB_H + SQ_GAP : tl ? TL_W + TL_GAP : pt ? PT_W + GAP : BOX.w + GAP;
         const col = i % cols, row = Math.floor(i / cols);
         kit.drawCard(card, PAD + col * step, gridTop + row * (box.h + GAP), box, ui, regions, `item:${i}`);
       });
@@ -244,7 +269,7 @@
       arrow('next', 1, m.page < pages - 1, ui, regions);
     }
 
-    return { PER_PAGE, PER_PAGE_SQUARE, PER_PAGE_TALL, height: BOTTOM_Y + 82, tabs, pills, field, suggestions, magnifier, divider, grid, paging, point, moving };
+    return { PER_PAGE, PER_PAGE_SQUARE, PER_PAGE_TALL, PER_PAGE_PORTRAIT, height: BOTTOM_Y + 82, tabs, pills, choices, field, suggestions, magnifier, divider, grid, paging, point, moving };
   }
 
   ns.vrStyleGrid = { createGrid, PAD };

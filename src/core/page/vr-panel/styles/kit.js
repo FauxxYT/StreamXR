@@ -8,8 +8,11 @@
 //     flags: [{ text, bg, fg (colour role specs, tokens.js resolve: e.g. 'primary',
 //              'surface/0.75'), dot (a "●" before the text), matchWidth: [texts] (as wide as
 //              the widest of these, so a set of flags lines up) }]  (top-left, left to right),
-//     lines: [{ text, badge (a registered badge name) }]  (grey lines under the title; a video's
-//            stats in the interface language from viewsText() / agoText() below),
+//     lines: [{ text, badge (a registered badge name) } | { pills: [text] }]  (grey lines under
+//            the title; a video's stats in the interface language from viewsText() / agoText()
+//            below; a pills line: small outlined pills, e.g. a stream's tags, as many as fit),
+//     avatar (a picture URL: a small round picture left of the title, e.g. the channel; the
+//             title and lines start after it; avatarName: its letter while it loads),
 //     current (outlined in blue: the item playing now),
 //     progress (0-1: how much of it you've watched, a bar along the thumbnail's bottom in
 //               the brand colour (the site's theme); 0 or missing: no bar),
@@ -279,36 +282,58 @@
         hoverRing(g, quickR.x, quickR.y, QS, QS, QS / 2, qm.h);
       }
 
-      // Title (2 lines), then the grey lines (each with an optional badge after its text)
+      // A small round picture left of the title (card.avatar, e.g. the channel): the title
+      // and the lines then start after it.
+      const AV = 36, ax = card.avatar ? AV + 12 : 0, X = x + ax, TW = W_ - ax;
+      if (card.avatar) avatar(card.avatar, card.avatarName || card.title, x, y + TH + 10, AV);
+      // Title (2 lines), then the grey lines (each with an optional badge after its text, or
+      // a row of small pills: line.pills)
       g.textAlign = 'left'; g.textBaseline = 'top';
       g.fillStyle = P.onSurface; g.font = '500 22px Roboto, Arial, sans-serif';
-      const lines = wrap(g, card.title, W_, 2);
-      lines.forEach((l, i) => g.fillText(l, x, y + TH + 8 + i * 26));
+      const lines = wrap(g, card.title, TW, 2);
+      lines.forEach((l, i) => g.fillText(l, X, y + TH + 8 + i * 26));
       let ty = y + TH + 8 + lines.length * 26 + 2;
       g.fillStyle = P.onSurfaceVariant; g.font = '19px Roboto, Arial, sans-serif';
       // (pointed at: a line that doesn't fit scrolls instead of being cut; see SCROLL above)
       const now = performance.now(), pointed = !card.inert && hv > 0.5, since = pointed ? pointedFor(id, now) : 0;
       for (const line of card.lines || []) {
-        const room = W_ - (line.badge ? 26 : 0), full = String(line.text || ''), overflow = g.measureText(full).width - room;
+        if (line.pills) { drawPillLine(line.pills, X, ty, TW); ty += 25; continue; }
+        const room = TW - (line.badge ? 26 : 0), full = String(line.text || ''), overflow = g.measureText(full).width - room;
         if (pointed && overflow > 0) {
           const off = scrollOffset(overflow, since);
-          g.save(); g.beginPath(); g.rect(x, ty - 4, W_, 30); g.clip();
-          g.fillText(full, x - off, ty);
-          if (line.badge) drawBadge(g, line.badge, x - off + g.measureText(full).width + 14, ns.vrGlyphs.textMiddle(g, ty), 17);
+          g.save(); g.beginPath(); g.rect(X, ty - 4, TW, 30); g.clip();
+          g.fillText(full, X - off, ty);
+          if (line.badge) drawBadge(g, line.badge, X - off + g.measureText(full).width + 14, ns.vrGlyphs.textMiddle(g, ty), 17);
           g.restore();
           g.fillStyle = P.onSurfaceVariant; g.textBaseline = 'top'; g.font = '19px Roboto, Arial, sans-serif';
           lastScroll = now;
         } else {
           const text = wrap(g, full, room, 1)[0] || '';
-          g.fillText(text, x, ty);
+          g.fillText(text, X, ty);
           if (line.badge && text) {
-            drawBadge(g, line.badge, x + g.measureText(text).width + 14, ns.vrGlyphs.textMiddle(g, ty), 17);
+            drawBadge(g, line.badge, X + g.measureText(text).width + 14, ns.vrGlyphs.textMiddle(g, ty), 17);
             g.fillStyle = P.onSurfaceVariant; g.textBaseline = 'top';
           }
         }
         ty += 25;
       }
       hoverRing(g, tile.x, tile.y, tile.w, tile.h, tile.r, hv);
+    }
+
+    // A grey line made of small outlined pills (a card's line.pills: [text], e.g. a stream's
+    // tags) from x, as many as fit in w (the rest left out), in the line's 25 px.
+    function drawPillLine(pills, x, ty, w) {
+      const P = ns.vrTokens.m3, H = 22;
+      g.font = '16px Roboto, Arial, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+      let px = x;
+      for (const t of pills) {
+        const pw = g.measureText(String(t)).width + 18;
+        if (px + pw > x + w) break;
+        g.strokeStyle = P.outlineVariant; g.lineWidth = 1.5; roundRect(g, px + 0.75, ty + 1.75, pw - 1.5, H - 1.5, H / 2); g.stroke();
+        g.fillStyle = P.onSurfaceVariant; g.fillText(String(t), px + 9, ty + H / 2 + 2);
+        px += pw + 6;
+      }
+      g.textBaseline = 'top'; g.font = '19px Roboto, Arial, sans-serif'; g.fillStyle = P.onSurfaceVariant;
     }
 
     return { image, imagesReady, drawImageCover, drawImageContain, avatar, drawCard, scrolling };
@@ -347,6 +372,25 @@
     g.fillStyle = fg; g.font = T.font('labelLarge', 22); g.textAlign = 'left'; g.textBaseline = 'middle';
     if (on) ns.vrSymbols.draw(g, 'check', x + 26, y + h / 2, 24, false);
     g.fillText(label, x + 18 + (on ? CHIP_CHECK : 0), y + h / 2 + 1);
+    hoverRing(g, x, y, w, h, r, hv);
+  }
+
+  // An M3 chip that opens a dropdown (a sort, a language): outlined like a filter chip, its
+  // label (the current choice) then a ▾ on its right; `open` (its menu showing): tonal.
+  // dropChipWidth(g, label): the width it needs at 22 px.
+  const DROP_ARROW = 30;                                  // room for the ▾
+  const dropChipWidth = (g, label) => chipWidth(g, label, false) + DROP_ARROW;
+  function dropChip(g, regions, id, x, y, w, h, label, open, ui) {
+    const T = ns.vrTokens, P = T.m3, r = T.shape.small, { h: hv, p: pv } = ns.vrMotion.of(ui, id);
+    regions.push({ id, x, y, w, h });
+    roundRect(g, x, y, w, h, r);
+    if (open) { g.fillStyle = P.secondaryContainer; g.fill(); }
+    else { g.strokeStyle = P.outlineVariant; g.lineWidth = 2; roundRect(g, x + 1, y + 1, w - 2, h - 2, r); g.stroke(); }
+    const fg = open ? P.onSecondaryContainer : P.onSurfaceVariant;
+    if (pv > 0.01) { g.fillStyle = fg; g.globalAlpha = 0.12 * Math.min(1, pv); roundRect(g, x, y, w, h, r); g.fill(); g.globalAlpha = 1; }
+    g.fillStyle = fg; g.font = T.font('labelLarge', 22); g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillText(label, x + 18, y + h / 2 + 1);
+    ns.vrSymbols.draw(g, 'expand_more', x + w - 12 - DROP_ARROW / 2 + 6, y + h / 2, 26, false);
     hoverRing(g, x, y, w, h, r, hv);
   }
 
@@ -556,5 +600,5 @@
     return best;
   }
 
-  ns.vrKit = { FONT, fitFont, roundRect, wrap, parseClock, viewsText, agoText, registerBadge, drawBadge, cardHeight, createCardKit, buttonFill, hoverArea, hoverRing, button, chip, chipWidth, drawTabs, headerTabs, createStrip, regionAt, TARGET };
+  ns.vrKit = { FONT, fitFont, roundRect, wrap, parseClock, viewsText, agoText, registerBadge, drawBadge, cardHeight, createCardKit, buttonFill, hoverArea, hoverRing, button, chip, chipWidth, dropChip, dropChipWidth, drawTabs, headerTabs, createStrip, regionAt, TARGET };
 })(globalThis.__streamxr = globalThis.__streamxr || {});

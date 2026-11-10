@@ -23,11 +23,13 @@
 // A session: {
 //   actions: the controls panel's and the chevron panels' actions (vr-panel.js lists the
 //            ones the shell calls: toggle, seekBy, seekTo, goLive, setQuality, setSpeed,
-//            setVolume, setMuted, storyboard, skipAd, previousVideo, nextVideo, extra; the rest are
-//            for this site's own panels),
+//            setVolume, setMuted, storyboard, skipAd, previousVideo, nextVideo, extra; all but
+//            toggle are optional; the rest are for this site's own panels),
 //   state(): polled every frame: { title, nowPlaying (see nowPlaying below), time, duration,
-//            live, paused, quality: { current, currentLabel, icons, levels: [{ id, label, icons }] }, speed,
-//            speeds, volume, chapters, heatmap, ad, extras (its own controls panel buttons:
+//            live (without dvr: -10 s / +10 s are greyed and the stick doesn't seek), paused,
+//            quality: { current, currentLabel, icons, levels: [{ id, label, icons }] } (null:
+//            greyed), speed, speeds (one or none: Speed greyed), volume (null: greyed),
+//            chapters, heatmap, ad, extras (its own controls panel buttons:
 //            vr-panel.js; used through actions.extra), playable (false: the site won't play this
 //            video, Play greys out), ...whatever this site's panels read },
 //   poster() -> null | [urls]  (optional) while the site won't play the video: pictures to show

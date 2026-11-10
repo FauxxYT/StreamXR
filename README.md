@@ -231,7 +231,7 @@ shows in English, so even a partial translation works. More tips in
 | B (right) | swap the controls panel for the keyboard (same place), and back: click its keys with the laser to type into a text box (Search, a comment); the bar under it moves it (and the controls panel with it), its bottom corners resize it |
 | Left D-pad | show / hide the panels |
 | Grip | recenter, or grab (its icon turns into a hand when it will grab): the bar under the panel moves it (the bar beside a side's toolbar moves that whole side; recentering keeps what you moved, unless you turn on Settings → Safe zone → "Recenter resets panels", and holding the right stick for 3 s puts it all back); on the cinema screen the corner arcs resize it and the bar under it moves it (remembered) |
-| Stick left / right | ±10 s. On a panel with page arrows: previous / next page (the stick's icon changes to ◀▯▶) |
+| Stick left / right | ±10 s. On a panel with page arrows, or the keyboard's emoji pages: previous / next page (the stick's icon changes to ◀▯▶) |
 | Stick up / down | on a scrolling area (Description, Transcript, Comments, a long menu): scroll (icon ▲≡▼) |
 | Right stick click, held 3 s | reset all settings to their defaults and recenter (the stick's icon counts down 3-2-1 with a ring; let go to cancel) |
 

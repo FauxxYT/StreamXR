@@ -42,14 +42,18 @@
 //         send, support }, reactions: [{ id, emoji (a character), on (just sent: shown selected) }],
 //         support (show the Support button), input: null | { runs (what's typed: [{ text } |
 //         { image, label }]), placeholder, focused, canSend, note (a line instead of the field:
-//         why you can't chat), error (shown in the field's corner) }, xp: null | { label }
+//         why you can't chat), error (shown in the field's corner), emojiButton (a 😀 button
+//         between the field and Send: 'emojis'), context: null | { label } (a line over the
+//         field, e.g. "Replying to @name", with an x: 'unreply', as the thread's) },
+//         xp: null | { label }
 //         (a 👑 pill at the right of the tab row), fans: null | { title, loading, error, empty,
 //         rows: [fan], you: fan | null } (a ranked list instead of the messages, with a back
 //         button; fan: { rank, name, avatar, points, badge ({ title, bg, fg } | null), note }) }
 //       { kind: 'message', text, spinner } }
 //   Control ids: 'tab:<id>', 'page:prev', 'page:next', 'row:<index>' (paged / rows),
 //   'link:<index in links>', 'pill:<id>', 'time:<seconds>', 'children:<thread>', 'fold:<at>' (thread.js),
-//   'more:<thread>', 'newest', 'react:<id>', 'field', 'send' (chat, and thread with an input), 'unreply' (thread), 'support', 'fans', 'fansBack' (chat), 'text' (anywhere else in a scrolling area: a trigger
+//   'more:<thread>', 'newest', 'react:<id>', 'field', 'send' (chat, and thread with an input), 'emojis' (chat),
+//   'msg:<item id>', '<action id>:<item id>', '<card button id>:<item id>' (chat rows: chat.js), 'unreply' (thread and chat), 'support', 'fans', 'fansBack' (chat), 'text' (anywhere else in a scrolling area: a trigger
 //   drag can start there), plus the footer slot's own ids.
 //   Scrolling: scrollAt(u, v), maxScroll(), shownScroll() (after clamping / following),
 //   pxPerV. Also hitTest(u, v) -> { id } | null, has(id), rectOf(id) -> { x, y, w, h } (px) | null,
@@ -289,14 +293,7 @@
       if (c.input) {                                       // the field along the bottom, the list above it
         const fieldY = H - 20 - INPUT.h;
         drawInput(c.input, c.labels || {}, fieldY, ui);
-        let room = INPUT.h + 16;
-        if (c.input.context) {                             // what the field is for ("Replying to @name"), an x cancelling it
-          const y = fieldY - CONTEXT.h - 4, mid = y + CONTEXT.h / 2;
-          ns.vrKit.button(g, regions, 'unreply', W - PAD - CONTEXT.h, y, CONTEXT.h, CONTEXT.h, { icon: 'close', kind: 'tonal' }, ui);
-          g.fillStyle = P.onSurfaceVariant; g.font = `20px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
-          g.fillText(wrap(g, c.input.context.label, W - PAD * 2 - CONTEXT.h - 48, 1)[0] || '', PAD + 24, mid + 1);
-          room += CONTEXT.h + 4;
-        }
+        const room = INPUT.h + 16 + drawFieldContext(c.input.context, fieldY, ui);
         view = { ...CVIEW, h: CVIEW.h - room };
       }
       const lay = thread.layout(c, view.w);
@@ -344,16 +341,30 @@
       }
     }
 
+    // What a message field is for ("Replying to @name"), on a row just over it (the field at
+    // fieldY), with an x cancelling it ('unreply'); a thread's field and a chat's. Returns the
+    // height it took (0 without a context).
+    function drawFieldContext(context, fieldY, ui) {
+      if (!context) return 0;
+      const y = fieldY - CONTEXT.h - 4, mid = y + CONTEXT.h / 2;
+      ns.vrKit.button(g, regions, 'unreply', W - PAD - CONTEXT.h, y, CONTEXT.h, CONTEXT.h, { icon: 'close', kind: 'tonal' }, ui);
+      g.fillStyle = P.onSurfaceVariant; g.font = `20px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText(wrap(g, context.label, W - PAD * 2 - CONTEXT.h - 48, 1)[0] || '', PAD + 24, mid + 1);
+      return CONTEXT.h + 4;
+    }
+
     // The message row at y: a field (what's typed, with emoji pictures; the placeholder when
-    // empty; outlined in the primary colour with a caret while typing) and the Send button; or,
-    // when you can't chat, the note saying why.
+    // empty; outlined in the primary colour with a caret while typing), with inp.emojiButton a
+    // round 😀 button (id 'emojis': the panel opens the keyboard on its emoji page), and the
+    // Send button; or, when you can't chat, the note saying why.
     function drawInput(inp, labels, y, ui) {
       if (inp.note) {
         g.fillStyle = P.onSurfaceVariant; g.font = `20px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
         ns.vrKit.wrap(g, inp.note, W - PAD * 2, 2).forEach((line, i, all) => g.fillText(line, PAD, y + INPUT.h / 2 + (i - (all.length - 1) / 2) * 26));
         return;
       }
-      const fw = W - PAD * 2 - INPUT.sendW - INPUT.gap, r = INPUT.h / 2;
+      const emojiW = inp.emojiButton ? INPUT.btnH + INPUT.gap : 0;   // (the field shortens for it)
+      const fw = W - PAD * 2 - INPUT.sendW - INPUT.gap - emojiW, r = INPUT.h / 2;
       regions.push({ id: 'field', x: PAD, y, w: fw, h: INPUT.h });
       g.fillStyle = P.surfaceContainerHighest; roundRect(g, PAD, y, fw, INPUT.h, r); g.fill();
       ns.vrKit.hoverArea(g, 'field', ui, PAD, y, fw, INPUT.h, r);
@@ -369,6 +380,12 @@
       if (inp.error) {
         g.fillStyle = P.error; g.font = `18px ${FONT}`; g.textAlign = 'right'; g.textBaseline = 'middle';
         g.fillText(inp.error, PAD + fw - 24, mid + 1);
+      }
+      if (inp.emojiButton) {                                 // the emoji button, drawn as the reactions are
+        const bx = PAD + fw + INPUT.gap, by = y + (INPUT.h - INPUT.btnH) / 2;
+        ns.vrKit.button(g, regions, 'emojis', bx, by, INPUT.btnH, INPUT.btnH, { kind: 'tonal' }, ui);
+        g.font = `30px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = P.onSurface;
+        g.fillText('😀', bx + INPUT.btnH / 2, by + INPUT.btnH / 2 + 2);
       }
       ns.vrKit.button(g, regions, 'send', W - PAD - INPUT.sendW, y + (INPUT.h - INPUT.btnH) / 2, INPUT.sendW, INPUT.btnH,
         { label: labels.send, kind: 'filled', enabled: !!inp.canSend }, ui);
@@ -446,7 +463,11 @@
       if (c.fans) { drawFans(c.fans, labels, m, ui); return; }
       let bottom = H - 20;                                   // where the list ends: above the bottom rows
       if (reactions.length || c.support) { drawBottomRow(reactions, labels, !!c.support, ui); bottom = H - REACT.bar; }
-      if (c.input) { drawInput(c.input, labels, bottom - INPUT.h - 6, ui); bottom -= INPUT.h + 18; }
+      if (c.input) {
+        const fieldY = bottom - INPUT.h - 6;
+        drawInput(c.input, labels, fieldY, ui);
+        bottom -= INPUT.h + 18 + (c.input.note ? 0 : drawFieldContext(c.input.context, fieldY, ui));   // ("Replying to @name" over the field)
+      }
       const bannerH = chat.bannerHeight(c.banner, VIEW.w);
       if (bannerH) chat.drawBanner(c.banner, VIEW.x, TOP, VIEW.w);
       const top = TOP + (bannerH ? bannerH + 10 : 0);
@@ -454,8 +475,15 @@
       if (!(c.items || []).length) { message((c.labels || {}).empty || ''); return; }
       const lay = chat.layout(c.items, view.w);
       beginScroll(m, lay.height + 8, c.follow ? lay.height : null, view);
+      // The rows' own clickable areas (a message's actions, a card's button: chat.js), kept to
+      // the visible part and added after "jump to newest", which must win over the rows under it.
+      const rowRegions = [];
+      const clipRegion = (id, x, y0, w, h) => {
+        const a = Math.max(view.y, y0), b = Math.min(view.y + view.h, y0 + h);
+        if (b > a) rowRegions.push({ id, x, y: a, w, h: b - a });
+      };
       g.save(); g.beginPath(); g.rect(view.x - 8, view.y, view.w + 16, view.h); g.clip();
-      chat.draw(lay, view.x, view.y - scrollPx, view);
+      chat.draw(lay, view.x, view.y - scrollPx, view, ui, clipRegion);
       g.restore();
       if (!c.follow) {                                     // scrolled back: a way to the newest
         const label = (c.labels || {}).newest || '';
@@ -463,6 +491,7 @@
         const w = g.measureText(label).width + 28 + 8 + NEWEST.pad * 2;
         ns.vrKit.button(g, regions, 'newest', W / 2 - w / 2, view.y + view.h - NEWEST.h - 16, w, NEWEST.h, { icon: 'expand_more', label, kind: 'filled' }, ui);
       }
+      regions.push(...rowRegions);
       endScroll();
     }
 

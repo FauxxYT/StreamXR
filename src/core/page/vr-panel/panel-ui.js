@@ -47,7 +47,10 @@
 //                  a coloured one), disabled } (one button at the seek bar's right end, where
 //                  Skip ad goes during ads; the bar shortens for it); ids 'x:<id>'),
 //          menuOpen: null | 'quality' | 'speed' | 'format' | 'volume' | 'x:<id>' (that button
-//                    is shown selected: its menu floats in front of the panel, popups-ui.js) }
+//                    is shown selected: its menu floats in front of the panel, popups-ui.js),
+//          off: { quality, speed, volume, skip } (true: the site can't offer that control now,
+//               e.g. no speeds on a live stream, or no rewinding: its button is greyed out
+//               and can't be pressed; skip covers -10 s / +10 s; vr-panel.js decides) }
 //   hover/pressed: a control id or null. Fixed ids: seek, exit, quality, speed, back10,
 //   play, fwd10, volume, format, recenter, grab, creator, action:<id>, x:<id>, skipad, live (the
 //   LIVE label, when behind), title (the video title).
@@ -322,9 +325,11 @@
       });
     }
 
-    // The button row (see BTN): each shows its icon and, under it, its current value.
+    // The button row (see BTN): each shows its icon and, under it, its current value. A
+    // control the site can't offer right now (state.off) is greyed out and can't be pressed.
     function drawTransport(state) {
       const v = state.volume || { level: 100, muted: false };
+      const off = state.off || {};
       // The site's own buttons (state.extras): [id, icon, label, extra].
       const extras = side => ((state.extras && state.extras[side]) || []).map(x => [`x:${x.id}`, x.icon, x.label || '', x]);
       const items = [
@@ -356,8 +361,9 @@
           // an extra that's `on` (e.g. captions showing) has its icon filled
           // the quality as icons (its full name is in its menu), or a site button's own icons
           const qi = id === 'quality' ? state.quality && state.quality.icons : extra && extra.icons;
+          const unavailable = id === 'back10' || id === 'fwd10' ? !!off.skip : !!off[id];   // (off.quality / speed / volume, or ±10 s: off.skip)
           button({ x, y: BTN.y, w: bw, h: BTN.h }, id, state, () => (qi && qi.length ? iconStack(qi) : iconLabel(icon, text, !!(extra && extra.on))),
-            { kind: state.menuOpen === id ? 'selected' : 'tonal', disabled: !!(extra && extra.disabled) });
+            { kind: state.menuOpen === id ? 'selected' : 'tonal', disabled: !!(extra && extra.disabled) || unavailable });
         }
         x += width(it) + GAP;
       }

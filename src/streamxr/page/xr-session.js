@@ -346,10 +346,13 @@
       const input = ns.input.createInputHandler({
         toggle: () => provider.toggle(),
         // The stick turns the pages of a panel it points at, or scrolls a text panel (vr-panel),
-        // instead of seeking.
+        // instead of seeking; on a live stream that can't be rewound it doesn't seek at all.
         seek: (delta, src) => {
           const hand = src && src.handedness;
           if (panel && hand && (panel.stickPage(hand, Math.sign(delta)) || panel.stickScrolls(hand))) return;
+          let live = null;
+          try { live = siteSide.state().live; } catch (_) { /* no state: seek as before */ }
+          if (live && !live.dvr) return;
           provider.seek(delta);
         },
         // Grip on the panel's grab bar moves the panel instead of recentering.
