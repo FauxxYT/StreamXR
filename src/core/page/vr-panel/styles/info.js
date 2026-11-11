@@ -27,7 +27,10 @@
 //   style.draw(model, ui)
 //     model: { tabs: [{ id, label }], tab, scroll (px from the top), now (seconds, spinner),
 //              content: one of
-//       { kind: 'text', header, text, links: [{ start, length, clickable }], emptyText }
+//       { kind: 'text', header, text, links: [{ start, length, clickable }], headings (optional: [{ start,
+//         length }] in bold, e.g. a section's title), emptyText, people (optional:
+//         [{ name, line, avatar }] small tiles after the text, under peopleTitle, e.g. the channels
+//         streaming together: 'person:<index>') }
 //       { kind: 'paged', rows: [{ thumb, number, label, title }], current, page, pageCount, emptyText }
 //       { kind: 'rows', rows: [{ label, text }] (keep the same array while unchanged: its
 //         layout is cached on it), current, follow }
@@ -54,7 +57,7 @@
 //         button; fan: { rank, name, avatar, points, badge ({ title, bg, fg } | null), note }) }
 //       { kind: 'message', text, spinner } }
 //   Control ids: 'tab:<id>', 'page:prev', 'page:next', 'row:<index>' (paged / rows),
-//   'link:<index in links>', 'pill:<id>', 'time:<seconds>', 'children:<thread>', 'fold:<at>' (thread.js),
+//   'link:<index in links>', 'person:<index>', 'pill:<id>', 'time:<seconds>', 'children:<thread>', 'fold:<at>' (thread.js),
 //   'more:<thread>', 'newest', 'react:<id>', 'field', 'send' (chat, and thread with an input), 'emojis', 'fieldbtn:<id>' (chat),
 //   'msg:<item id>', '<action id>:<item id>', '<card button id>:<item id>' (chat rows: chat.js), 'unreply' (thread and chat), 'support', 'fans', 'fansBack' (chat), 'text' (anywhere else in a scrolling area: a trigger
 //   drag can start there), plus the footer slot's own ids.
@@ -158,41 +161,46 @@
     }
 
     // ------------------------------------------------------------ 'text'
-    // The text laid out once per text: pieces [{ x, y, w, text, link }] (y = line top, from
-    // the area's top) and the total height. Words wrap at the area's width; a word longer
-    // than a line (a URL) breaks between letters.
+    // The text laid out once per text: pieces [{ x, y, w, text, link, heading }] (y = line top,
+    // from the area's top) and the total height. Words wrap at the area's width; a word longer
+    // than a line (a URL) breaks between letters. Headings (c.headings, optional: [{ start,
+    // length }], e.g. a section's title) are bold.
     let textLayout = { key: null, pieces: [], height: 0 };
+    const textFont = heading => `${heading ? '700 ' : ''}${TEXT.size}px ${FONT}`;
     function layoutText(c) {
-      const key = `${c.header}\u0000${c.text}`;
+      const key = `${c.header}\u0000${c.text}\u0000${(c.headings || []).map(h => `${h.start}:${h.length}`).join(',')}`;
       if (textLayout.key === key) return textLayout;
       const pieces = [];
       const maxW = VIEW.w - 8;
       let x = 0, y = 0;
-      g.font = `${TEXT.size}px ${FONT}`;
+      g.font = textFont(false);
       const newline = () => { x = 0; y += TEXT.line; };
-      const put = (text, link) => {
+      const put = (text, link, heading) => {
         const w = g.measureText(text).width;
         if (x > 0 && x + w > maxW && text.trim()) newline();
-        if (!(x === 0 && !text.trim())) pieces.push({ x, y, w, text, link });   // no spaces at a line start
+        if (!(x === 0 && !text.trim())) pieces.push(heading ? { x, y, w, text, link, heading } : { x, y, w, text, link });   // no spaces at a line start
         x += w;
       };
-      // Split the text into runs by the links' positions, then into words (keeping spaces).
-      const links = [...(c.links || [])].map((k, i) => ({ ...k, i })).sort((a, b) => a.start - b.start);
+      // Split the text into runs by the links' and headings' positions, then into words
+      // (keeping spaces).
+      const marks = [...(c.links || []).map((k, i) => ({ ...k, i })), ...(c.headings || []).map(h => ({ start: h.start, length: h.length, heading: true }))]
+        .sort((a, b) => a.start - b.start);
       const runs = [];
       let at = 0;
-      for (const k of links) {
+      for (const k of marks) {
         if (k.start < at) continue;
         if (k.start > at) runs.push({ text: c.text.slice(at, k.start), link: null });
-        runs.push({ text: c.text.slice(k.start, k.start + k.length), link: k });
+        runs.push(k.heading ? { text: c.text.slice(k.start, k.start + k.length), link: null, heading: true } : { text: c.text.slice(k.start, k.start + k.length), link: k });
         at = k.start + k.length;
       }
       if (at < c.text.length) runs.push({ text: c.text.slice(at), link: null });
       for (const run of runs) {
+        g.font = textFont(run.heading);
         run.text.split('\n').forEach((part, n) => {
           if (n > 0) newline();
           for (const word of part.match(/\S+\s*|\s+/g) || []) {
-            if (g.measureText(word).width <= maxW) { put(word, run.link); continue; }
-            for (const ch of word) put(ch, run.link);                      // too long for a line: by letter
+            if (g.measureText(word).width <= maxW) { put(word, run.link, run.heading); continue; }
+            for (const ch of word) put(ch, run.link, run.heading);           // too long for a line: by letter
           }
         });
       }
@@ -200,10 +208,36 @@
       return textLayout;
     }
 
+    // People after the text (c.people, optional: e.g. the channels streaming together): a
+    // titled group of small tiles, two to a row, each a round picture, a name and a grey line;
+    // clickable 'person:<index>'.
+    const PEOPLE = { title: 44, h: 76, gap: 10, pic: 52, cols: 2 };
+    const peopleHeight = c => ((c.people || []).length ? PEOPLE.title + Math.ceil(c.people.length / PEOPLE.cols) * (PEOPLE.h + PEOPLE.gap) : 0);
+    function drawPeople(c, y0, ui) {
+      g.textAlign = 'left'; g.textBaseline = 'middle';
+      if (c.peopleTitle) { g.fillStyle = P.onSurface; g.font = `500 22px ${FONT}`; g.fillText(c.peopleTitle, VIEW.x, y0 + PEOPLE.title / 2); }
+      const w = (VIEW.w - PEOPLE.gap * (PEOPLE.cols - 1)) / PEOPLE.cols, rad = T.shape.medium;
+      c.people.forEach((p, i) => {
+        const x = VIEW.x + (i % PEOPLE.cols) * (w + PEOPLE.gap), y = y0 + PEOPLE.title + Math.floor(i / PEOPLE.cols) * (PEOPLE.h + PEOPLE.gap);
+        if (y + PEOPLE.h < VIEW.y || y > VIEW.y + VIEW.h) return;            // off screen
+        const id = `person:${i}`;
+        g.fillStyle = fill(id, ui, P.surfaceContainerHigh); roundRect(g, x, y, w, PEOPLE.h, rad); g.fill();
+        if (ui.hover === id) ns.vrKit.hoverRing(g, x, y, w, PEOPLE.h, rad);
+        kit.avatar(p.avatar, p.name, x + 12, y + (PEOPLE.h - PEOPLE.pic) / 2, PEOPLE.pic);
+        const tx = x + 12 + PEOPLE.pic + 14, tw = w - (tx - x) - 12;
+        g.textAlign = 'left'; g.textBaseline = 'middle';
+        g.fillStyle = P.onSurface; g.font = `500 21px ${FONT}`; g.fillText(wrap(g, p.name || '', tw, 1)[0] || '', tx, y + PEOPLE.h / 2 - (p.line ? 12 : 0));
+        if (p.line) { g.fillStyle = P.onSurfaceVariant; g.font = `18px ${FONT}`; g.fillText(wrap(g, p.line, tw, 1)[0] || '', tx, y + PEOPLE.h / 2 + 14); }
+        const top = Math.max(VIEW.y, y), bottom = Math.min(VIEW.y + VIEW.h, y + PEOPLE.h);
+        if (bottom > top) regions.push({ id, x, y: top, w, h: bottom - top });
+      });
+    }
+
     function drawText(c, m, ui) {
       const headerH = c.header ? 46 : 0;
       const lay = layoutText(c);
-      const contentH = headerH + (c.text ? lay.height : 40) + 12;
+      const textH = headerH + (c.text ? lay.height : 40) + 12;
+      const contentH = textH + peopleHeight(c);
       beginScroll(m, contentH);
       const top = VIEW.y - scrollPx;
       g.save(); g.beginPath(); g.rect(VIEW.x - 8, VIEW.y, VIEW.w + 16, VIEW.h); g.clip();
@@ -222,9 +256,11 @@
           g.fillStyle = fill(id, ui, ''); g.fillRect(VIEW.x + p.x, y + 1, p.w, TEXT.line - 2);   // pieces of one link join up
         }
         g.fillStyle = click ? P.tertiary : p.link ? P.onSurfaceVariant : P.onSurface;
-        g.fillText(p.text, VIEW.x + p.x, y + 4);
+        if (p.heading) { g.font = textFont(true); g.fillText(p.text, VIEW.x + p.x, y + 4); g.font = textFont(false); }   // (a heading: bold)
+        else g.fillText(p.text, VIEW.x + p.x, y + 4);
         if (id) regions.push({ id, x: VIEW.x + p.x, y: Math.max(VIEW.y, y), w: p.w, h: Math.min(y + TEXT.line, VIEW.y + VIEW.h) - Math.max(VIEW.y, y) });
       }
+      if ((c.people || []).length) drawPeople(c, top + textH, ui);
       g.restore();
       endScroll();
     }

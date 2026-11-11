@@ -376,7 +376,7 @@
     }
 
     // The controls panel's controls the shell passes on: Follow, and a blocked screen's
-    // choices. (The title and the channel lead into the About and Channel panels: the next steps.)
+    // choices; the title opens the About panel's Stream tab, the channel name the Channel panel.
     function onControl(id, panel, shell) {
       const d = last.d, it = last.it || {};
       if (id === 'action:follow') clickFollow(shell, it.channel ? it.channel.name : '');
@@ -384,6 +384,8 @@
       else if (id === 'action:home') page.navigate('/');
       else if (id === 'action:latest' && d && d.latest) page.navigate(`/videos/${d.latest.id}`);
       else if (id === 'action:clipvideo' && d && d.clip && d.clip.vod) playClip(d.clip);
+      else if (id === 'title' && panel('about')) panel('about').showStream();          // (the About panel's Stream tab)
+      else if (id === 'creator' && panel('channel')) panel('channel').showCurrent();    // (the Channel panel on this channel)
       else return false;
       return true;
     }
@@ -403,6 +405,11 @@
       storyboard: t => (watched && watched.kind === 'vod' ? storyboard(inClip() ? clipRun.start + t : t) : null),
       seekVod: t => { if (hasVideo()) twitch.seekTo(t); },          // (a time in the whole VOD: the chat replay's "jump here")
       leaveRaid: () => { if (page.leaveRaid()) raid = null; },        // (the Chat panel's raid card: Twitch's own button)
+      // The Channel and About panels: moving Twitch's page (VR follows it), and Follow through
+      // Twitch's own button (Promises of bool; the Channel panel asks before unfollowing).
+      navigate: path => page.navigate(path),
+      follow: () => page.follow().finally(() => followUi.reset()),
+      unfollow: () => page.unfollow().finally(() => followUi.reset()),
       // Twitch's own panels (settings.js).
       // (through Twitch's own switch, so its menu and saved setting agree; if that fails, the player alone)
       setLowLatency: on => {

@@ -29,6 +29,55 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   Frame's tips, for the Skip Helper, whose README steps now cover the PC and the Frame
   separately.
 
+## 1.0.21
+
+### Changed
+- Twitch (development only): About → Channel reads the **channel panels' Markdown** as text:
+  headings in bold, list items as bullets, links as their words, bold and italics without
+  their marks, blank text skipped. A panel without a title takes its text's first heading as
+  its title ("Follow us on Twitter!"), else its link's name ("Subscribe" for Twitch's
+  subscribe page, "Shop (Mega64)" for a shop site, "Donate (Streamlabs)", "Patreon"); a
+  panel's link shows short under it ("patreon.com/mega64").
+
+## 1.0.20
+
+### Changed
+- Twitch (development only): About → Channel: a panel whose title is only in its picture is
+  captioned by its link's site in words ("Discord", "X") instead of its address, and donation
+  sites (Streamlabs, StreamElements, PayPal, Ko-fi …) as "Donate (Streamlabs)"; a panel with
+  only text shows it without a made-up "Panel 3" title.
+
+## 1.0.19
+
+### Changed
+- Twitch (development only): the About panel's **Channel tab is in titled sections** ("About
+  <name>", Goals, Coming up, Links, and each of the channel's panels) with **bold titles**; a
+  panel whose title is only in its picture (which VR can't draw) is captioned by its link's
+  site, else "Panel 3".
+
+### Added
+- **Bold headings in a text page** (shell): Info's `text` content takes optional `headings`
+  (`[{ start, length }]`). YouTube's Description is unchanged (same pixels).
+
+## 1.0.18
+
+### Added
+- Twitch (development only): **the About and Channel panels** (step 4), left of the video.
+  - **About**: a **Stream** tab (viewers, uptime, title, category, tags, content labels, start
+    time; an offline channel's last stream; a VOD's views, date, length and kind) with the
+    channels **streaming together** as tiles you can open; **Chapters** on a VOD (rows that jump
+    there); a **Channel** tab (description, followers, team, goals, the schedule, links, its
+    panels' text). The title on the controls panel opens it.
+  - **Channel**: banner, picture, name, partner badge, followers, **Follow** (the channel
+    playing), and tabs Home (live now or the latest video), Videos (Past broadcasts /
+    Highlights / Uploads), Clips (24 hours … All time; a clip plays as just the clip),
+    Schedule and About. The channel name on the controls panel opens it.
+  - Backlog: `docs/features/twitch-about-channel.md`.
+- **People tiles in a text page** (shell, S12): Info's `text` content takes optional `people`
+  (small round-picture tiles after the text, `person:<i>`). YouTube's Description is unchanged
+  (same pixels).
+- The open test items for Twitch are listed in `docs/known-issues.md` ("Not verified yet").
+
 ## 1.0.17
 
 ### Fixed

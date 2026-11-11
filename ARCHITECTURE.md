@@ -207,8 +207,10 @@ src/sites/twitch/              TWITCH (in progress, docs/twitch.md; in manifest.
       provider.js              what's playing (live, VOD, a clip as its VOD), the controls panel,
                                the screens Twitch won't play past (warning, restriction, offline),
                                ads, raids; registers Twitch in core/page/sites.js
+      about.js                 the About panel: the stream / video, its chapters, the channel (Stream Together tiles)
+      channel.js               the Channel panel: header, Follow, Home / Videos / Clips / Schedule / About
       chat.js                  the Chat panel: live chat (socket, history, cards, deletions, pinned) and VOD replay
-      panels.js                Twitch's panels (Chat and Settings for now; more with each build step)
+      panels.js                Twitch's panels (About, Channel, Chat and Settings for now; more with each build step)
       settings.js              Settings: Twitch's Playback tab (Low latency) + the shell's tabs
       badges.js                the partner badge beside a channel's name
       strings-en.js            the words of Twitch's panels (keys 'tw.*')

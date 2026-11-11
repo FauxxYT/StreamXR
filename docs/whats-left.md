@@ -275,7 +275,7 @@ desktop Chrome. To do:
   ships, and don't merge to `main` before then.
   Build progress: step 1 (site modules) and step 2 (provider, controls panel, the screens
   Twitch won't play past, ads, raids, VR buttons) done; a live stream played in the headset
-  (2026-11-10). Step 3 (chat) works in the headset (1.0.13-1.0.17; a raid, deletions and blocked users not seen yet). Next: step 4, About and Channel.
+  (2026-11-10). Step 3 (chat) works in the headset (1.0.13-1.0.17; a raid, deletions and blocked users not seen yet). Step 4 (About, Channel) written in 1.0.18, to test.
   Open from step 2: the LIVE chip is Twitch Purple (the shell draws it in the brand color),
   not the red `#E91916` in design-choices.md: a generic "live color" theme role would fix it
   (a small shell change, checked on YouTube first).

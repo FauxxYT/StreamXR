@@ -127,11 +127,11 @@
     return p ? { id: p.id, title: p.title || '', status: p.status, choices: (p.choices || []).map(c => ({ title: c.title, votes: D().dig(c, 'votes', 'total') || 0 })) } : null;
   }
 
-  // Stream Together partners (the other channels in its collaboration): [{ login, name, viewers }].
+  // Stream Together partners (the other channels in its collaboration): [{ login, name, avatar, viewers }].
   async function partners(channelId) {
-    const d = await D().gql('query($c: ID!) { collaborationGroupByChannel(channelID: $c) { collaborators { user { id login displayName stream { viewersCount } } } } }', { c: channelId });
+    const d = await D().gql('query($c: ID!) { collaborationGroupByChannel(channelID: $c) { collaborators { user { id login displayName profileImageURL(width: 70) stream { viewersCount } } } } }', { c: channelId });
     return (D().dig(d, 'collaborationGroupByChannel', 'collaborators') || []).map(c => c.user).filter(u => u && u.id !== channelId)
-      .map(u => ({ login: u.login, name: u.displayName, viewers: D().dig(u, 'stream', 'viewersCount') || 0 }));
+      .map(u => ({ login: u.login, name: u.displayName, avatar: u.profileImageURL || '', viewers: D().dig(u, 'stream', 'viewersCount') || 0 }));
   }
 
   // The signed-in viewer here: { points, bonusReady } (channel points: twitchPage claims the

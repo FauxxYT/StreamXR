@@ -6,6 +6,21 @@ permissions, Firefox) are in [ARCHITECTURE.md](../ARCHITECTURE.md#known-limits).
 
 ## Not verified yet
 
+- **Twitch (development only): still to see in the headset** (steps 2-3 work otherwise,
+  2026-11-10). These need something to happen on a stream, so they wait for it:
+  - Chat: a **raid** by the channel you watch (the raid card, its countdown, and **Leave
+    Raid**, whose Twitch button markup is unconfirmed: `twitchPage.leaveRaid`); the info line's
+    "Raiding … in 0:42".
+  - Chat: a moderator **deleting a message**, a **timeout or ban**, a **cleared chat**.
+  - Chat: messages from a **blocked user** left out.
+  - Chat rules: **subscribers-only** (the note instead of the field), **emote-only** (the
+    line over the field), being a **moderator or VIP** (not held by the rules).
+  - A stream or VOD for **subscribers only** (the restriction screen).
+  - A **Stream Display Ad** ("An ad is showing on the page" in the info line).
+  - **Channel points** still rising during a long VR session (nothing shows them in VR yet:
+    the Points menu is step 7).
+  Tick them in `docs/features/twitch-chat.md` (or move them out of here) as they're seen.
+
 - **No headset found on some PCs (reported after v0.101.7, three users)**: two saw
   `headsetFound: false` with SteamVR running before the browser (Chrome, Edge, Vivaldi;
   Windows 11), one had the headset found but "Couldn't start VR" with an InvalidStateError.
