@@ -262,6 +262,31 @@
     return { url, color, bits };
   }
 
+  // The channel's pinned message (by the channel's id), or null: { id, by (who pinned it),
+  // endsAt (ms, or null: until unpinned), message (a message object, kind 'message') }. Changes
+  // arrive on the live topic pinned-chat-updates-v1.<channel id> (ask again then).
+  async function pinned(channelId) {
+    const d = await D().gql(`query($c: ID!) { channel(id: $c) { pinnedChatMessages(first: 1) { edges { node { id startsAt endsAt pinnedBy { displayName }
+      pinnedMessage { id sender { id login displayName chatColor } content { text fragments { text content { __typename ... on Emote { id } } } } } } } } } }`, { c: channelId });
+    const n = D().dig(d, 'channel', 'pinnedChatMessages', 'edges', 0, 'node');
+    const m = n && n.pinnedMessage;
+    if (!m) return null;
+    const endsAt = Date.parse(n.endsAt) || null;
+    if (endsAt && endsAt < Date.now()) return null;
+    const emotes = [];
+    let at = 0;
+    for (const f of D().dig(m, 'content', 'fragments') || []) {
+      const len = Array.from(f.text || '').length;
+      if (f.content && f.content.__typename === 'Emote') emotes.push({ id: f.content.id, start: at, end: at + len - 1 });
+      at += len;
+    }
+    const s = m.sender || {};
+    return { id: n.id, by: D().dig(n, 'pinnedBy', 'displayName') || '', endsAt,
+      message: { kind: 'message', id: m.id, channel: '', user: { id: s.id || '', login: s.login || '', name: s.displayName || s.login || '', color: s.chatColor || '' },
+        badges: [], badgeInfo: [], text: D().dig(m, 'content', 'text') || '', action: false, emotes, gifs: [], flags: [], bits: 0, first: false,
+        highlighted: false, effect: null, reward: null, reply: null, shared: null, time: Date.parse(n.startsAt) || 0 } };
+  }
+
   // The signed-in user's blocked users' ids (their messages are hidden), or [] signed out.
   async function blocked() {
     if (!D().signedIn()) return [];
@@ -293,5 +318,5 @@
     }) };
   }
 
-  ns.twitchChat = { parseLine, toMessage, pieces, connect, history, badges, emoteSets, cheermotes, cheerImage, blocked, replay };
+  ns.twitchChat = { parseLine, toMessage, pieces, connect, history, badges, emoteSets, cheermotes, cheerImage, pinned, blocked, replay };
 })(globalThis.__streamxr = globalThis.__streamxr || {});

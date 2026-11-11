@@ -20,7 +20,8 @@
 //   chat.drawInline(runs, x, midY, maxW, color) -> px drawn   runs on one line (a message
 //     being typed), its end kept in view when it's longer than maxW
 //   chat.drawRank(rank, x, midY) -> px wide   a rank pill ({ title: "#1", bg, fg } specs)
-//   item: { id, kind ('text' | 'card' | 'notice'), author, avatar, nameColor (spec), nameFill
+//   item: { id, kind ('text' | 'card' | 'notice'), author, avatar (a URL; false: no picture, the message starts
+//     at the row's left: a chat without pictures), nameColor (spec), nameFill
 //     (spec: a chip behind the name), rank (a pill first: { title, bg, fg }, e.g. a top fan's
 //     "#1"), badges: [{ icon (symbols.js), color (spec) } | { image }], runs:
 //     [{ text } | { image, label }], card (kind 'card'): { color, onColor (specs), title
@@ -99,9 +100,10 @@
         const head = c.sticker ? CARD.sticker : CARD.head;
         lay = { kind: 'card', lines, head, h: head + (lines.length ? lines.length * R.line + CARD.pad : 0) + CARD.margin * 2 };
       } else {
-        const textX = R.avatar + R.gap, lines = flow(it, width - textX - 8, it.kind !== 'notice');
+        // (no picture column for an item whose avatar is false: a chat without pictures)
+        const textX = it.kind !== 'notice' && it.avatar === false ? 0 : R.avatar + R.gap, lines = flow(it, width - textX - 8, it.kind !== 'notice');
         const ctxH = ctx ? CONTEXT.h : 0;                  // the context line pushes the message down
-        lay = { kind: it.kind, lines, textX, ctxH, h: ctxH + Math.max(R.avatar, lines.length * R.line) + R.pad * 2 };
+        lay = { kind: it.kind, lines, textX, ctxH, h: ctxH + Math.max(textX ? R.avatar : 0, lines.length * R.line) + R.pad * 2 };   // (no picture: as tall as its lines)
       }
       Object.assign(lay, { runs: it.runs, of: it.kind, sticker, rev, ctx });   // (what the layout was made from)
       if (cache.size > 800) cache.clear();               // (a long chat: start the cache over)
@@ -177,9 +179,9 @@
         smallButton(`${c.button.id}:${it.id}`, bx, by, bw, CARD_BTN.h, { label: c.button.label, kind: 'tonal', enabled: c.button.enabled !== false }, ui, region);
         bw += 12;
       }
-      const ay = top + (lay.head - R.avatar) / 2;
-      kit.avatar(it.avatar, it.author, x + CARD.pad, ay, R.avatar);
-      const tx = x + CARD.pad + R.avatar + R.gap, tw = w - (tx - x) - CARD.pad - (c.sticker ? CARD.sticker : 0) - bw;
+      const ay = top + (lay.head - R.avatar) / 2, pic = it.avatar !== false;
+      if (pic) kit.avatar(it.avatar, it.author, x + CARD.pad, ay, R.avatar);
+      const tx = x + CARD.pad + (pic ? R.avatar + R.gap : 0), tw = w - (tx - x) - CARD.pad - (c.sticker ? CARD.sticker : 0) - bw;
       g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = on;
       g.font = `500 19px ${FONT}`; g.fillText(clip(it.author || '', tw), tx, top + lay.head / 2 - 12);
       g.font = `700 20px ${FONT}`; g.fillText(clip([c.title, c.header].filter(Boolean).join('  ·  '), tw), tx, top + lay.head / 2 + 13);
@@ -225,7 +227,7 @@
           g.fillText(clip(r.lay.ctx, width - r.lay.textX - 8), x0 + r.lay.textX, y + R.pad + CONTEXT.h / 2);
         }
         if (r.lay.kind === 'notice') { g.fillStyle = P.onSurfaceVariant; S.draw(g, 'info', x0 + R.avatar / 2, my + R.pad + R.line / 2, 26, false); }
-        else kit.avatar(it.avatar, it.author, x0, my + R.pad + (R.line - R.avatar) / 2, R.avatar);
+        else if (it.avatar !== false) kit.avatar(it.avatar, it.author, x0, my + R.pad + (R.line - R.avatar) / 2, R.avatar);
         const color = r.lay.kind === 'notice' ? P.onSurfaceVariant : P.onSurface;
         r.lay.lines.forEach((line, i) => drawLine(it, line, x0 + r.lay.textX, my + R.pad + i * R.line, color));
         if ((it.actions || []).length && region) {                       // pointed at: its actions (their areas first, so they win)
@@ -240,7 +242,8 @@
     // (laid out as a row whose picture is BANNER.avatar wide, inside the tile's padding)
     function bannerLayout(b, width) {
       if (!b || !b.item) return null;
-      const lay = layoutItem({ ...b.item, id: `banner:${b.item.id}` }, width - BANNER.pad * 2 - (BANNER.avatar - R.avatar));
+      const pic = b.item.avatar !== false;
+      const lay = layoutItem({ ...b.item, id: `banner:${b.item.id}` }, width - BANNER.pad * 2 - (pic ? BANNER.avatar - R.avatar : 0));
       const lines = lay.lines.slice(0, BANNER.lines);
       return { lay, lines, h: BANNER.pad * 2 + (b.header ? BANNER.header : 0) + Math.max(BANNER.avatar, lines.length * R.line) };
     }
@@ -255,8 +258,9 @@
         g.fillText(clip(b.header, width - BANNER.pad * 2), x + BANNER.pad, ty + BANNER.header / 2 - 2);
         ty += BANNER.header;
       }
-      kit.avatar(b.item.avatar, b.item.author, x + BANNER.pad, ty + (R.line - BANNER.avatar) / 2, BANNER.avatar);
-      const tx = x + BANNER.pad + BANNER.avatar + R.gap;
+      const pic = b.item.avatar !== false;
+      if (pic) kit.avatar(b.item.avatar, b.item.author, x + BANNER.pad, ty + (R.line - BANNER.avatar) / 2, BANNER.avatar);
+      const tx = x + BANNER.pad + (pic ? BANNER.avatar + R.gap : 0);
       bl.lines.forEach((line, i) => drawLine(b.item, line, tx, ty + i * R.line, P.onSurface));
       return bl.h;
     }

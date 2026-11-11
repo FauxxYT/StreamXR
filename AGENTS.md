@@ -99,7 +99,7 @@ for the code rules.
   controllers in a Headset / controller compatibility issue (per-controller model selection
   still has to be built).
 - Feature backlogs live in `docs/features/` (`video-page.md`, `home-page.md`,
-  `subscriptions-page.md`, `channel-page.md`), ordered from least to most work. Tick items
+  `subscriptions-page.md`, `channel-page.md`; Twitch's: `twitch-chat.md`), ordered from least to most work. Tick items
   off there when they ship in VR. Items set aside move to the page's "Deferred" section with
   the reason (they come back on demand). The overall list of what's open is
   [docs/whats-left.md](docs/whats-left.md).

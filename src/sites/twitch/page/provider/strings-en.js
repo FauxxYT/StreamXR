@@ -16,6 +16,31 @@
   ns.i18n.add('en', {
     // The panels' names.
     'tw.panel.settings': 'Settings',
+    'tw.panel.chat': 'Chat',
+
+    // The Chat panel.
+    'tw.chat.replayTab': 'Chat replay',
+    'tw.chat.none': 'No chat for this video',
+    'tw.chat.error': 'The chat couldn’t load',
+    'tw.chat.empty': 'Welcome to the chat!',
+    'tw.chat.replayEmpty': 'No messages here yet',
+    'tw.chat.newest': 'Jump to newest',
+    'tw.chat.newestCount': { one: '{n} new message', other: '{n} new messages' },
+    'tw.chat.send': 'Send',
+    'tw.chat.sub': 'Subscription',
+    'tw.chat.raid': 'Raid',
+    'tw.chat.announcement': 'Announcement',
+    'tw.chat.milestone': 'Watch streak',
+    'tw.chat.highlighted': 'Highlighted message',
+    'tw.chat.replyingTo': 'Replying to @{name}: {text}',
+    'tw.chat.firstMessage': 'First message in this chat',
+    'tw.chat.deleted': 'Message deleted by a moderator',
+    'tw.chat.timedOut': 'Message removed: the user was timed out',
+    'tw.chat.banned': 'Message removed: the user was banned',
+    'tw.chat.cleared': 'The chat was cleared by a moderator',
+    'tw.chat.pinnedBy': 'Pinned by {name}',
+    'tw.chat.pinned': 'Pinned',
+    'tw.chat.raiding': 'Raiding {name}',
 
     // The controls panel: nothing playing.
     'tw.noVideo': 'Nothing playing',

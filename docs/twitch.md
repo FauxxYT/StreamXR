@@ -361,7 +361,8 @@ below (it replaces the first draft of five).
    VOD in VR, ads, the warning / offline screens (S15's no-change route), the controls a
    live stream can't use (S14), following a **raid** to the new channel. Early headset check:
    quality, frame rate and points while the page counts as hidden.
-3. **Chat**: reading first (history, IRC, cards, deletions and the cache fix S1, the pinned
+3. (**Reading done** 2026-11-10, 1.0.13, works in the headset: `provider/chat.js`; sending, replies, the
+   Commands popup and emotes next.) **Chat**: reading first (history, IRC, cards, deletions and the cache fix S1, the pinned
    banner, blocked users hidden, the raid card S3), then sending, replies (S2), the Commands
    popup and the emote button (S7).
 4. **About** (with Stream Together partners, S12) and **Channel**.
@@ -435,6 +436,7 @@ BrowseXR). The shell has two consumers today, YouTube and StreamXR Home's Test V
 | S15 | **A screen that won't play** (content warning, restriction, offline) | `poster()` draws a picture that can't be pointed at; the modal dialog exists (title, text, two buttons). | **First release, no shell change:** the warning in the info line (the error color, as YouTube's blocked videos), its choices as `nowPlaying.actions` pills (Start Watching, Go Home, Watch the latest video), the picture via `poster()`. Later, optional: a clickable `gate: { title, text, actions }` card at the screen. | None. | YouTube's age and members-only screens could use the later card. |
 | S16 | **Floating notes** ("X is live", "Ad on the page", a whisper) | No toast; the closest is an extra button's teaser card (hidden during ads). | A generic `notes: [{ id, icon, text, action }]` in the provider's state, drawn by the controls panel's module (`core/page/vr-panel/`), outside the auto-hide unless it asks to reveal, clicks as `note:<id>`, timed with `frameClock`. Until then, a site can use the teaser. | None when absent; must not join the dialog's hit logic or block auto-hide. | High: alerts, errors, messages. |
 | S17 | **The muted stream beside the screen during ads** | One video source and one video texture. | Later, optional: `inset() -> <video>` with its own source and a small textured quad by the screen. | None while unused; GPU cost when used. | Picture-in-picture, multi-view. |
+| S18 (**done in 1.0.13**, added in step 3; YouTube's chat checked pixel-identical) | **Chat rows without a picture** (Twitch's chat has none) | Every chat row, card and the banner draws a round picture. | `item.avatar: false`: no picture column, the message from the row's left, the row as tall as its lines (`chat.js`). | None (YouTube always gives a picture). | Any chat without avatars (Kick's, IRC-style chats). |
 
 **Needs no shell change** (checked): Twitch's ads (`{ position, duration, remaining, pod,
 skippable: false }` fits: the ad bar, the countdown, no Skip; `pod` as words like "1 of 2"),

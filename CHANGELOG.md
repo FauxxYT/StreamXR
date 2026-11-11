@@ -29,6 +29,24 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   Frame's tips, for the Skip Helper, whose README steps now cover the PC and the Frame
   separately.
 
+## 1.0.13
+
+### Added
+- Twitch (development only): **the Chat panel, reading** (step 3 of the Twitch work; sending
+  comes next). On the right, staying up while you watch:
+  - **Live chat** (a channel's, live or offline) over Twitch's chat socket, with the last 50
+    messages first when you're signed in; names in their colors (too-dark ones lightened),
+    badges, emotes, GIFs (still), cheer pictures; "Replying to @name: …" and "First message"
+    lines; subs, gifts, raids, announcements, watch streaks and Highlighted messages as
+    cards; deleted, timed-out and banned messages say so; Twitch's notices (slow mode …);
+    your blocked users' messages left out; the **pinned message** on top, kept up to date;
+    a raid this channel makes as a card with its countdown. Scrolling back pauses the list.
+  - A VOD's **chat replay** (past broadcasts, highlights) following the video; pointing at a
+    message shows its time, a button that jumps the video there.
+  - Backlog: `docs/features/twitch-chat.md`.
+- **Chat rows without a picture** (shell, S18): a chat item with `avatar: false` has no
+  picture column. YouTube's chat is unchanged (same pixels).
+
 ## 1.0.12
 
 ### Changed

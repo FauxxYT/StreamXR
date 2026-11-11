@@ -159,7 +159,10 @@
       raidSub.stop(); raid = null;
       raidSub = { id: channelId, stop: channelId ? D().listen(`raid.${channelId}`, msg => {
         const type = (msg && msg.type) || '', r = msg && (msg.raid || (msg.data && msg.data.raid));
-        if (/^raid_update/.test(type) && r) raid = { name: r.target_display_name || r.target_login || '', endsAt: Date.now() + (r.remaining_duration_seconds || 0) * 1000 };
+        if (/^raid_update/.test(type) && r) {
+          const name = r.target_display_name || r.target_login || '';
+          raid = { name, endsAt: Date.now() + (r.remaining_duration_seconds || 0) * 1000, startedAt: raid && raid.name === name ? raid.startedAt : Date.now() };
+        }
         else if (/^raid_(go|cancel)/.test(type)) raid = null;
       }) : () => {} };
     }
@@ -310,6 +313,19 @@
     }
     const seekClip = t => { clipRun.ended = false; twitch.seekTo(clipClamp(t)); };
 
+    // Whose chat the Chat panel shows (chat.js): a channel's live chat (live or offline), a
+    // past broadcast's or highlight's replay (with the video's place in it), or none (an
+    // upload, a clip page, nothing playing).
+    function chatOf(w, d) {
+      if (!w || !d) return null;
+      if (w.kind === 'channel' && d.kind === 'channel' && d.channel) return { mode: 'live', login: d.channel.login, channelId: d.channel.id };
+      if (w.kind === 'vod' && d.kind === 'vod' && d.vod && /^(ARCHIVE|HIGHLIGHT|PAST_PREMIERE)$/.test(d.vod.type || '')) {
+        return { mode: 'replay', videoId: String(w.videoId), login: d.channel ? d.channel.login : '', channelId: d.channel ? d.channel.id : '',
+          position: twitch.position(), clip: inClip() };
+      }
+      return null;
+    }
+
     let last = { it: null, d: null };                    // (what state() saw last, for onControl)
     function state() {
       const w = watchedNow(), d = infoFor(w);
@@ -337,8 +353,10 @@
         // For Twitch's panels (Settings):
         playback: { lowLatency: lowLatency == null ? page.lowLatencySetting() : lowLatency },
         watched: w, details: d,
+        // For the Chat panel (chat.js): whose chat, and the raid this channel is making.
+        chat: chatOf(w, d), raid,
       };
-      if (it.none) return { ...st, time: 0, duration: 0, paused: true, live: null, buffered: null, chapters: [], ad: null };
+      if (it.none) return { ...st, time: 0, duration: 0, paused: true, live: null, buffered: null, chapters: [], ad: null, chat: null };
       // A clip (played in its VOD): only the clip's part, from 0 to its length.
       if (inClip() && !it.blocked) {
         const len = clipRun.end - clipRun.start, b = st.buffered;
@@ -380,6 +398,7 @@
       setVolume: v => twitch.setVolume(v),
       setMuted: on => twitch.setMuted(on),
       storyboard: t => (watched && watched.kind === 'vod' ? storyboard(inClip() ? clipRun.start + t : t) : null),
+      seekVod: t => { if (hasVideo()) twitch.seekTo(t); },          // (a time in the whole VOD: the chat replay's "jump here")
       // Twitch's own panels (settings.js).
       // (through Twitch's own switch, so its menu and saved setting agree; if that fails, the player alone)
       setLowLatency: on => {
