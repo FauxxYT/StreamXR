@@ -17,6 +17,9 @@ permissions, Firefox) are in [ARCHITECTURE.md](../ARCHITECTURE.md#known-limits).
     line over the field), being a **moderator or VIP** (not held by the rules).
   - A stream or VOD for **subscribers only** (the restriction screen).
   - A **Stream Display Ad** ("An ad is showing on the page" in the info line).
+  - The **"<channel> is live" note** (1.0.30): needs a followed channel to go live while you're
+    in VR (the Live now button, its card, opening the stream). Deferred by the maintainer,
+    2026-11-10: no one was expected to go live soon.
   - **Channel points** still rising during a long VR session (nothing shows them in VR yet:
     the Points menu is step 7).
   Tick them in `docs/features/twitch-chat.md` (or move them out of here) as they're seen.
