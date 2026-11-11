@@ -41,21 +41,36 @@ they work in VR.
 - [x] Your own message shows in the list after sending (Twitch doesn't send it back), "/me" as an
       action; other "/" commands say "Not in VR".
 
-## Channel points (1.0.31, to test)
+## Channel points (1.0.31; works in the headset except drops, 2026-11-10)
 
-- [ ] The Points button on the controls panel (signed in, live): the balance, tonal while the
+- [x] The Points button on the controls panel (signed in, live): the balance, tonal while the
       bonus chest waits.
-- [ ] Its menu: the balance (the channel's own points name), Claim bonus (Twitch's own button),
-      the watch streak here, drops in progress for the stream's game (minutes and a bar), the
-      channel's rewards with costs (dimmed when unaffordable or off).
+- [x] Its menu: the balance (the channel's own points name), Claim bonus (Twitch's own button),
+      the watch streak here, the channel's rewards with costs (dimmed when unaffordable or off).
+- [ ] The drops rows: drops in progress for the stream's game (minutes and a bar). Not tested
+      yet (the maintainer, 2026-11-10): needs a stream in a game with a drop campaign you're
+      progressing.
 - [ ] Redeeming a reward in VR (later: some ask for text; Twitch's own reward buttons).
+
+## Cards above the chat (1.0.32; works in the headset, 2026-11-10)
+
+- [x] The poll: time left, votes, a bar per choice; Ended after it closes.
+- [x] The prediction: time left, Locked, then the result for two minutes (the winner ticked);
+      blue and pink outcome bars with their points.
+- [x] The hype train: level, time left, the bar to the next level.
+- [x] The channel's goals (followers, subs).
+- [x] Every card folds (tap it; 1.0.33), remembered for each kind of card; goals start folded.
+- [x] Folded cards as pills in one row above the open ones: icon, a short label (only the time
+      left or the percentage when the row is crowded), a chevron (1.0.34).
+- [ ] Voting in a poll and predicting from VR (later: Twitch's own buttons, as Follow).
+- [x] The top supporters' line above the chat (1.0.35): the top 3 gift givers, then cheerers,
+      taking turns every 10 seconds; medals; Settings → Chat → Top supporters line hides it.
 
 ## Later
 
-- [ ] Chat settings in Settings → Chat (Twitch's own values: filters, timestamps, readable
-      colors …: twitch.md, "Chat settings in VR").
-- [ ] Animated emotes and GIFs (S8), timestamps (S6), the leaderboard line (S5), polls,
-      predictions, hype trains and goals above the chat (S4, step 7).
+- [x] Chat settings in Settings → Chat (1.0.29: filters, replies, timestamps, readable colors, GIFs;
+      1.0.35: the top supporters' line).
+- [ ] Animated emotes and GIFs (S8). (Timestamps: done in 1.0.29 as text before the name.)
 - [ ] Shared chat (Stream Together): the partner channel's badge on its messages.
 
 ## Deferred

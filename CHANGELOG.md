@@ -29,6 +29,56 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   Frame's tips, for the Skip Helper, whose README steps now cover the PC and the Frame
   separately.
 
+## 1.0.35
+
+### Added
+- Twitch (development only): **the top supporters' line** at the top of the chat, as on
+  Twitch: the channel's top 3 gift givers, then its top 3 cheerers (Bits), taking turns every
+  10 seconds, each with their picture ringed in gold, silver or bronze and their score; long
+  names are cut evenly so all three fit on one line. Read again every 5 minutes. **Settings →
+  Chat → Top supporters line** hides it (StreamXR's own setting, on by default).
+- The chat content can show a strip of ranked people above the banner (S5: `strip` in info.js,
+  drawn by chat.js); YouTube's chat is unchanged (checked pixel-identical).
+
+## 1.0.34
+
+### Changed
+- Twitch (development only): **a folded card above the chat is now a pill**: its icon, a
+  short label ("Prediction · 1:42", "Level 2 · 2:15", "782K / 1M") and a chevron. The pills
+  share one row above the open cards; when they don't fit, the labels shorten to the time left
+  or the percentage (then icons only) before wrapping. A goal's or hype train's progress stays
+  as a thin line along its pill; tapping a pill opens its card again.
+- The chat style's pinned cards: a folded card draws as a pill (`pill`, `pillShort`) in a
+  shared row instead of a one-line tile.
+
+## 1.0.33
+
+### Changed
+- Twitch (development only): **every card above the chat folds** (poll, prediction, hype
+  train, goals): tap one to fold it to its header line (its title, time left or numbers, a
+  chevron) and again to unfold it, so more of the chat shows. A folded goal or hype train
+  keeps its progress as a thin line along the card's bottom. Your choice is remembered for
+  each kind of card on every channel (`streamxr.twPinnedFolded`); goals start folded.
+- The chat style's pinned cards: `open: false` on a `toggle` card now folds it to its header
+  line (it hid only the choices before).
+
+## 1.0.32
+
+### Added
+- Twitch (development only): **cards above the live chat** for what's happening on the
+  channel:
+  - the **poll**: its time left, votes, and each choice as a bar with its share;
+  - the **prediction**: its time left, "Locked" while waiting, or its result for two minutes
+    (the winner ticked and outlined), with the outcomes as blue and pink bars and their points;
+  - the **hype train**: its level, time left, and a bar to the next level;
+  - the channel's **goals** (followers, subs): how far along, with a bar.
+  Tapping a poll or prediction shows or hides its choices. Voting and predicting stay on
+  Twitch's page. The cards are read again a moment after each of Twitch's live updates about
+  them, and every 30 seconds anyway.
+- The chat content can show pinned cards under the banner (S4: `pinned` in info.js, drawn by
+  chat.js), and the poll bars are now shared (`kit.choiceBars`); YouTube's Profile posts and
+  chat are unchanged (checked pixel-identical). Three icons added: Emoji Events, Train, Ballot.
+
 ## 1.0.31
 
 ### Added

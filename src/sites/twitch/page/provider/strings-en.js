@@ -26,6 +26,21 @@
     // A followed channel going live (a button on the controls panel, its card floating above it).
     'tw.live.button': 'Live now',
     'tw.live.isLive': '{name} is live',
+    // The cards above a live chat: the poll, the prediction, the hype train, goals.
+    'tw.pin.voters': { one: '{n} vote', other: '{n} votes' },
+    'tw.pin.predictors': { one: '{n} prediction · {points} points', other: '{n} predictions · {points} points' },
+    'tw.pin.ended': 'Ended',
+    'tw.pin.locked': 'Locked',
+    'tw.pin.result': 'Result',
+    'tw.pin.hype': 'Hype Train · Level {level}',
+    'tw.pin.hypeNext': '{pct}% to level {level}',
+    'tw.pin.goalFollowers': 'Follower goal',
+    'tw.pin.goalSubs': 'Sub goal',
+    'tw.pin.goal': 'Goal',
+    // (a folded card's pill: its name and time left)
+    'tw.pin.poll': 'Poll',
+    'tw.pin.prediction': 'Prediction',
+    'tw.pin.level': 'Level {level}',
     // Channel points (the controls panel's Points button and its menu).
     'tw.points.name': 'Channel Points',
     'tw.points.claim': 'Claim bonus',
@@ -249,6 +264,8 @@
     'tw.settings.timestamps': 'Timestamps',
     'tw.settings.readable': 'Readable name colors',
     'tw.settings.readableHint': 'Lighten names too dark to read',
+    'tw.settings.leaderboard': 'Top supporters line',
+    'tw.settings.leaderboardHint': 'The top gift givers and cheerers above the chat',
     'tw.settings.gifs': 'GIFs in chat',
     'tw.settings.lowLatencyHint': 'Live streams play closer to real time (Twitch’s own setting)',
 

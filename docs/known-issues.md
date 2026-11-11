@@ -22,8 +22,11 @@ permissions, Firefox) are in [ARCHITECTURE.md](../ARCHITECTURE.md#known-limits).
     2026-11-10: no one was expected to go live soon.
   - **Channel points** still rising during a long VR session (the Points button's label, 1.0.31,
     read every minute).
+  - The cards above the chat (1.0.32) need a channel running a **poll** (none was seen in the
+    audit, nor its live messages), a **prediction** or a **hype train**: busy channels often
+    have a prediction; goals are common.
   - The Points menu's **drops** rows: need a stream in a game with a drop campaign you're
-    progressing (1.0.31).
+    progressing (1.0.31). Deferred by the maintainer, 2026-11-10: to test later.
   Tick them in `docs/features/twitch-chat.md` (or move them out of here) as they're seen.
 
 - **No headset found on some PCs (reported after v0.101.7, three users)**: two saw

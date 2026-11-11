@@ -1,6 +1,6 @@
 // A Twitch channel (docs/twitch.md, "A channel page", "A live stream", "A VOD"): its
 // details and what it's streaming, its videos, clips and schedule, its panels, goals and
-// Stream Together partners, a VOD's details and chapters, and the signed-in viewer's
+// Stream Together partners, its top supporters, a VOD's details and chapters, and the signed-in viewer's
 // channel points, watch streak and drops there. Plain objects out.
 (function (ns) {
   'use strict';
@@ -127,6 +127,51 @@
     return p ? { id: p.id, title: p.title || '', status: p.status, choices: (p.choices || []).map(c => ({ title: c.title, votes: D().dig(c, 'votes', 'total') || 0 })) } : null;
   }
 
+  // What's happening on a live channel, for the cards above its chat (one request; times in ms):
+  //   { poll: { id, title, status (ACTIVE …), endsAt, voters, choices: [{ title, votes }] } | null,
+  //     prediction: { id, title, status (ACTIVE: open until endsAt; LOCKED: waiting for the
+  //       result; RESOLVED: winner set, endedAt), endsAt, endedAt, winner (an outcome id),
+  //       outcomes: [{ id, title, color ('BLUE' | 'PINK'), points, users }] } | null (the open or
+  //       locked one, else the last resolved),
+  //     hypeTrain: { level, progress, goal (this level's points so far and needed), endsAt } | null,
+  //     goals: [{ id, description, kind (FOLLOWERS, SUBSCRIPTIONS …), current, target }] }
+  async function happenings(login) {
+    const PRED = 'id title status createdAt endedAt predictionWindowSeconds winningOutcome { id } outcomes { id title color totalPoints totalUsers }';
+    const d = await D().gql(`query($l: String!) { channel(name: $l) {
+      goals(states: [ACTIVE]) { edges { node { id description contributionType currentContributions targetContributions } } }
+      hypeTrain { execution { id expiresAt endedAt progress { level { value } progression goal remainingSeconds } } }
+      activePredictionEvents { ${PRED} } lockedPredictionEvents { ${PRED} } resolvedPredictionEvents(first: 1) { edges { node { ${PRED} } } } }
+      user(login: $l) { viewablePoll { id title status startedAt durationSeconds remainingDurationMilliseconds totalVoters choices { title votes { total } } } } }`, { l: login });
+    const c = D().dig(d, 'channel') || {}, now = Date.now();
+    const p = D().dig(d, 'user', 'viewablePoll');
+    const poll = p ? { id: p.id, title: p.title || '', status: p.status, voters: p.totalVoters || 0,
+      endsAt: p.remainingDurationMilliseconds != null ? now + p.remainingDurationMilliseconds : (Date.parse(p.startedAt) || now) + (p.durationSeconds || 0) * 1000,
+      choices: (p.choices || []).map(x => ({ title: x.title, votes: D().dig(x, 'votes', 'total') || 0 })) } : null;
+    const e = (c.activePredictionEvents || [])[0] || (c.lockedPredictionEvents || [])[0] || D().dig(c, 'resolvedPredictionEvents', 'edges', 0, 'node');
+    const prediction = e ? { id: e.id, title: e.title || '', status: e.status, endsAt: (Date.parse(e.createdAt) || now) + (e.predictionWindowSeconds || 0) * 1000,
+      endedAt: Date.parse(e.endedAt) || null, winner: D().dig(e, 'winningOutcome', 'id') || null,
+      outcomes: (e.outcomes || []).map(o => ({ id: o.id, title: o.title || '', color: o.color, points: o.totalPoints || 0, users: o.totalUsers || 0 })) } : null;
+    const x = D().dig(c, 'hypeTrain', 'execution');
+    const hypeTrain = x && !x.endedAt ? { level: D().dig(x, 'progress', 'level', 'value') || 1, progress: D().dig(x, 'progress', 'progression') || 0,
+      goal: D().dig(x, 'progress', 'goal') || 0, endsAt: Date.parse(x.expiresAt) || now + (D().dig(x, 'progress', 'remainingSeconds') || 0) * 1000 } : null;
+    const goals = (D().dig(c, 'goals', 'edges') || []).map(g => ({ id: g.node.id, description: g.node.description || '', kind: g.node.contributionType || '',
+      current: g.node.currentContributions || 0, target: g.node.targetContributions || 0 }));
+    return { poll, prediction, hypeTrain, goals };
+  }
+
+  // A channel's top supporters (the line at the top of Twitch's chat): { period (DAY, WEEK,
+  // MONTH, ALLTIME: the channel's choice), gifts: [entry] (subscriptions gifted), bits:
+  // [entry] (Bits cheered) }, each the top 3: entry { rank, score, login, name, avatar }.
+  async function leaderboards(login) {
+    const ENTRY = 'items { edges { node { rank score user { login displayName profileImageURL(width: 50) } } } }';
+    const d = await D().gql(`query($l: String!) { user(login: $l) { channel { leaderboardTimePeriod
+      leaderboardSet(first: 3) { bits { ${ENTRY} } subGift { ${ENTRY} } } } } }`, { l: login });
+    const c = D().dig(d, 'user', 'channel') || {};
+    const list = kind => (D().dig(c, 'leaderboardSet', kind, 'items', 'edges') || []).map(e => e.node).filter(n => n && n.user)
+      .map(n => ({ rank: n.rank, score: n.score || 0, login: n.user.login, name: n.user.displayName || n.user.login, avatar: n.user.profileImageURL || '' }));
+    return { period: c.leaderboardTimePeriod || '', gifts: list('subGift'), bits: list('bits') };
+  }
+
   // Stream Together partners (the other channels in its collaboration): [{ login, name, avatar, viewers }].
   async function partners(channelId) {
     const d = await D().gql('query($c: ID!) { collaborationGroupByChannel(channelID: $c) { collaborators { user { id login displayName profileImageURL(width: 70) stream { viewersCount } } } } }', { c: channelId });
@@ -166,5 +211,5 @@
         required: x.requiredMinutesWatched || 0, claimed: !!D().dig(x, 'self', 'isClaimed') })) }));
   }
 
-  ns.twitchChannel = { channel, videos, clips, schedule, vod, storyboard, clip, goals, poll, partners, points, streaks, drops };
+  ns.twitchChannel = { channel, videos, clips, schedule, vod, storyboard, clip, goals, poll, happenings, leaderboards, partners, points, streaks, drops };
 })(globalThis.__streamxr = globalThis.__streamxr || {});

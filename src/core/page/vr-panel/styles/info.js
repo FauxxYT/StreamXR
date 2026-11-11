@@ -40,7 +40,9 @@
 //         loading, done, error, input: null | { runs, placeholder, focused, canSend, error, context:
 //         null | { label } (a line over the field, e.g. "Replying to @name", with an x: 'unreply') }
 //         (the field under the list, as the chat's; its button's label: labels.send) }
-//       { kind: 'chat', banner: null | { header, item }, items: [item] (chat.js; keep each
+//       { kind: 'chat', strip (optional: chat.js's strip, one row above the banner, e.g. a channel's
+//         top supporters), banner: null | { header, item }, pinned (optional: [card], chat.js's pinned
+//         cards under the banner, e.g. a live poll: 'pinned:<id>'), items: [item] (chat.js; keep each
 //         item object while it's shown: its layout is kept by id), follow, labels: { newest, empty,
 //         send, support }, reactions: [{ id, emoji (a character), on (just sent: shown selected) }],
 //         support (show the Support button), input: null | { runs (what's typed: [{ text } |
@@ -59,7 +61,7 @@
 //   Control ids: 'tab:<id>', 'page:prev', 'page:next', 'row:<index>' (paged / rows),
 //   'link:<index in links>', 'person:<index>', 'pill:<id>', 'time:<seconds>', 'children:<thread>', 'fold:<at>' (thread.js),
 //   'more:<thread>', 'newest', 'react:<id>', 'field', 'send' (chat, and thread with an input), 'emojis', 'fieldbtn:<id>' (chat),
-//   'msg:<item id>', '<action id>:<item id>', '<card button id>:<item id>' (chat rows: chat.js), 'unreply' (thread and chat), 'support', 'fans', 'fansBack' (chat), 'text' (anywhere else in a scrolling area: a trigger
+//   'msg:<item id>', '<action id>:<item id>', '<card button id>:<item id>' (chat rows: chat.js), 'pinned:<id>' (chat), 'unreply' (thread and chat), 'support', 'fans', 'fansBack' (chat), 'text' (anywhere else in a scrolling area: a trigger
 //   drag can start there), plus the footer slot's own ids.
 //   Scrolling: scrollAt(u, v), maxScroll(), shownScroll() (after clamping / following),
 //   pxPerV. Also hitTest(u, v) -> { id } | null, has(id), rectOf(id) -> { x, y, w, h } (px) | null,
@@ -519,9 +521,14 @@
         drawInput(c.input, labels, fieldY, ui);
         bottom -= INPUT.h + 18 + (c.input.note ? 0 : drawFieldContext(c.input.context, fieldY, ui));   // ("Replying to @name" over the field)
       }
+      const stripH = c.strip ? chat.drawStrip(c.strip, VIEW.x, TOP, VIEW.w) : 0;   // (a strip, e.g. top supporters, first)
       const bannerH = chat.bannerHeight(c.banner, VIEW.w);
-      if (bannerH) chat.drawBanner(c.banner, VIEW.x, TOP, VIEW.w);
-      const top = TOP + (bannerH ? bannerH + 10 : 0);
+      if (bannerH) chat.drawBanner(c.banner, VIEW.x, TOP + stripH, VIEW.w);
+      let top = TOP + stripH + (bannerH ? bannerH + 10 : 0);
+      if ((c.pinned || []).length) {                         // pinned cards (a poll, a goal …) under the banner
+        chat.drawPinned(c.pinned, VIEW.x, top, VIEW.w, ui, (id, x, y, w, h) => regions.push({ id, x, y, w, h }));
+        top += chat.pinnedHeight(c.pinned, VIEW.w) + 2;
+      }
       const view = { x: VIEW.x, y: top, w: VIEW.w, h: bottom - top };
       if (!(c.items || []).length) { message((c.labels || {}).empty || ''); return; }
       const lay = chat.layout(c.items, view.w);

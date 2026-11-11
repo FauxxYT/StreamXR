@@ -102,11 +102,11 @@ src/core/                      THE CORE (shell, part 1): the VR interface, site-
       symbols.js               Material Symbols icons (Rounded; outlined + filled) as Path2D outlines
       panel-ui.js              the controls panel: layout, drawing, hit testing
       styles/                  the chevron panels' five styles + shared pieces
-        kit.js                 generic card (with viewsText / agoText: a video's stats in the interface language from a site's plain values), images, badge registry, the M3 tabs (drawTabs, headerTabs), the M3 button, the hover ring, regionAt (hit tests; small controls reach out to 56 dp), createStrip (a row that slides sideways when the laser nears its end)
+        kit.js                 generic card (with viewsText / agoText: a video's stats in the interface language from a site's plain values), images, badge registry, the M3 tabs (drawTabs, headerTabs), the M3 button, the hover ring, choiceBars (a poll's or prediction's choices as bars), regionAt (hit tests; small controls reach out to 56 dp), createStrip (a row that slides sideways when the laser nears its end)
         grid.js                tabs, pills, text field, card grid, paging (Catalog + Profile)
         thread.js              a threaded comment list (Info's Comments, Profile's opened post)
         collection.js          a collection page (a playlist opened from its card: picture, details, buttons, rows; Catalog + Profile)
-        chat.js                a live chat list (Info's 'chat' content): rows with inline pictures, cards, a pinned banner
+        chat.js                a live chat list (Info's 'chat' content): rows with inline pictures, cards, a pinned banner, pinned cards above the list (a poll, a goal …)
         info.js / catalog.js / queue.js / profile.js / options.js
       orbiters-ui.js           the side toolbars (upright M3E floating toolbars on the Safe Zone line), the pill (Settings) and the search bar; a side toolbar has a grab bar on its video side (moves its whole side)
       popups-ui.js             the controls panel's floating menus and the dialog (raised in front: Android XR's popup and dialog levels)

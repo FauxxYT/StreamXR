@@ -6,7 +6,8 @@
 //   Chat:      Twitch's chat settings, the ones VR shows (docs/twitch.md, "Chat settings in
 //              VR"): hiding filtered messages (Twitch's chat filters, in every channel) and its
 //              four kinds (faded while it's off), replies (Expanded / Minimum), timestamps,
-//              readable name colors (StreamXR's own), GIFs in chat. Twitch's are saved where
+//              readable name colors (StreamXR's own), GIFs in chat, the top supporters' line
+//              (StreamXR's own). Twitch's are saved where
 //              Twitch keeps them (twitchChat.saveSetting), so its page shows them next time.
 // A panel controller: see panels.js.
 //   frame.st used: playback: { lowLatency }, chatSettings (the provider's), and the shell
@@ -47,12 +48,14 @@
             { label: tr('tw.settings.timestamps'), control: { type: 'switch', id: 'timestamps', on: c.timestamps } },
             { label: tr('tw.settings.readable'), hint: tr('tw.settings.readableHint'), control: { type: 'switch', id: 'readable', on: c.readable } },
             { label: tr('tw.settings.gifs'), control: { type: 'switch', id: 'gifs', on: c.gifs } },
+            { label: tr('tw.settings.leaderboard'), hint: tr('tw.settings.leaderboardHint'), control: { type: 'switch', id: 'leaderboard', on: c.leaderboard !== false } },
           ] };
         },
         event: (ev, st, actions) => {
           const c = st.chatSettings || {}, v = ev.value;
           if (ev.type === 'switch' && /^kind[ISAP]$/.test(v)) actions.setChatSetting('filterKinds', { [v.slice(4)]: !c.filterKinds[v.slice(4)] });
           else if (ev.type === 'switch' && ['filter', 'timestamps', 'readable', 'gifs'].includes(v)) actions.setChatSetting(v, !c[v]);
+          else if (ev.type === 'switch' && v === 'leaderboard') actions.setChatSetting(v, c.leaderboard === false);
           else if ((ev.type === 'prev' || ev.type === 'next') && v === 'replies') actions.setChatSetting('replies', c.replies === 'minimum' ? 'expanded' : 'minimum');
           else return false;
           return true;

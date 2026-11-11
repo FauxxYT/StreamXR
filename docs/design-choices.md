@@ -544,6 +544,13 @@ even where they look like something to "fix".
   page in the tab (the stream keeps playing in Twitch's mini player), scrolls its list so
   Twitch loads more itself, and shows what it fetched. Fallback: the first 30 only. StreamXR
   never makes, copies or reuses the token (docs/twitch.md, "The big picture").
+- **Twitch's cards above the chat fold into pills (the maintainer, 2026-11-10, 1.0.33-1.0.34):**
+  the poll, prediction, hype train and goal cards take room from the chat, so a tap folds each
+  into a pill: its icon, a short label ("Prediction · 1:42", "782K / 1M") and a chevron, all
+  the pills sharing one row above the open cards. When the row is crowded the labels shorten to
+  the time left or the percentage (then icons only) before wrapping. A goal's or hype train's
+  progress stays as a thin line along its pill. The choice is remembered for each kind of card
+  on every channel; goals start folded.
 - **Barebones mode follows the video you picked (the maintainer, 2026-11-10; planned):** on a
   site without its own provider, StreamXR shows the video whose in-page **Watch in VR** button
   you clicked, and **never switches to another video by guessing** (bigger, or playing). It

@@ -415,6 +415,38 @@
     g.globalAlpha = a0;
   }
 
+  // A list of choices as bars (a poll's, a prediction's outcomes), from x, y, each w wide:
+  // a rounded bar per choice, filled to its share once results show, yours outlined, its
+  // text on the left and the share (or `right`) on the right. Returns the y after the last.
+  // choices: [{ text, on (yours: outlined, bolder), percent (0-100, null: no results shown),
+  //   color (optional spec, tokens.js resolve: the fill instead of the default grey / tertiary),
+  //   right (optional text instead of the percentage) }]
+  // o: { h (bar height, 44), gap (8), size (text px, 20), base (optional colour: the unfilled bar's
+  //   colour, e.g. on a raised tile), idOf(k) -> a region id (clickable)
+  //   or null, region(id, x, y, w, h) (adds a clickable area) }
+  function choiceBars(g, x, y, w, choices, o, ui) {
+    const T = ns.vrTokens, P = T.m3, PA = T.m3Alpha;
+    const h = o.h || 44, gap = o.gap != null ? o.gap : 8, size = o.size || 20;
+    choices.forEach((choice, k) => {
+      const id = o.idOf ? o.idOf(k) : null, on = !!choice.on, shown = choice.percent != null;
+      if (id && o.region) o.region(id, x, y, w, h);
+      const hot = !!id && (ui.hover === id || ui.pressed === id);
+      g.save(); roundRect(g, x, y, w, h, 10); g.clip();
+      g.fillStyle = hot ? P.surfaceContainerHighest : o.base || P.surfaceContainerHigh; g.fillRect(x, y, w, h);
+      if (shown) { g.fillStyle = choice.color ? T.resolve(choice.color) : on ? PA('tertiary', 0.45) : PA('onSurface', 0.16); g.fillRect(x, y, w * Math.min(100, choice.percent) / 100, h); }
+      g.restore();
+      if (on) { g.strokeStyle = P.tertiary; g.lineWidth = 2; roundRect(g, x + 1, y + 1, w - 2, h - 2, 9); g.stroke(); }
+      if (id && ui.hover === id) hoverRing(g, x, y, w, h, 10);
+      g.fillStyle = P.onSurface; g.font = `${on ? '500 ' : ''}${size}px ${FONT}`; g.textBaseline = 'middle';
+      const pct = choice.right != null ? choice.right : shown ? `${Math.round(choice.percent)}%` : '';
+      g.fillText(wrap(g, choice.text, w - 32 - (pct ? 70 : 0), 1)[0] || '', x + 16, y + h / 2);
+      if (pct) { g.textAlign = 'right'; g.fillText(pct, x + w - 16, y + h / 2); g.textAlign = 'left'; }
+      g.textBaseline = 'top';
+      y += h + gap;
+    });
+    return y;
+  }
+
   // An M3 button: a full-round pill x, y (top-left), w, h with an optional icon
   // (Material Symbols, 28 px) and label centred, its region `id` pushed onto `regions` when
   // enabled. opts: { icon, label, kind: 'tonal' (secondaryContainer, default) | 'filled' (the brand colour) |
@@ -609,5 +641,5 @@
     return best;
   }
 
-  ns.vrKit = { FONT, fitFont, roundRect, wrap, parseClock, viewsText, agoText, registerBadge, drawBadge, cardHeight, createCardKit, buttonFill, hoverArea, hoverRing, button, chip, chipWidth, dropChip, dropChipWidth, drawTabs, headerTabs, createStrip, regionAt, TARGET };
+  ns.vrKit = { FONT, fitFont, roundRect, wrap, parseClock, viewsText, agoText, registerBadge, drawBadge, cardHeight, createCardKit, buttonFill, hoverArea, hoverRing, choiceBars, button, chip, chipWidth, dropChip, dropChipWidth, drawTabs, headerTabs, createStrip, regionAt, TARGET };
 })(globalThis.__streamxr = globalThis.__streamxr || {});

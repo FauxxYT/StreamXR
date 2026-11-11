@@ -402,23 +402,8 @@
       if (p.poll) {
         py += POST.gap;
         const cw = Math.min(POST_W, POST.choiceW);
-        p.poll.choices.forEach((choice, k) => {
-          const id = `vote:${at}.${k}`, on = !!choice.on, shown = choice.percent != null;
-          if (p.poll.enabled) clipRegion(id, x, py, cw, POST.choiceH);
-          const hot = p.poll.enabled && (ui.hover === id || ui.pressed === id);
-          g.save(); roundRect(g, x, py, cw, POST.choiceH, 10); g.clip();
-          g.fillStyle = hot ? P.surfaceContainerHighest : P.surfaceContainerHigh; g.fillRect(x, py, cw, POST.choiceH);
-          if (shown) { g.fillStyle = on ? PA('tertiary', 0.45) : PA('onSurface', 0.16); g.fillRect(x, py, cw * Math.min(100, choice.percent) / 100, POST.choiceH); }
-          g.restore();
-          if (on) { g.strokeStyle = P.tertiary; g.lineWidth = 2; roundRect(g, x + 1, py + 1, cw - 2, POST.choiceH - 2, 9); g.stroke(); }
-          if (p.poll.enabled && ui.hover === id) ns.vrKit.hoverRing(g, x, py, cw, POST.choiceH, 10);
-          g.fillStyle = P.onSurface; g.font = `${on ? '500 ' : ''}20px ${FONT}`; g.textBaseline = 'middle';
-          const pct = shown ? `${Math.round(choice.percent)}%` : '';
-          g.fillText(wrap(g, choice.text, cw - 32 - (pct ? 70 : 0), 1)[0] || '', x + 16, py + POST.choiceH / 2);
-          if (pct) { g.textAlign = 'right'; g.fillText(pct, x + cw - 16, py + POST.choiceH / 2); g.textAlign = 'left'; }
-          g.textBaseline = 'top';
-          py += POST.choiceH + 8;
-        });
+        py = ns.vrKit.choiceBars(g, x, py, cw, p.poll.choices,
+          { h: POST.choiceH, gap: 8, size: 20, idOf: k => (p.poll.enabled ? `vote:${at}.${k}` : null), region: clipRegion }, ui);
         if (p.poll.note) { g.fillStyle = P.onSurfaceVariant; g.font = `18px ${FONT}`; g.fillText(p.poll.note, x, py + 4); py += 30; }
       }
       if ((p.buttons || []).length || p.footer) {

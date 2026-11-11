@@ -33,9 +33,10 @@ What StreamXR's About panel (`src/sites/twitch/page/provider/about.js`) and Chan
 
 ## Later
 
-- [ ] The Stream tab's category and tags clickable: the category's live channels, a tag
-      filtering them (written in 1.0.22 with the Browse panel, to test).
-- [ ] "Load more" past the first 30 through Twitch's page (decided: twitch.md, "The big
+- [x] The Stream tab's category and tags clickable: the category's live channels, a tag
+      filtering them (1.0.22, works with the Browse panel).
+- [ ] "Load more" past the first 30 in the Channel panel's Videos and Clips, through Twitch's page
+      (as Browse's since 1.0.25; decided: twitch.md, "The big
       picture").
 - [ ] Opening another channel's panel from a chat name or a card (a user card).
 - [ ] The extensions line in About ("This stream uses … : not available in VR").

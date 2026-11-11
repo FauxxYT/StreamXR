@@ -27,7 +27,8 @@ and Settings cover, from least to most work. The plan is in [twitch.md](../twitc
       Timestamps, Readable name colors (StreamXR's own), GIFs in chat; Twitch's saved where
       Twitch keeps them, and the chat follows them at once.
 - [ ] Still to come (they need more than a setting): chat text size (a shell option for the
-      chat's size), animated emotes and GIFs (S8), message effects, the leaderboard line (S5).
+      chat's size), animated emotes and GIFs (S8), message effects.
+- [x] Top supporters line (StreamXR's own, on by default; 1.0.35), shown or hidden at once.
 
 ## Deferred
 

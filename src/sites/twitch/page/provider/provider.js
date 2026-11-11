@@ -149,8 +149,10 @@
     const gate = cached(() => page.contentGate(), 300, null);
     const raidLeavable = cached(() => page.canLeaveRaid(), 500, false);   // (Twitch's Leave Raid button is on the page)
     // The viewer's chat settings (Twitch's own, twitchChat.settings(), plus StreamXR's readable name
-    // colors: on unless switched off here), for the Chat panel and Settings' Chat tab.
-    const chatSettings = cached(() => ({ ...ns.twitchChat.settings(), readable: ns.storage.get('twReadableColors') !== 'false' }), 500, null);
+    // colors and the top supporters' line: each on unless switched off here), for the Chat panel
+    // and Settings' Chat tab.
+    const chatSettings = cached(() => ({ ...ns.twitchChat.settings(), readable: ns.storage.get('twReadableColors') !== 'false',
+      leaderboard: ns.storage.get('twLeaderboard') !== 'false' }), 500, null);
     const followUi = cached(() => ({ can: page.canFollow(), on: page.canUnfollow() }), 300, { can: false, on: false });
     let followBusy = false, lowLatency = null;          // (the Low latency switch: what was asked, while Twitch's switch is being pressed)
 
@@ -505,9 +507,10 @@
       // Twitch's own panels (settings.js).
       // (through Twitch's own switch, so its menu and saved setting agree; if that fails, the player alone)
       // A chat setting changed in Settings' Chat tab: Twitch's own saved where Twitch keeps it,
-      // readable name colors in StreamXR's storage.
+      // readable name colors and the top supporters' line in StreamXR's storage.
       setChatSetting: (name, value) => {
         if (name === 'readable') ns.storage.set('twReadableColors', String(!!value));
+        else if (name === 'leaderboard') ns.storage.set('twLeaderboard', String(!!value));
         else ns.twitchChat.saveSetting(name, value);
         chatSettings.reset();
       },

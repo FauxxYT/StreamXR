@@ -17,7 +17,11 @@
 //   changes) in grey; a deleted message, or a timed-out or banned user's, says so; messages
 //   from people you blocked are left out; the pinned message in the banner (kept up to date
 //   from the live topic pinned-chat-updates-v1); a raid this channel is making as a card with
-//   its countdown (the provider's state). Names in the user's color, lightened where it
+//   its countdown (the provider's state); above the list, cards for the poll, the prediction,
+//   the hype train and the goals (twitchChannel.happenings, read again on their live topics),
+//   a poll's or prediction's choices as bars (voting stays on Twitch); above all of it, the top
+//   supporters' line (the top 3 gift givers, then cheerers: twitchChannel.leaderboards; Settings
+//   can hide it). Names in the user's color, lightened where it
 //   would be hard to read on the dark panel; no pictures (Twitch's chat has none).
 //   VOD (a past broadcast or highlight): the chat replay, following the video: fetched ahead
 //   in batches (twitchChat.replay, by time), each message shown when the video reaches it, so
@@ -38,6 +42,27 @@
   const READY_MS = 2500;            // live: wait at most this long for the badges before showing messages
   const REPLAY_AHEAD_S = 20;        // a replay: fetch more while less than this waits ahead of the video
   const SEEK_BACK_S = 3, SEEK_AHEAD_S = 30;   // the video jumping back / ahead more than this is a seek
+  // The cards above a live chat (poll, prediction, hype train, goals): Twitch's live topics
+  // about them, how long after an update to read them again (updates come in bursts), how
+  // often to read them anyway, and how long a prediction's result stays.
+  const HAPPEN_TOPICS = ['polls', 'predictions-channel-v1', 'hype-train-events-v2', 'creator-goals-events-v1'];
+  const HAPPEN_WAIT_MS = 1500, HAPPEN_MS = 30000, RESULT_MS = 120000;
+  // The top supporters' line: how often to read it again, and how long each board (gifts,
+  // Bits) shows before the next.
+  const LEADERS_MS = 300000, BOARD_MS = 10000;
+  // Which kinds of card are folded (to their header line): your choice, remembered for every
+  // channel ({ poll, prediction, hype, goal: true when folded }); goals start folded.
+  const FOLD_KEY = 'twPinnedFolded', FOLD_DEFAULT = { goal: true };
+  let foldCache = null;
+  function folds() {
+    if (!foldCache) {
+      let saved = null;
+      try { saved = JSON.parse(ns.storage.get(FOLD_KEY) || 'null'); } catch (_) { /* unreadable: the defaults */ }
+      foldCache = { ...FOLD_DEFAULT, ...(saved && typeof saved === 'object' ? saved : {}) };
+    }
+    return foldCache;
+  }
+  function setFold(kind, on) { foldCache = { ...folds(), [kind]: !!on }; ns.storage.set(FOLD_KEY, JSON.stringify(foldCache)); }
   const RETRY_MS = 5000;            // a replay batch that failed: try again after this
   const tr = (key, vars) => ns.i18n.t(key, vars);   // words in the interface language (strings-en.js)
   const C = () => ns.twitchChat, D = () => ns.twitchData;
@@ -66,6 +91,8 @@
   // ------------------------------------------------------------ cards
   // The event cards' colors (Twitch Purple for subs and gifts; announcements in their own).
   const PURPLE = '#9147FF', ON = '#FFFFFF';
+  // A prediction's outcome bars (Twitch's blue and pink, see-through), the hype train's color.
+  const OUTCOME = { BLUE: '#387AFFA0', PINK: '#F5009BA0' }, HYPE = '#BF94FF';
   const ANNOUNCE = { PRIMARY: PURPLE, PURPLE, BLUE: '#1F69FF', GREEN: '#00A35B', ORANGE: '#E07000' };
   const SUBS = new Set(['sub', 'resub', 'subgift', 'submysterygift', 'giftpaidupgrade', 'primepaidupgrade', 'anongiftpaidupgrade',
     'standardpayforward', 'communitypayforward', 'onetapgiftredeemed']);
@@ -239,7 +266,39 @@
       c.conn = C().connect({ onMessage: m => onLive(c, m), onStatus: s => { if (chat === c && s === 'joined' && c.status === 'error') c.status = 'live'; } });
       c.conn.join(c.login);
       loadPinned(c);
-      if (c.channelId) c.stop = D().listen(`pinned-chat-updates-v1.${c.channelId}`, () => loadPinned(c));
+      // The poll, prediction, hype train and goals (cards above the list): read now, again a
+      // moment after each live update about them, and every HAPPEN_MS in case one is missed.
+      c.happen = null; c.happenVersion = 0; c.happenDue = 0; c.happenAt = -Infinity;
+      c.leaders = null; c.leadersAt = -Infinity;
+      const stops = [];
+      if (c.channelId) {
+        stops.push(D().listen(`pinned-chat-updates-v1.${c.channelId}`, () => loadPinned(c)));
+        for (const t of HAPPEN_TOPICS) stops.push(D().listen(`${t}.${c.channelId}`, () => { if (!c.happenDue) c.happenDue = performance.now() + HAPPEN_WAIT_MS; }));
+      }
+      c.stop = () => stops.forEach(s => s());
+    }
+    // The top supporters again (gift givers and cheerers: Twitch's line at the top of its chat).
+    function loadLeaders(c) {
+      c.leadersAt = performance.now();
+      ns.twitchChannel.leaderboards(c.login).then(l => { if (chat === c) c.leaders = l; },
+        err => ns.log.warn('[streamxr] Twitch leaderboard unavailable:', err && err.message || err));
+    }
+    // The line above the chat: the top 3 gift givers, then the top 3 cheerers, taking turns
+    // every BOARD_MS (a board that's empty is skipped), or null when there's none.
+    function stripOf(c) {
+      const l = c.leaders;
+      if (!l) return null;
+      const boards = [{ icon: 'redeem', list: l.gifts }, { icon: 'diamond', list: l.bits }].filter(b => b.list.length);
+      if (!boards.length) return null;
+      const b = boards[Math.floor(Date.now() / BOARD_MS) % boards.length];
+      return { icon: b.icon, items: b.list.map(e => ({ text: e.name, value: ns.i18n.compactNumber(e.score), image: e.avatar, rank: e.rank })) };
+    }
+    // The cards' data again (at most one request at a time).
+    function loadHappenings(c) {
+      if (c.happenBusy) return;
+      c.happenBusy = true; c.happenDue = 0; c.happenAt = performance.now();
+      ns.twitchChannel.happenings(c.login).then(h => { if (chat === c) { c.happen = h; c.happenVersion++; } },
+        err => ns.log.warn('[streamxr] Twitch polls and goals unavailable:', err && err.message || err)).then(() => { c.happenBusy = false; });
     }
     function loadPinned(c) {
       if (!c.channelId) return;
@@ -496,8 +555,53 @@
       if (!info) { stop(); return; }
       const key = keyOf(info);
       if (!chat || chat.key !== key) { stop(); if (info.mode === 'live') startLive(key, info); else startReplay(key, info); }
-      if (chat.mode === 'replay') tickReplay(chat, info.position || 0);
-      else if (chat.banner && chat.banner.endsAt && chat.banner.endsAt < Date.now()) { chat.banner = null; chat.version++; }
+      if (chat.mode === 'replay') { tickReplay(chat, info.position || 0); return; }
+      if (chat.banner && chat.banner.endsAt && chat.banner.endsAt < Date.now()) { chat.banner = null; chat.version++; }
+      const now = performance.now();
+      if ((chat.happenDue && now > chat.happenDue) || now - chat.happenAt > HAPPEN_MS) loadHappenings(chat);
+      if (now - chat.leadersAt > LEADERS_MS && !(lastSt.chatSettings && lastSt.chatSettings.leaderboard === false)) loadLeaders(chat);
+    }
+
+    // The cards above the list (live): the poll, the prediction (open, locked, or its result
+    // for a while), the hype train and the goals. A poll's or prediction's choices show while
+    // it's open (tapping the card shows or hides them; open ones start shown). Voting and
+    // predicting stay on Twitch's page.
+    function pinnedCards(c) {
+      const h = c.happen;
+      if (!h) return [];
+      const now = Date.now(), cards = [];
+      const isOpen = kind => !folds()[kind];                  // (folded or not: your choice for each kind of card)
+      const left = t => clock(Math.max(0, (t - now) / 1000));
+      const p = h.poll;
+      if (p) {
+        const total = p.choices.reduce((s, x) => s + x.votes, 0), active = p.status === 'ACTIVE' && p.endsAt > now;
+        cards.push({ id: 'poll', icon: 'ballot', title: p.title, meta: active ? left(p.endsAt) : tr('tw.pin.ended'), toggle: true, open: isOpen('poll'),
+          pill: `${tr('tw.pin.poll')} · ${active ? left(p.endsAt) : tr('tw.pin.ended')}`, pillShort: active ? left(p.endsAt) : tr('tw.pin.ended'),
+          subtitle: tr('tw.pin.voters', { n: p.voters }),
+          choices: p.choices.map(x => ({ text: x.title, percent: total ? (x.votes / total) * 100 : 0 })) });
+      }
+      const e = h.prediction;
+      if (e && (e.status !== 'RESOLVED' || (e.endedAt && now - e.endedAt < RESULT_MS))) {
+        const total = e.outcomes.reduce((s, o) => s + o.points, 0), users = e.outcomes.reduce((s, o) => s + o.users, 0);
+        const meta = e.status === 'ACTIVE' && e.endsAt > now ? left(e.endsAt) : e.status === 'RESOLVED' ? tr('tw.pin.result') : tr('tw.pin.locked');
+        cards.push({ id: 'prediction', icon: 'emoji_events', title: e.title, meta, toggle: true, open: isOpen('prediction'), pill: `${tr('tw.pin.prediction')} · ${meta}`, pillShort: meta,
+          subtitle: tr('tw.pin.predictors', { n: users, points: ns.i18n.compactNumber(total) }),
+          choices: e.outcomes.map(o => ({ text: o.id === e.winner ? `✓ ${o.title}` : o.title, on: o.id === e.winner, percent: total ? (o.points / total) * 100 : 0,
+            color: OUTCOME[o.color] || OUTCOME.BLUE, right: ns.i18n.compactNumber(o.points) })) });
+      }
+      const t = h.hypeTrain;
+      if (t && t.endsAt > now) {
+        cards.push({ id: 'hype', icon: 'train', title: tr('tw.pin.hype', { level: t.level }), meta: left(t.endsAt), color: HYPE, toggle: true, open: isOpen('hype'),
+          pill: `${tr('tw.pin.level', { level: t.level })} · ${left(t.endsAt)}`, pillShort: left(t.endsAt),
+          progress: t.goal ? t.progress / t.goal : 0, subtitle: tr('tw.pin.hypeNext', { pct: t.goal ? Math.floor((t.progress / t.goal) * 100) : 0, level: t.level + 1 }) });
+      }
+      for (const g of h.goals) {
+        cards.push({ id: `goal:${g.id}`, icon: g.kind === 'FOLLOWERS' ? 'favorite' : 'card_membership',
+          title: g.description || tr(g.kind === 'FOLLOWERS' ? 'tw.pin.goalFollowers' : /SUB/.test(g.kind) ? 'tw.pin.goalSubs' : 'tw.pin.goal'),
+          meta: `${g.current.toLocaleString()} / ${g.target.toLocaleString()}`, progress: g.target ? g.current / g.target : 0, toggle: true, open: isOpen('goal'),
+          pill: `${ns.i18n.compactNumber(g.current)} / ${ns.i18n.compactNumber(g.target)}`, pillShort: `${g.target ? Math.floor((g.current / g.target) * 100) : 0}%` });
+      }
+      return cards;
     }
 
     // The raid this channel is making, as a card at the end of the list (its countdown in
@@ -510,6 +614,9 @@
         card: { color: PURPLE, onColor: ON, title: tr('tw.chat.raiding', { name: r.name }), header: clock(left), progress: left / total,
           button: { id: 'leaveraid', label: tr('tw.chat.leaveRaid'), enabled: !!r.canLeave } } };
     }
+
+    // The cards as they'd be drawn (their countdowns change it each second; nothing while none).
+    const pinnedKey = content => (content.pinned && content.pinned.length ? JSON.stringify(content.pinned) : '');
 
     function model(frame) {
       const info = frame.st.chat, replay = info && info.mode === 'replay';
@@ -527,7 +634,7 @@
         else if (!replay && canType()) items = items.map(it => (it.kind === 'text' && !it.deleted && it.author ? withReply(it) : it));
         const raid = raidItem(frame.st);
         if (raid) items = [...items, raid];
-        content = { kind: 'chat', banner: chat.banner, items, follow, reactions: [], support: false, input: inputModel(frame.st), xp: null, fans: null,
+        content = { kind: 'chat', strip: chat.mode === 'live' && frame.st.chatSettings && frame.st.chatSettings.leaderboard !== false ? stripOf(chat) : null, banner: chat.banner, pinned: chat.mode === 'live' ? pinnedCards(chat) : [], items, follow, reactions: [], support: false, input: inputModel(frame.st), xp: null, fans: null,
           labels: { newest: unseen ? tr('tw.chat.newestCount', { n: unseen }) : tr('tw.chat.newest'), empty: replay ? tr('tw.chat.replayEmpty') : tr('tw.chat.empty'),
             send: tr('tw.chat.send'), support: '' } };
       }
@@ -535,7 +642,7 @@
       const loading = !chat || chat.status === 'loading';
       const raid = frame.st.raid ? Math.ceil((frame.st.raid.endsAt - Date.now()) / 1000) : '';
       const key = [tabs[0].label, chat ? `${chat.key}:${chat.status}:${follow ? chat.version : 'paused'}` : '', follow, unseen, Math.round(scroll),
-        chat && chat.banner ? `${chat.banner.id}:${chat.version}` : '', raid, frame.st.raid ? frame.st.raid.canLeave : '', loading ? Math.floor(frame.now / 33) : '',
+        chat && chat.banner ? `${chat.banner.id}:${chat.version}` : '', raid, pinnedKey(content), content.strip ? JSON.stringify(content.strip) : '', frame.st.raid ? frame.st.raid.canLeave : '', loading ? Math.floor(frame.now / 33) : '',
         draft, typing, sending, sendError, replyTo ? replyTo.id : '', D().signedIn(), JSON.stringify(frame.st.chatSettings || null),
         content.input ? `${content.input.note || ''}|${content.input.context ? content.input.context.label : ''}` : '', ns.i18n.version()].join('#');   // (a rule's countdown changes the note or the line over the field)
       return { model: m, key };
@@ -583,7 +690,10 @@
       } else if (ev.type === 'unreply') replyTo = null;
       else if (ev.type === 'fieldbtn' && ev.value === 'commands') host.openMenu('fieldbtn:commands');   // (the keyboard can stay up: the menu rises from this panel)
       else if (ev.type === 'menu' && ev.menu === 'fieldbtn:commands') pickCommand(ev.value);
-      else if (ev.type === 'leaveraid') { if (host.actions.leaveRaid) host.actions.leaveRaid(); }
+      else if (ev.type === 'pinned' && chat && chat.mode === 'live') {   // a card above the list: folded or unfolded (for every card of its kind)
+        const card = (pinnedCards(chat) || []).find(x => x.id === ev.value);
+        if (card && card.toggle) setFold(card.id.split(':')[0], card.open);
+      } else if (ev.type === 'leaveraid') { if (host.actions.leaveRaid) host.actions.leaveRaid(); }
       else if (ev.type === 'jump') {                     // a replay message's time: the video jumps there
         const it = chat && chat.items.find(x => x.id === ev.value);
         if (it && it.offset != null && host.actions.seekVod) host.actions.seekVod(it.offset);

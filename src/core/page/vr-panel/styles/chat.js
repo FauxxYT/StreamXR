@@ -17,6 +17,19 @@
 //     '<button id>:<item id>'. Without them nothing is clickable (as for the pinned banner).
 //   chat.bannerHeight(banner, width), chat.drawBanner(banner, x, y, width)   the pinned
 //     message's box (0 tall for none)
+//   chat.pinnedHeight(cards, width), chat.drawPinned(cards, x, y, width, ui, region)   pinned
+//     cards above the list (0 tall for none), e.g. a live poll, a prediction, a goal. card: {
+//     id, icon (symbols.js, optional, in `color`), title, meta (text at the header's right end,
+//     e.g. a countdown or "Level 2"), subtitle (a grey line), color (spec: the icon's and the
+//     bar's; default the brand colour), progress (0..1: a bar), choices (kit.choiceBars'
+//     choices), toggle (the card folds: clickable, 'pinned:<id>', with a chevron), open (a toggle
+//     card unfolded; folded it's a pill in a row of them: its icon, pill (short text; default the
+//     title; pillShort, shorter still, when the row is crowded, e.g. only the time left;
+//     then none), a chevron, the progress as a thin line) }
+//   chat.stripHeight(strip), chat.drawStrip(strip, x, y, width) -> px tall   one row of ranked
+//     people (0 tall for none). strip: { icon (symbols.js: what it ranks), items: [{ text (a
+//     name), value (a score), image (a round picture), rank (1-3: a gold, silver or bronze ring;
+//     a medal with the number without a picture), color (spec: instead of the medal's) }] }
 //   chat.drawInline(runs, x, midY, maxW, color) -> px drawn   runs on one line (a message
 //     being typed), its end kept in view when it's longer than maxW
 //   chat.drawRank(rank, x, midY) -> px wide   a rank pill ({ title: "#1", bg, fg } specs)
@@ -294,7 +307,158 @@
       return Math.min(total, maxW);
     }
 
-    return { layout, draw, bannerHeight, drawBanner, drawInline, drawRank };
+    // Pinned cards (above the list, under the banner). An open card is a raised tile with a
+    // header line (an icon, the title, `meta` at the right end, a chevron when it folds), a
+    // grey subtitle, a progress bar and its choices as bars (kit.choiceBars). A `toggle` card
+    // that isn't `open` is folded into a pill (its icon, `pill` text, a chevron; its progress
+    // as a thin line along the bottom); the pills share one row (wrapping when they don't
+    // fit), above the open cards.
+    const PIN = { pad: 12, head: 32, icon: 26, sub: 26, bar: 6, barGap: 10, choiceH: 36, choiceGap: 6, gap: 8 };
+    const PILL = { h: 44, pad: 14, icon: 24, chevron: 24, gap: 8, line: 3, size: 18, maxText: 220 };
+    const folded = c => !!c.toggle && !c.open;
+    function pinnedCardHeight(c) {
+      let h = PIN.pad * 2 + PIN.head;
+      if (c.subtitle) h += PIN.sub;
+      if (c.progress != null) h += PIN.barGap + PIN.bar;
+      if ((c.choices || []).length) h += PIN.barGap + c.choices.length * (PIN.choiceH + PIN.choiceGap) - PIN.choiceGap;
+      return h;
+    }
+    // The pills' places in a row `width` wide: [{ c, text, x, y, w }] (x, y from the row's
+    // top-left), and the rows' height. They keep to one row: each pill's `pill` text, else
+    // (too wide together) its `pillShort`, else the icons alone; only then do they wrap.
+    const PILL_TEXT = [c => (c.pill != null ? c.pill : c.title || ''), c => (c.pillShort != null ? c.pillShort : ''), () => ''];
+    function pillLayout(cards, width) {
+      const list = cards.filter(folded);
+      g.font = `500 ${PILL.size}px ${FONT}`;
+      const place = (textOf, wrapping) => {
+        const out = [];
+        let x = 0, y = 0;
+        for (const c of list) {
+          const text = clip(textOf(c), PILL.maxText);
+          const w = Math.min(width, PILL.pad * 2 + (c.icon ? PILL.icon + 8 : 0) + (text ? g.measureText(text).width + 6 : 0) + PILL.chevron);
+          if (x > 0 && x + w > width) { if (!wrapping) return null; x = 0; y += PILL.h + PIN.gap; }
+          out.push({ c, text, x, y, w });
+          x += w + PILL.gap;
+        }
+        return { pills: out, height: out.length ? y + PILL.h + PIN.gap : 0 };
+      };
+      for (const t of PILL_TEXT) { const one = place(t, false); if (one) return one; }
+      return place(PILL_TEXT[1], true);
+    }
+    const pinnedHeight = (cards, width) => {
+      cards = cards || [];
+      return pillLayout(cards, width).height + cards.filter(c => !folded(c)).reduce((s, c) => s + pinnedCardHeight(c) + PIN.gap, 0);
+    };
+    function drawPinned(cards, x, y, width, ui, region) {
+      cards = cards || [];
+      const hotOf = id => !!ui && ui.hover === id;
+      const pl = pillLayout(cards, width);
+      for (const p of pl.pills) {                            // the folded ones, as pills
+        const c = p.c, px = x + p.x, py = y + p.y, id = `pinned:${c.id}`, accent = spec(c.color) || P.brand;
+        g.fillStyle = hotOf(id) ? P.surfaceContainerHighest : P.surfaceContainerHigh; roundRect(g, px, py, p.w, PILL.h, PILL.h / 2); g.fill();
+        if (region) region(id, px, py, p.w, PILL.h);
+        if (c.progress != null) {                            // (its progress: a line along the bottom)
+          const f = Math.max(0, Math.min(1, +c.progress || 0));
+          g.save(); roundRect(g, px, py, p.w, PILL.h, PILL.h / 2); g.clip();
+          g.fillStyle = T.m3Alpha('onSurface', 0.12); g.fillRect(px, py + PILL.h - PILL.line, p.w, PILL.line);
+          g.fillStyle = accent; g.fillRect(px, py + PILL.h - PILL.line, p.w * f, PILL.line);
+          g.restore();
+        }
+        const mid = py + PILL.h / 2;
+        let tx = px + PILL.pad;
+        if (c.icon) { g.fillStyle = accent; S.draw(g, c.icon, tx + PILL.icon / 2, mid, PILL.icon, true); tx += PILL.icon + 8; }
+        g.font = `500 ${PILL.size}px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = P.onSurface;
+        g.fillText(p.text, tx, mid + 1);
+        g.fillStyle = P.onSurfaceVariant; S.draw(g, 'expand_more', px + p.w - PILL.pad - PILL.chevron / 2 + 4, mid, PILL.chevron, false);
+      }
+      y += pl.height;
+      for (const c of cards.filter(c => !folded(c))) {       // the open ones, as cards
+        const h = pinnedCardHeight(c), accent = spec(c.color) || P.brand;
+        const id = `pinned:${c.id}`, hot = c.toggle && hotOf(id);
+        g.fillStyle = hot ? P.surfaceContainerHighest : P.surfaceContainerHigh; roundRect(g, x, y, width, h, T.shape.medium); g.fill();
+        if (c.toggle && region) region(id, x, y, width, h);
+        let tx = x + PIN.pad, right = x + width - PIN.pad, ty = y + PIN.pad;
+        const mid = ty + PIN.head / 2;
+        if (c.icon) { g.fillStyle = accent; S.draw(g, c.icon, tx + PIN.icon / 2, mid, PIN.icon, true); tx += PIN.icon + 10; }
+        if (c.toggle) { g.fillStyle = P.onSurfaceVariant; S.draw(g, 'expand_less', right - 13, mid, 26, false); right -= 34; }
+        g.textBaseline = 'middle';
+        if (c.meta) {
+          g.font = `500 18px ${FONT}`; g.textAlign = 'right'; g.fillStyle = P.onSurfaceVariant;
+          g.fillText(c.meta, right, mid + 1); right -= g.measureText(c.meta).width + 12;
+        }
+        g.textAlign = 'left'; g.font = `500 20px ${FONT}`; g.fillStyle = P.onSurface;
+        g.fillText(clip(c.title || '', right - tx), tx, mid + 1);
+        ty += PIN.head;
+        if (c.subtitle) {
+          g.font = `18px ${FONT}`; g.fillStyle = P.onSurfaceVariant;
+          g.fillText(clip(c.subtitle, width - PIN.pad * 2), x + PIN.pad, ty + PIN.sub / 2);
+          ty += PIN.sub;
+        }
+        if (c.progress != null) {
+          ty += PIN.barGap;
+          const bw = width - PIN.pad * 2, f = Math.max(0, Math.min(1, +c.progress || 0));
+          g.fillStyle = T.m3Alpha('onSurface', 0.16); roundRect(g, x + PIN.pad, ty, bw, PIN.bar, PIN.bar / 2); g.fill();
+          g.fillStyle = accent; roundRect(g, x + PIN.pad, ty, Math.max(PIN.bar, bw * f), PIN.bar, PIN.bar / 2); g.fill();
+          ty += PIN.bar;
+        }
+        if ((c.choices || []).length) {
+          ns.vrKit.choiceBars(g, x + PIN.pad, ty + PIN.barGap, width - PIN.pad * 2, c.choices,
+            { h: PIN.choiceH, gap: PIN.choiceGap, size: 18, base: P.surfaceContainerHighest }, ui || {});
+        }
+        g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+        y += h + PIN.gap;
+      }
+      g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    }
+
+
+    // The strip: one row above everything (e.g. a channel's top supporters): an icon saying
+    // what it ranks, then each entry's round picture ringed in its medal's color (or the
+    // medal with its rank when there's no picture), the name and the score. Names are cut
+    // evenly when the row is too narrow for them all.
+    const STRIP = { h: 40, icon: 24, avatar: 28, ring: 2.5, gap: 22, size: 18 };
+    const MEDALS = { 1: '#F2C14E', 2: '#C3CAD3', 3: '#C98A55' };   // gold, silver, bronze
+    const stripHeight = s => (s && (s.items || []).length ? STRIP.h + 10 : 0);
+    function drawStrip(s, x, y, width) {
+      if (!stripHeight(s)) return 0;
+      const mid = y + STRIP.h / 2;
+      let tx = x;
+      if (s.icon) { g.fillStyle = P.onSurfaceVariant; S.draw(g, s.icon, tx + STRIP.icon / 2, mid, STRIP.icon, true); tx += STRIP.icon + 12; }
+      const items = s.items;
+      // (each entry's fixed part: picture, gaps and score; what's left is shared by the names)
+      g.font = `${STRIP.size}px ${FONT}`;
+      const fixed = items.map(it => STRIP.avatar + 8 + (it.value ? 6 + g.measureText(it.value).width : 0));
+      g.font = `500 ${STRIP.size}px ${FONT}`;
+      const names = items.map(it => g.measureText(it.text || '').width);
+      const room = x + width - tx - fixed.reduce((a, b) => a + b, 0) - STRIP.gap * (items.length - 1);
+      let cap = Math.max(...names, 0);
+      if (names.reduce((a, b) => a + b, 0) > room) {         // (the longest names cut first, to an even share)
+        const sorted = names.slice().sort((a, b) => a - b);
+        let left = Math.max(0, room), n = names.length;
+        for (const w of sorted) { if (w <= left / n) { left -= w; n--; } else { cap = left / n; break; } }
+      }
+      g.textBaseline = 'middle'; g.textAlign = 'left';
+      items.forEach((it, i) => {
+        const medal = spec(it.color) || MEDALS[it.rank] || P.onSurfaceVariant, cx = tx + STRIP.avatar / 2;
+        if (it.image) {
+          kit.avatar(it.image, it.text, tx, mid - STRIP.avatar / 2, STRIP.avatar);
+          g.strokeStyle = medal; g.lineWidth = STRIP.ring; g.beginPath(); g.arc(cx, mid, STRIP.avatar / 2 + 1, 0, Math.PI * 2); g.stroke();
+        } else {
+          g.fillStyle = medal; g.beginPath(); g.arc(cx, mid, STRIP.avatar / 2, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#1F1F23'; g.font = `700 15px ${FONT}`; g.textAlign = 'center'; g.fillText(String(it.rank || ''), cx, mid + 1); g.textAlign = 'left';
+        }
+        tx += STRIP.avatar + 8;
+        g.font = `500 ${STRIP.size}px ${FONT}`; g.fillStyle = P.onSurface;
+        const name = clip(it.text || '', Math.max(12, cap));
+        g.fillText(name, tx, mid + 1); tx += g.measureText(name).width;
+        if (it.value) { g.font = `${STRIP.size}px ${FONT}`; g.fillStyle = P.onSurfaceVariant; tx += 6; g.fillText(it.value, tx, mid + 1); tx += g.measureText(it.value).width; }
+        tx += STRIP.gap;
+      });
+      g.textBaseline = 'alphabetic';
+      return stripHeight(s);
+    }
+
+    return { layout, draw, bannerHeight, drawBanner, drawInline, drawRank, pinnedHeight, drawPinned, stripHeight, drawStrip };
   }
 
   ns.vrStyleChat = { create };
