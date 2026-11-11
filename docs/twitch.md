@@ -73,6 +73,16 @@ Learned in step 2 (2026-11-10):
   `/directory/all/tags/<tag>`, `/directory/category/<slug>?sort=…`; the language filter isn't
   in the address. The first page is often served from Twitch's cache (no request), so VR keeps
   its own first 30 and adds the page's later pages (by id: the page's order can differ).
+- **The vertical pages through the page** (built 2026-11-10, 1.0.26): moving the page to
+  `/directory/gaming` by its address (pushState) doesn't open the vertical in Twitch's app (it
+  stays on the last directory tab); clicking the page's own link (`a[href="/directory/irl"]`,
+  on `/directory` and the vertical pages) does. The data is `BrowseVerticalDirectory` →
+  `verticalDirectory { title subtitle shelfGroups [{ shelves [{ title, content { edges { node
+  } } }] }] }` (titles as `fallbackLocalizedTitle` or `localizedTitleTokens`; about 15
+  shelves of up to 6: the first of `Game`s, `boxArtURL` 188×250, the rest of `Stream`s with the
+  usual fields). A visit served from Twitch's cache makes no request, so VR reads it from the
+  page's React tree instead (a component's `props.data.verticalDirectory`): about 1-2 s from a
+  channel page.
 - **Channel panels' text is Markdown** (checked on mega64podcast, 2026-11-10): `#Heading`,
   `**bold**`, `*italic*`, `+ list items`, `[words](url)`; whitespace-only descriptions are
   common. Most panels have no `title` (the title is in the picture), and many start with a

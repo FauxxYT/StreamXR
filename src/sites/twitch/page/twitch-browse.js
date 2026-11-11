@@ -191,6 +191,59 @@
     return { items: (c.edges || []).map(e => L.map(e.node)).filter(Boolean), more: !!D().dig(c, 'pageInfo', 'hasNextPage') };
   }
 
+  // ---------------------------------------------------------------- the vertical pages
+  // Games, IRL, Music & DJs, Creative, Esports (`/directory/<slug>`): only Twitch's own page
+  // gets them (StreamXR's own query and the page's saved one answer "service error" without its
+  // token: docs/twitch.md). Moving the page by its address doesn't open one (Twitch's app needs
+  // its own link), so the page goes to /directory and its own link for that vertical is
+  // clicked; the vertical's data is then read from the page's React tree (a component's
+  // props.data.verticalDirectory), which works for a visit served from Twitch's cache too.
+  // -> Promise of { title, subtitle, shelves: [{ title, kind: 'categories' | 'streams', items }] }
+  // (categories as gameOf, streams as streamOf), or null when the page didn't show it in time.
+  const VERTICALS = ['gaming', 'irl', 'music', 'creative', 'esports'];
+  const shelfText = t => (t ? t.fallbackLocalizedTitle || (t.localizedTitleTokens || []).map(x => x.node && x.node.text).filter(Boolean).join('') : '') || '';
+  function pageVertical() {
+    const main = document.querySelector('main');
+    const key = main && Object.keys(main).find(k => k.startsWith('__reactFiber'));
+    if (!key) return null;
+    let f = main[key];
+    while (f.return) f = f.return;
+    const stack = [f];
+    for (let n = 0; stack.length && n < 60000; n++) {
+      const x = stack.pop(), p = x.memoizedProps;
+      const v = p && p.data && p.data.verticalDirectory;
+      if (v && v.shelfGroups) return v;
+      if (x.sibling) stack.push(x.sibling);
+      if (x.child) stack.push(x.child);
+    }
+    return null;
+  }
+  async function vertical(slug) {
+    const page = ns.twitchPage;
+    if (!page || !VERTICALS.includes(slug)) return null;
+    const path = `/directory/${slug}`, link = () => document.querySelector(`a[href="${path}"]`);
+    const before = location.pathname === path ? null : pageVertical();
+    if (location.pathname !== path) {
+      if (!link()) { page.navigate('/directory'); if (!(await page.until(link, 8000))) return null; }
+      link().click();                                     // (Twitch's own link: its app opens the vertical)
+    }
+    let vd = null;
+    if (!(await page.until(() => location.pathname === path && (vd = pageVertical()) && vd !== before, 10000))) return null;
+    const shelves = [];
+    for (const group of vd.shelfGroups || []) {
+      for (const s of group.shelves || []) {
+        const nodes = (D().dig(s, 'content', 'edges') || []).map(e => e && e.node).filter(Boolean);
+        if (!nodes.length) continue;
+        const games = nodes[0].__typename === 'Game';
+        const items = games
+          ? nodes.map(g => ({ id: g.id, slug: g.slug, name: g.displayName || g.name, viewers: g.viewersCount || 0, boxArt: D().sized(g.boxArtURL, 285, 380), tags: (g.gameTags || []).map(t => t.localizedName) }))
+          : nodes.map(streamOf).filter(Boolean);
+        shelves.push({ title: shelfText(s.title), kind: games ? 'categories' : 'streams', items });
+      }
+    }
+    return { title: shelfText(vd.title), subtitle: shelfText(vd.subtitle), shelves };
+  }
+
   ns.twitchBrowse = { SORTS, streamOf, gameOf, featured, streams, categories, category, categoryTags, streamTags, suggestions, search, followedLive, followedCategories, notifications,
-    moreFromPage };
+    moreFromPage, VERTICALS, vertical };
 })(globalThis.__streamxr = globalThis.__streamxr || {});

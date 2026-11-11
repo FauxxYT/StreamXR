@@ -3,6 +3,11 @@
 //     tags as pills (All first); picking one opens it as a third tab named after it.
 //   Live Channels: live streams across Twitch, with a Sort and a Language dropdown at the pills
 //     row's right end; a tag picked in the About panel shows as a pill (All clears it).
+//   Games, IRL, Music & DJs, Creative, Esports: Twitch's vertical pages, read from Twitch's
+//     own page (twitchBrowse.vertical: the page opens it, the stream playing on in its mini
+//     player; read again after 5 minutes): their shelves as pills ("Recommended IRL
+//     Categories", "Just Chatting", "ASMR" …), each shelf's cards (box art for a shelf of
+//     categories, which opens one; stream cards otherwise).
 //   <a category>: its live streams, with the same Sort and Language; its viewers and
 //     followers in the note.
 // A stream card: its preview, LIVE and the viewers on it, the channel's picture beside the
@@ -52,14 +57,41 @@
     let page = 0, ver = 0;
     const lists = new Map();                         // a list's key -> { items, loading, error, extra }
     const bump = () => { ver++; };
+    // The vertical pages (Games, IRL …: tabs 'v:<slug>'): slug -> { loading, data (twitchBrowse
+    // vertical()), error, at }; and the shelf chosen in each (its index: a pill).
+    const verticals = new Map(), shelfOf = new Map();
+    const VERTICAL_REFRESH_MS = 5 * 60000;
+    const verticalSlug = () => (tab.startsWith('v:') ? tab.slice(2) : null);
+    // Twitch's page does one thing at a time for VR (a vertical page, a "load more").
+    let pageQueue = Promise.resolve();
+    const onPage = task => (pageQueue = pageQueue.then(task, task));
+
+    // A vertical's shelf shown now, as a list: its items (6 or so; no more pages).
+    function verticalList(slug) {
+      let v = verticals.get(slug);
+      if (!v || (!v.loading && performance.now() - v.at > VERTICAL_REFRESH_MS)) {
+        v = { loading: true, data: v ? v.data : null, error: '', at: performance.now() };
+        verticals.set(slug, v);
+        const mine = v;
+        onPage(() => B().vertical(slug)).then(d => { if (d) mine.data = d; else if (!mine.data) mine.error = tr('tw.browse.error'); },
+          err => { if (!mine.data) mine.error = tr('tw.browse.error'); ns.log.warn('[streamxr] Twitch vertical page unavailable:', err && err.message || err); })
+          .then(() => { mine.loading = false; mine.at = performance.now(); bump(); });
+      }
+      const shelves = v.data ? v.data.shelves : [], i = Math.min(shelfOf.get(slug) || 0, Math.max(0, shelves.length - 1)), s = shelves[i];
+      return { items: s ? s.items : [], loading: v.loading && !v.data, error: v.error, more: false, kind: s ? s.kind : 'streams', vertical: v, shelf: i };
+    }
+    // Is the list shown now one of categories (box art)?
+    const categoriesNow = x => tab === 'categories' || (verticalSlug() && x && x.kind === 'categories');
 
     // The list shown now, loaded once per key (tab, filters).
     function keyNow() {
       if (tab === 'categories') return `cat:${tagPill}`;
       if (tab === 'live') return `live:${sort}:${language}:${liveTag}`;
+      if (verticalSlug()) return `v:${verticalSlug()}:${shelfOf.get(verticalSlug()) || 0}`;
       return `game:${opened ? opened.slug : ''}:${sort}:${language}`;
     }
     function listNow() {
+      if (verticalSlug()) return verticalList(verticalSlug());
       const k = keyNow();
       let x = lists.get(k);
       if (x) return x;
@@ -82,7 +114,7 @@
     function loadMore(x) {
       if (x.loading || !x.more) return;
       x.loading = true; bump();
-      B().moreFromPage(x.kind, x.opts).then(r => {
+      onPage(() => B().moreFromPage(x.kind, x.opts)).then(r => {
         if (!r) { x.more = false; return; }
         const seen = new Set(x.items.map(it => it.id));
         const fresh = r.items.filter(it => it && !seen.has(it.id));
@@ -97,15 +129,16 @@
       B().categoryTags('').then(t => { tags = t; bump(); }, () => {});
     }
 
-    let lastItems = [];
+    let lastItems = [], lastList = null;          // (what the last draw showed, for its clicks)
     function model(frame) {
       loadTags();
-      const x = listNow(), perPage = host.style.perPageFor ? host.style.perPageFor(tab === 'categories' ? 'portrait' : null) : host.perPage;
+      const x = lastList = listNow(), cats = categoriesNow(x), perPage = host.style.perPageFor ? host.style.perPageFor(cats ? 'portrait' : null) : host.perPage;
       lastItems = x.items;
       const pageCount = Math.max(1, Math.ceil(x.items.length / perPage));
       page = Math.min(page, pageCount - 1);
       if (page >= pageCount - 1 && x.items.length) loadMore(x);      // (on the last page: the next batch)
       const tabs = [{ id: 'categories', label: tr('tw.browse.categories') }, { id: 'live', label: tr('tw.browse.live') },
+        ...B().VERTICALS.map(s => ({ id: `v:${s}`, label: tr(`tw.browse.v.${s}`) })),
         ...(opened ? [{ id: 'category', label: opened.name }] : [])];
       // (a chip's menu is open while the shell keeps asking for it: that chip shows tonal)
       const choiceOpen = performance.now() - menuAsked.at < 150 && /^choice:/.test(menuAsked.control || '') ? menuAsked.control.slice(7) : null;
@@ -113,17 +146,22 @@
       if (tab === 'categories') {
         pills = [{ id: 'all', label: tr('tw.browse.all') }, ...(tags || []).slice(0, MAX_TAG_PILLS).map(t => ({ id: t.id, label: t.name }))];
         pill = tagPill;
+      } else if (verticalSlug()) {                     // (a vertical: its shelves as pills, its subtitle as the note when it has no shelves yet)
+        const d = x.vertical && x.vertical.data;
+        pills = d ? d.shelves.map((s, i) => ({ id: String(i), label: s.title })) : [];
+        pill = String(x.shelf);
+        note = d && !pills.length ? d.subtitle : '';
       } else {
         choices = [{ id: 'sort', label: tr(`tw.browse.sort.${sort}`) }, { id: 'language', label: languageName(language) }];
         if (tab === 'live') { pills = [{ id: 'all', label: tr('tw.browse.all') }, ...(liveTag ? [{ id: 'tag', label: liveTag }] : [])]; pill = liveTag ? 'tag' : 'all'; }
         else if (x.extra) note = [ns.vrKit.viewsText(short(x.extra.category.viewers), true), tr('tw.followers', { n: short(x.extra.followers) })].join('  ·  ');
       }
-      const items = x.items.slice(page * perPage, page * perPage + perPage).map(tab === 'categories' ? categoryCard : s => streamCard(s, tab !== 'category'));   // (in a category, not its name again)
+      const items = x.items.slice(page * perPage, page * perPage + perPage).map(cats ? categoryCard : s => streamCard(s, tab !== 'category'));   // (in a category, not its name again)
       const m = {
         title: tr('tw.panel.browse'), tabs, tab, pills, pill, note, choices, choiceOpen,
         items, page, pageCount, more: x.more, loading: x.loading, now: frame.now / 1000,
         emptyText: x.loading ? tr('tw.loading') : x.error || tr('tw.browse.nothing'),
-        shape: tab === 'categories' ? 'portrait' : null, body: null,
+        shape: cats ? 'portrait' : null, body: null,
       };
       return { model: m, key: `${ver}|${keyNow()}|${page}|${choiceOpen}|${(tags || []).length}|${x.loading && !items.length ? Math.floor(frame.now / 33) : ''}|${ns.i18n.version()}` };
     }
@@ -142,6 +180,7 @@
       else if (ev.type === 'pill') {
         if (tab === 'categories') tagPill = v;
         else if (tab === 'live' && v === 'all') liveTag = '';
+        else if (verticalSlug()) shelfOf.set(verticalSlug(), +v);
         page = 0;
       } else if (ev.type === 'choice') {
         host.openMenu(`choice:${v}`, { below: true });                // (pressed again: it closes)
@@ -151,10 +190,10 @@
         page = 0;
       } else if (ev.type === 'page') page = v === 'next' ? page + 1 : Math.max(0, page - 1);
       else if (ev.type === 'item') {
-        const perPage = host.style.perPageFor ? host.style.perPageFor(tab === 'categories' ? 'portrait' : null) : host.perPage;
+        const cats = categoriesNow(lastList), perPage = host.style.perPageFor ? host.style.perPageFor(cats ? 'portrait' : null) : host.perPage;
         const it = lastItems[page * perPage + +v];
         if (!it) return;
-        if (tab === 'categories') openCategory(it.slug, it.name);
+        if (cats) openCategory(it.slug, it.name);
         else if (it.channel) actions.navigate(`/${it.channel.login}`);
       }
       bump();

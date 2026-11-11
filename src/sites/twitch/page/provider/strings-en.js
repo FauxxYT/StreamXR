@@ -26,6 +26,12 @@
     'tw.browse.categories': 'Categories',
     'tw.browse.live': 'Live Channels',
     'tw.browse.all': 'All',
+    // (Twitch's vertical pages: its own names for them)
+    'tw.browse.v.gaming': 'Games',
+    'tw.browse.v.irl': 'IRL',
+    'tw.browse.v.music': 'Music & DJs',
+    'tw.browse.v.creative': 'Creative',
+    'tw.browse.v.esports': 'Esports',
     'tw.browse.allLanguages': 'All languages',
     'tw.browse.viewers': '{n} viewers',
     'tw.browse.nothing': 'Nothing live here right now',

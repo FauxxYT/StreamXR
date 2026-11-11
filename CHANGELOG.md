@@ -29,6 +29,16 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   Frame's tips, for the Skip Helper, whose README steps now cover the PC and the Frame
   separately.
 
+## 1.0.26
+
+### Added
+- Twitch (development only): **the vertical pages in Browse**: Games, IRL, Music & DJs,
+  Creative and Esports as tabs, each with its shelves as pills ("Recommended IRL Categories",
+  "Just Chatting", "ASMR" …): box art for a shelf of categories (opening one), stream cards for
+  the others. Only Twitch's own page gets them, so it opens the vertical through its own link
+  (the stream playing on in its mini player) and VR reads what the page shows; read again after
+  5 minutes. The page now does one thing at a time for VR (a vertical, a "load more").
+
 ## 1.0.25
 
 ### Added
