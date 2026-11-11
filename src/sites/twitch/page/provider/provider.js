@@ -147,6 +147,7 @@
 
     // The page's own screens and buttons, read a few times a second.
     const gate = cached(() => page.contentGate(), 300, null);
+    const raidLeavable = cached(() => page.canLeaveRaid(), 500, false);   // (Twitch's Leave Raid button is on the page)
     const followUi = cached(() => ({ can: page.canFollow(), on: page.canUnfollow() }), 300, { can: false, on: false });
     let followBusy = false, lowLatency = null;          // (the Low latency switch: what was asked, while Twitch's switch is being pressed)
 
@@ -354,7 +355,9 @@
         playback: { lowLatency: lowLatency == null ? page.lowLatencySetting() : lowLatency },
         watched: w, details: d,
         // For the Chat panel (chat.js): whose chat, and the raid this channel is making.
-        chat: chatOf(w, d), raid,
+        chat: chatOf(w, d), raid: raid ? { ...raid, canLeave: raidLeavable() } : null,
+        // (whether you follow this channel, from Twitch's Follow button: null when it isn't shown or signed out)
+        following: (() => { const f = followUi(); return D().signedIn() && (f.can || f.on) ? f.on : null; })(),
       };
       if (it.none) return { ...st, time: 0, duration: 0, paused: true, live: null, buffered: null, chapters: [], ad: null, chat: null };
       // A clip (played in its VOD): only the clip's part, from 0 to its length.
@@ -399,6 +402,7 @@
       setMuted: on => twitch.setMuted(on),
       storyboard: t => (watched && watched.kind === 'vod' ? storyboard(inClip() ? clipRun.start + t : t) : null),
       seekVod: t => { if (hasVideo()) twitch.seekTo(t); },          // (a time in the whole VOD: the chat replay's "jump here")
+      leaveRaid: () => { if (page.leaveRaid()) raid = null; },        // (the Chat panel's raid card: Twitch's own button)
       // Twitch's own panels (settings.js).
       // (through Twitch's own switch, so its menu and saved setting agree; if that fails, the player alone)
       setLowLatency: on => {

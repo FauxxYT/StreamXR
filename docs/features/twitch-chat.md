@@ -25,14 +25,21 @@ they work in VR.
       it, a jump starts it again there; pointing at a message shows its time, which jumps the
       video there (not while a clip plays).
 
-## Next (step 3, writing)
+## Writing (1.0.14-1.0.17; works in the headset, 2026-11-10)
 
-- [ ] The message field (signed in) with Send; Twitch's refusals shown.
-- [ ] Reply on a pointed-at message.
-- [ ] The Commands popup (Twitch-only sources).
-- [ ] The emote button: the keyboard's emoji pages with your emotes (recent, the channel's,
-      global).
-- [ ] Leave Raid on the raid card (Twitch's own button).
+- [x] The message field (signed in) with Send; Twitch's refusals shown.
+- [x] The chat's rules: followers-only (with its minutes, counting down after you follow: the
+      message and countdown work), subscribers-only (instead of the field, saying how to chat);
+      followers-only, emote-only and slow mode (with its countdown after you send) on a line over
+      the field (1.0.16, works); moderators, VIPs and the broadcaster aren't held by them.
+- [x] Reply on a pointed-at message.
+- [x] The Commands popup (Twitch-only sources; with the keyboard up too since 1.0.17).
+- [x] The emote button: the keyboard's emoji pages with your emotes (the channel's first, then
+      Twitch's and your others; Twitch's "recent" list not used yet).
+- [ ] Leave Raid on the raid card (Twitch's own button; its markup is unconfirmed, so the button
+      greys out when it can't be found).
+- [x] Your own message shows in the list after sending (Twitch doesn't send it back), "/me" as an
+      action; other "/" commands say "Not in VR".
 
 ## Later
 

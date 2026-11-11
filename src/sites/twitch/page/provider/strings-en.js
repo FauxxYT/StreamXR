@@ -41,6 +41,30 @@
     'tw.chat.pinnedBy': 'Pinned by {name}',
     'tw.chat.pinned': 'Pinned',
     'tw.chat.raiding': 'Raiding {name}',
+    'tw.chat.leaveRaid': 'Leave Raid',
+    'tw.chat.placeholder': 'Send a message',
+    // The chat's rules (shown instead of the field when they keep you from chatting; else as the
+    // field's placeholder).
+    'tw.chat.followersOnly': 'Followers-only chat: follow the channel to chat (Follow is under the video)',
+    'tw.chat.followersOnlyMin': { one: 'Followers-only chat: follow the channel (Follow is under the video), then you can chat after {n} minute',
+      other: 'Followers-only chat: follow the channel (Follow is under the video), then you can chat after {n} minutes' },
+    'tw.chat.followersWait': 'Followers-only chat: you can chat in {time}',
+    'tw.chat.followersOnlyHint': 'Followers-only chat',
+    'tw.chat.subsOnly': 'Subscribers-only chat: subscribe to the channel on Twitch to chat',
+    'tw.chat.emoteOnly': 'Emote-only chat',
+    'tw.chat.slow': 'Slow mode: one message every {n} seconds',
+    'tw.chat.slowWait': 'Slow mode: you can send again in {time}',
+    'tw.chat.signIn': 'Sign in to Twitch in this browser to chat',
+    'tw.chat.reply': 'Reply',
+    'tw.chat.replyingToField': 'Replying to @{name}',
+    'tw.chat.notSent': 'Not sent',
+    'tw.chat.noSlashCommands': 'Not in VR',               // a "/" command other than /me (field corner: keep it short)
+    'tw.chat.cmdNote': 'Commands seen on this channel',
+    'tw.chat.noCommands': 'No commands seen yet: they show up as chat uses them',
+    'tw.chat.cmdTitle': 'In the stream title',
+    'tw.chat.cmdBot': 'Answered by {name}',
+    'tw.chat.cmdUsed': { one: 'Used once in chat', other: 'Used {n} times in chat' },
+    'tw.chat.cmdAbout': 'In the About panels',
 
     // The controls panel: nothing playing.
     'tw.noVideo': 'Nothing playing',

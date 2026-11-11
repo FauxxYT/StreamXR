@@ -29,6 +29,60 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   Frame's tips, for the Skip Helper, whose README steps now cover the PC and the Frame
   separately.
 
+## 1.0.17
+
+### Fixed
+- **A side panel's menu while the keyboard is up** (shell): every floating menu was hidden, and
+  couldn't be pointed at, while the VR keyboard was up, so Twitch chat's "!" Commands list
+  never showed while typing (1.0.16's workaround only helped when the keyboard had come up by
+  itself). Now only the controls panel's menus (Quality, Speed …), which sit where the keyboard
+  goes, are hidden; a side panel's menu rises from its panel as usual, and the keyboard stays
+  up. YouTube's panel menus can show with the keyboard up too (showing the keyboard still
+  closes any open menu, as before).
+
+## 1.0.16
+
+### Fixed
+- Twitch (development only): the chat's **"!" button did nothing while the keyboard was up**
+  (menus don't show over the keyboard): it now puts the keyboard away and opens the list.
+- Twitch: **slow mode wasn't shown.** The chat's rules (followers-only, emote-only, slow mode)
+  now sit on a line over the field instead of in its placeholder (which disappears while you
+  type), all of them at once; after you send in slow mode the line counts down ("you can send
+  again in 0:24") and Send waits.
+
+### Added
+- Shell: the line over a chat or comment field can be **informative only** (`context.close:
+  false`: no x). YouTube's reply line is unchanged (same pixels).
+
+## 1.0.15
+
+### Fixed
+- Twitch (development only): **the chat's rules.** A followers-only chat you can't write in
+  yet showed the field anyway, and sending just failed. Now the chat follows Twitch's room
+  state: **followers-only** says to follow (Follow is under the video) and, when the channel
+  asks for a follow of some minutes, counts down from when you followed; **subscribers-only**
+  says to subscribe on Twitch; **emote-only** and **slow mode** show as the field's hint.
+  Moderators, VIPs and the broadcaster aren't held by them.
+
+## 1.0.14
+
+### Added
+- Twitch (development only): **writing in the Chat panel** (signed in; the rest of step 3).
+  - The **message field**: a tap brings up the VR keyboard, Enter or Send posts. Your message
+    shows in the list right away (Twitch doesn't send it back). "/me" posts an action; other
+    "/" commands say "Not in VR". If Twitch refuses a message, the field says "Not sent" and
+    Twitch's reason shows in the chat.
+  - The **😀 button** opens the keyboard on your emotes (the channel's first); an emote goes in
+    as its word and shows as its picture.
+  - **Reply** on a pointed-at message: "Replying to @name" over the field, with an x.
+  - The **"!" button**: the channel's chat commands, from the stream title, the ones chat uses
+    (those a bot answered first) and the About panels, each saying where it came from. A tap
+    sends it, or puts it in the field when people usually write more after it.
+  - **Leave Raid** on the raid card presses Twitch's own button (greyed when it can't be found).
+  - Signed out, a line under the chat says to sign in to Twitch to chat.
+- **A site's own buttons beside the chat field** (shell, S19): `input.buttons`. YouTube's chat
+  is unchanged (same pixels).
+
 ## 1.0.13
 
 ### Added

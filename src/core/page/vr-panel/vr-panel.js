@@ -843,7 +843,7 @@
       anim.zone.step(ns.vrSafeZone.previewing() ? 1 : 0, dt);
       anim.bars.step(barsAwake ? 1 : 0, dt);
       anim.search.step(searchAwake ? 1 : 0, dt);
-      anim.menu.step(menu && !kbShown ? 1 : 0, dt);
+      anim.menu.step(menu && (!kbShown || panelMenu(menu)) ? 1 : 0, dt);   // (a side panel's menu stays with the keyboard up: it rises from its panel, clear of the keyboard)
       anim.dialog.step(dialog ? 1 : 0, dt);
       anim.kb.step(kbShown ? 1 : 0, dt);
       for (const p of panels.values()) {
@@ -953,7 +953,7 @@
             const r = intersect(origin, dir, hoverCardModel(hoverShown.rect), hoverSize);
             if (inside(r)) hits.teaser = r;
           }
-          if (menu && !kbShown) {                            // the floating menu (on its card only)
+          if (menu && (!kbShown || panelMenu(menu))) {     // the floating menu (on its card only; the controls panel's only without the keyboard)
             const mm = menuModel(menu), r = mm && intersect(origin, dir, mm, menuSize);
             if (inside(r) && menuUi.solidAt(r.u, r.v)) hits.menu = r;
           }

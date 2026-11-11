@@ -1,6 +1,14 @@
 // Twitch's "Chat" panel (Info style, 'chat' content), in the right zone, staying up while the
-// rest of the panels fade (`stays`). Reading only for now (sending, replies, the Commands popup
-// and emotes come next: docs/twitch.md, build step 3).
+// rest of the panels fade (`stays`).
+//   Writing (live, signed in): the field under the list (a tap brings up the VR keyboard;
+//   Enter or Send posts), the 😀 button opening the keyboard on your emotes (the channel's
+//   first; an emote goes in as its word and shows as its picture), Reply on a pointed-at
+//   message ("Replying to @name" over the field, with an x), "/me" as an action (other "/"
+//   commands are Twitch page features: refused), and the "!" button: the channel's chat
+//   commands (from the title, the ones chat uses and a bot answered, the About panels), one
+//   tap sending it (or putting it in the field when people write more after it). Twitch
+//   doesn't send your own message back, so it's added to the list from what you sent. Signed
+//   out, a line says to sign in on Twitch. Leave Raid on the raid card presses Twitch's own.
 //   Live (a channel's page, live or offline): Twitch's chat socket (twitch-chat.js connect(),
 //   anonymous or signed in), with the last 50 messages first when signed in (Twitch gives them
 //   only then); badges (the channel's and Twitch's), emotes, cheers (their pictures), GIFs (a
@@ -76,6 +84,9 @@
     // offset), fetchedTo (s), more, busy, due (ms), lastT (s) }
     let chat = null, lastOpen = 0;
     let follow = true, frozen = null, unseen = 0, scroll = 0;
+    // The message being written (live, signed in): the draft, whether the keys come here, a
+    // send under way, why the last one failed, and the message it replies to ({ id, name }).
+    let draft = '', typing = false, sending = false, sendError = '', replyTo = null;
 
     // ---------------------------------------------------------- messages -> items
     // A message's words, emotes, GIFs and cheers as the chat style's runs.
@@ -146,8 +157,20 @@
     // ---------------------------------------------------------- live
     function startLive(key, info) {
       const c = chat = { key, mode: 'live', login: info.login, channelId: info.channelId, items: [], ids: new Set(), byUser: new Map(), banner: null,
-        status: 'loading', version: 0, conn: null, ready: false, waiting: [], badges: null, cheers: null, blocked: new Set(), stop: () => {} };
+        status: 'loading', version: 0, conn: null, ready: false, waiting: [], badges: null, cheers: null, blocked: new Set(), stop: () => {},
+        me: null, emotes: [], emoteIds: new Map(), commands: new Map(), cmdIds: new Map(),
+        room: {}, followedAt: undefined, wasFollowing: null };
       follow = true; frozen = null; unseen = 0; scroll = 0;
+      stopTyping(); draft = ''; sendError = ''; replyTo = null; lastSent = 0;   // (another chat: a new message)
+      // The emotes you can send here (signed in), the channel's own first: the keyboard's emote
+      // pages, and how typed tokens become pictures.
+      if (D().signedIn() && c.channelId) C().emoteSets(c.channelId).then(sets => {
+        if (chat !== c) return;
+        const own = s => (s.owner && s.owner.toLowerCase() === c.login ? 0 : s.owner ? 1 : 2);
+        for (const s of sets.slice().sort((a, b) => own(a) - own(b))) {
+          for (const e of s.emotes) if (!c.emoteIds.has(e.token)) { c.emoteIds.set(e.token, e.id); c.emotes.push(e); }
+        }
+      }, err => ns.log.warn('[streamxr] Twitch emotes unavailable:', err && err.message || err));
       const ready = () => {
         if (chat !== c || c.ready) return;
         c.ready = true; c.status = 'live';
@@ -161,6 +184,7 @@
       ]).then(() => C().history(c.login).catch(() => [])).then(list => {
         if (chat !== c) return;
         list = list.filter(m => !c.blocked.has(m.user.id));
+        for (const m of list) noteCommand(c, m);
         if (!c.ready) {                                  // (before the live ones held so far)
           const seen = new Set(c.waiting.map(m => m.id));
           c.waiting = [...list.filter(m => !seen.has(m.id)), ...c.waiting];
@@ -193,6 +217,8 @@
     // One live message from the socket.
     function onLive(c, m) {
       if (chat !== c) return;
+      if (m.kind === 'self') { c.me = { name: m.name, color: m.color, badges: m.badges }; return; }   // (you, as Twitch shows you here)
+      if (m.kind === 'message') noteCommand(c, m);
       if (m.kind === 'message' || m.kind === 'event') {
         if (m.user && c.blocked.has(m.user.id)) return;
         if (!c.ready) { c.waiting.push(m); return; }
@@ -203,6 +229,9 @@
       } else if (m.kind === 'clear') {
         if (!m.userId) { add(c, [noticeItem(tr('tw.chat.cleared'))]); return; }
         for (const it of c.byUser.get(m.userId) || []) replaceRuns(it, m.duration ? tr('tw.chat.timedOut') : tr('tw.chat.banned'));
+        c.version++;
+      } else if (m.kind === 'room') {                    // the chat's rules (sent on joining, and when a mode changes)
+        for (const k of ['followersOnly', 'slow', 'subsOnly', 'emoteOnly']) if (m[k] !== undefined) c.room[k] = m[k];
         c.version++;
       } else if (m.kind === 'notice' && m.text) add(c, [noticeItem(m.text)]);
     }
@@ -253,13 +282,180 @@
       }).then(() => { c.busy = false; });
     }
 
+    // ---------------------------------------------------------- the channel's ! commands
+    // Chat bots answer "!words" (each channel its own; Twitch has no list). Counted from what
+    // chat sends (the history and every message since): how often each was used, how often
+    // with more text after it, and which bot answered it (a reply to it from an account with
+    // a bot badge or a known bot's name). commands: word -> { uses, withText, bot }.
+    const BOTS = /^(nightbot|streamelements|fossabot|moobot|wizebot|sery_bot|botrixoficial|streamlabs|soundalerts|kofistreambot)$/i;
+    const MAX_COMMANDS = 12;
+    function noteCommand(c, m) {
+      const mt = /^(![a-z0-9_]{2,30})(\s+\S)?/i.exec(m.text || '');
+      if (mt) {
+        const word = mt[1].toLowerCase(), cmd = c.commands.get(word) || { uses: 0, withText: 0, bot: '' };
+        cmd.uses++; if (mt[2]) cmd.withText++;
+        c.commands.set(word, cmd);
+        if (m.id) { c.cmdIds.set(m.id, word); if (c.cmdIds.size > 400) c.cmdIds.delete(c.cmdIds.keys().next().value); }
+      }
+      const answered = m.reply && c.cmdIds.get(m.reply.id);
+      if (answered && ((m.badges || []).some(b => b.setID === 'bot-badge') || BOTS.test(m.user.login))) c.commands.get(answered).bot = m.user.name;
+    }
+    // The Commands menu: "!words" from the stream title, the ones chat uses (bot-answered
+    // first, then by use), and the ones in the channel's About panels; each with where it came
+    // from on its second line.
+    function commandsList(st) {
+      const out = new Map();
+      const put = (word, line, rank) => { word = word.toLowerCase(); if (!out.has(word) || out.get(word).rank > rank) out.set(word, { word, line, rank }); };
+      const words = text => (String(text || '').match(/(^|\s)(![a-z0-9_]{2,30})/gi) || []).map(w => w.trim());
+      for (const w of words(st.title)) put(w, tr('tw.chat.cmdTitle'), 0);
+      const used = [...chat.commands].sort((a, b) => (!!b[1].bot - !!a[1].bot) || b[1].uses - a[1].uses);
+      for (const [w, x] of used) put(w, x.bot ? tr('tw.chat.cmdBot', { name: x.bot }) : tr('tw.chat.cmdUsed', { n: x.uses }), x.bot ? 1 : 2);
+      const ch = st.details && st.details.channel;
+      for (const p of (ch && ch.panels) || []) for (const w of words(`${p.title} ${p.text}`)) put(w, tr('tw.chat.cmdAbout'), 3);
+      return [...out.values()].sort((a, b) => a.rank - b.rank).slice(0, MAX_COMMANDS);
+    }
+    // A command picked from the menu: sent at once, or, when people mostly write more after
+    // it (e.g. "!songrequest <song>"), put in the field with the keyboard up.
+    function pickCommand(word) {
+      const x = chat && chat.commands.get(word);
+      if (x && x.withText * 2 > x.uses) { draft = `${word} `; sendError = ''; startTyping('letters'); return; }
+      sendText(word);
+    }
+
+    // ---------------------------------------------------------- writing a message
+    const MAX_LENGTH = 500;                              // Twitch's limit, in characters
+    let blocked = false;                                 // (the chat's rules keep you from chatting now: rules())
+    const canType = () => !!(chat && chat.mode === 'live' && chat.conn && D().signedIn() && !blocked);
+    // The draft as the field shows it: your emotes' words as their pictures.
+    function draftRuns() {
+      const ids = chat ? chat.emoteIds : new Map();
+      return draft.split(/(\s+)/).filter(Boolean).map(w => (ids.has(w) ? { image: D().emoteUrl(ids.get(w), 2), label: w } : { text: w }));
+    }
+    // The chat's rules for you now (Twitch's room state: followers-only, subscribers-only,
+    // emote-only, slow mode): { block (why you can't chat, and how to: shown instead of the
+    // field), hints: [the rules that let you chat, for a line over the field], wait (s: slow
+    // mode's time left before your next message) }. Moderators, VIPs and the broadcaster
+    // (their badges here) aren't held by them. Following comes from Twitch's Follow button
+    // (st.following); a followers-only chat that asks for a follow of some minutes counts from
+    // when you followed (asked once, or now when you just followed).
+    let lastSent = 0;                                    // (ms: your last message here, for slow mode)
+    function rules(st) {
+      const r = rulesNow(st);
+      if (r.block) return r;
+      const room = chat.room, exempt = r.exempt, hints = [];
+      if (!exempt && room.followersOnly != null && room.followersOnly >= 0) hints.push(tr('tw.chat.followersOnlyHint'));
+      if (room.emoteOnly) hints.push(tr('tw.chat.emoteOnly'));
+      let wait = 0;
+      if (!exempt && room.slow > 0) {
+        wait = Math.max(0, Math.ceil((lastSent + room.slow * 1000 - Date.now()) / 1000));
+        hints.push(wait ? tr('tw.chat.slowWait', { time: clock(wait) }) : tr('tw.chat.slow', { n: room.slow }));
+      }
+      return { hints, wait };
+    }
+    function rulesNow(st) {
+      const c = chat, room = c.room, mine = new Set(((c.me && c.me.badges) || []).map(b => b.setID));
+      const exempt = mine.has('broadcaster') || mine.has('moderator') || mine.has('vip');
+      const following = st.following;
+      if (following === true && c.wasFollowing === false) c.followedAt = Date.now();   // (just followed)
+      if (following === false) c.followedAt = undefined;
+      if (following != null) c.wasFollowing = following;
+      if (!exempt && room.subsOnly && !mine.has('subscriber') && !mine.has('founder')) return { block: tr('tw.chat.subsOnly') };
+      if (!exempt && room.followersOnly != null && room.followersOnly >= 0) {
+        const mins = room.followersOnly;
+        if (following === false) return { block: mins > 0 ? tr('tw.chat.followersOnlyMin', { n: mins }) : tr('tw.chat.followersOnly') };
+        if (following && mins > 0) {
+          if (c.followedAt === undefined) {
+            c.followedAt = null;                         // (asking)
+            ns.twitchPage.followedAt(c.login).then(t => { if (chat === c && c.followedAt === null) c.followedAt = t || 0; }, () => { if (chat === c) c.followedAt = 0; });
+          }
+          const left = c.followedAt ? c.followedAt + mins * 60000 - Date.now() : 0;
+          if (left > 0) return { block: tr('tw.chat.followersWait', { time: clock(left / 1000) }) };
+        }
+      }
+      return { exempt };
+    }
+    // The field: why you can't chat instead of it, or the field with the chat's rules on a
+    // line over it (no x: it only informs; a reply's "Replying to @name" takes the line while
+    // replying), Send off while slow mode makes you wait.
+    function inputModel(st) {
+      if (!chat || chat.mode !== 'live') return null;
+      if (!D().signedIn()) return { note: tr('tw.chat.signIn') };
+      const r = rules(st || {});
+      blocked = !!r.block;
+      if (r.block) { stopTyping(); return { note: r.block }; }
+      const context = replyTo ? { label: tr('tw.chat.replyingToField', { name: replyTo.name }) }
+        : r.hints.length ? { label: r.hints.join('  ·  '), close: false } : null;
+      return { runs: draftRuns(), placeholder: tr('tw.chat.placeholder'), focused: typing, canSend: !!draft.trim() && !sending && !r.wait, error: sendError,
+        emojiButton: true, buttons: [{ id: 'commands', text: '!' }], context };
+    }
+    // The keys come to the field; the keyboard's emoji pages start with your emotes here.
+    function startTyping(page) {
+      if (!canType()) return;
+      typing = true;
+      host.typeInto(true, { emojis: chat.emotes.map(e => ({ text: e.token, image: D().emoteUrl(e.id, 2), label: e.token })), page });
+    }
+    function stopTyping() { if (typing) { typing = false; host.typeInto(false); } }
+    // A key: a character, or one of your emotes (its word, with a space either side); Backspace
+    // takes off the last character, or the whole emote word at the end; Enter sends; Escape stops.
+    function key(v) {
+      if (v === 'Escape') { stopTyping(); return; }
+      if (v === 'Enter') { sendDraft(); return; }
+      sendError = '';
+      if (v === 'Backspace') {
+        const mt = /(\S+)\s?$/.exec(draft);
+        if (mt && chat && chat.emoteIds.has(mt[1])) draft = draft.slice(0, mt.index).replace(/\s$/, '');
+        else draft = Array.from(draft).slice(0, -1).join('');
+        return;
+      }
+      let add = v;
+      if (chat && v.length > 1 && chat.emoteIds.has(v)) add = `${draft && !/\s$/.test(draft) ? ' ' : ''}${v} `;
+      if (Array.from(draft + add).length <= MAX_LENGTH) draft += add;
+    }
+    function sendDraft() {
+      if (!draft.trim() || sending) return;
+      const text = draft;
+      sendText(text, () => { if (draft === text) draft = ''; });
+    }
+    // Send `text` (as a reply while one is chosen); then your message shows in the list (Twitch
+    // doesn't send your own messages back) and the list goes back to the newest. A refusal:
+    // a short error in the field (Twitch's reason also arrives in the chat as a notice).
+    function sendText(text, done) {
+      if (!canType() || sending || rules(lastSt).wait) return;            // (slow mode: not yet)
+      const c = chat, reply = replyTo;
+      sending = true; sendError = '';
+      c.conn.send(text, reply && reply.id).then(res => {
+        if (res.ok) {
+          if (done) done();
+          lastSent = Date.now();
+          replyTo = null;
+          if (chat === c) { add(c, [itemOf(echo(c, text, res.id, reply), c)]); resume(); }
+        } else sendError = res.type === 'command' ? tr('tw.chat.noSlashCommands') : tr('tw.chat.notSent');
+      }, err => { ns.log.warn('[streamxr] Twitch chat message not sent:', err && err.message || err); sendError = tr('tw.chat.notSent'); })
+        .then(() => { sending = false; });
+    }
+    // Your own sent message as a message object (your name, color and badges from Twitch's
+    // USERSTATE; your emotes found by their words).
+    function echo(c, text, id, reply) {
+      const me = c.me || {}, action = /^\/me\s+/.exec(text);
+      const body = action ? text.slice(action[0].length) : text, chars = Array.from(body), emotes = [];
+      let at = 0;
+      for (const w of body.split(/(\s+)/)) {
+        const n = Array.from(w).length;
+        if (c.emoteIds.has(w)) emotes.push({ id: c.emoteIds.get(w), start: at, end: at + n - 1 });
+        at += n;
+      }
+      return { kind: 'message', id: id || `me${Date.now()}`, user: { id: 'me', login: (me.name || '').toLowerCase(), name: me.name || '', color: me.color || '' },
+        badges: me.badges || [], text: chars.join(''), action: !!action, emotes, gifs: [], reply: reply ? { id: reply.id, name: reply.name, body: reply.body || '' } : null };
+    }
+
     // ---------------------------------------------------------- every frame
-    function stop() { if (chat) { if (chat.conn) chat.conn.close(); if (chat.stop) chat.stop(); } chat = null; }
+    function stop() { stopTyping(); if (chat) { if (chat.conn) chat.conn.close(); if (chat.stop) chat.stop(); } chat = null; }
     const keyOf = info => (info.mode === 'live' ? `live:${info.login}` : `replay:${info.videoId}`);
     // While the panel is open, follow the chat of what's playing (starting it again for
     // another channel or video, or when reopened after a while).
     function tick(frame) {
       const info = frame.st.chat;
+      lastSt = frame.st;
       if (!host.isOpen()) { if (chat && frame.now - lastOpen > RESTART_MS) stop(); return; }
       lastOpen = frame.now;
       if (!info) { stop(); return; }
@@ -276,7 +472,8 @@
       if (!r || !chat || chat.mode !== 'live') return null;
       const left = Math.max(0, Math.ceil((r.endsAt - Date.now()) / 1000)), total = Math.max(1, (r.endsAt - (r.startedAt || r.endsAt - 90000)) / 1000);
       return { id: 'raid', kind: 'card', author: chat.login, avatar: false, runs: [], rev: left,
-        card: { color: PURPLE, onColor: ON, title: tr('tw.chat.raiding', { name: r.name }), header: clock(left), progress: left / total } };
+        card: { color: PURPLE, onColor: ON, title: tr('tw.chat.raiding', { name: r.name }), header: clock(left), progress: left / total,
+          button: { id: 'leaveraid', label: tr('tw.chat.leaveRaid'), enabled: !!r.canLeave } } };
     }
 
     function model(frame) {
@@ -290,9 +487,11 @@
         let items = follow ? chat.items : (frozen || chat.items);
         // (a replay: each message's time in the video as a "jump here" button, while pointed at)
         if (replay && !info.clip) items = items.map(it => (it.offset != null && it.kind !== 'notice' ? withJump(it) : it));
+        // (live, signed in: Reply on a pointed-at message)
+        else if (!replay && canType()) items = items.map(it => (it.kind === 'text' && !it.deleted && it.author ? withReply(it) : it));
         const raid = raidItem(frame.st);
         if (raid) items = [...items, raid];
-        content = { kind: 'chat', banner: chat.banner, items, follow, reactions: [], support: false, input: null, xp: null, fans: null,
+        content = { kind: 'chat', banner: chat.banner, items, follow, reactions: [], support: false, input: inputModel(frame.st), xp: null, fans: null,
           labels: { newest: unseen ? tr('tw.chat.newestCount', { n: unseen }) : tr('tw.chat.newest'), empty: replay ? tr('tw.chat.replayEmpty') : tr('tw.chat.empty'),
             send: tr('tw.chat.send'), support: '' } };
       }
@@ -300,7 +499,9 @@
       const loading = !chat || chat.status === 'loading';
       const raid = frame.st.raid ? Math.ceil((frame.st.raid.endsAt - Date.now()) / 1000) : '';
       const key = [tabs[0].label, chat ? `${chat.key}:${chat.status}:${follow ? chat.version : 'paused'}` : '', follow, unseen, Math.round(scroll),
-        chat && chat.banner ? `${chat.banner.id}:${chat.version}` : '', raid, loading ? Math.floor(frame.now / 33) : '', ns.i18n.version()].join('#');
+        chat && chat.banner ? `${chat.banner.id}:${chat.version}` : '', raid, frame.st.raid ? frame.st.raid.canLeave : '', loading ? Math.floor(frame.now / 33) : '',
+        draft, typing, sending, sendError, replyTo ? replyTo.id : '', D().signedIn(),
+        content.input ? `${content.input.note || ''}|${content.input.context ? content.input.context.label : ''}` : '', ns.i18n.version()].join('#');   // (a rule's countdown changes the note or the line over the field)
       return { model: m, key };
     }
     // A replay item with its "jump here" action (made once per item and kept: the style keeps
@@ -311,6 +512,13 @@
       if (!j || j.runs !== it.runs) { j = { ...it, actions: [{ id: 'jump', label: clock(it.offset) }] }; jumpCache.set(it, j); }
       return j;
     }
+    // A live message with its Reply button (kept the same way).
+    const replyCache = new WeakMap();
+    function withReply(it) {
+      let j = replyCache.get(it);
+      if (!j || j.runs !== it.runs) { j = { ...it, actions: [{ id: 'reply', label: tr('tw.chat.reply') }] }; replyCache.set(it, j); }
+      return j;
+    }
 
     // After a draw: keep the scroll where the style put it; at the end again, follow again.
     function afterDraw() {
@@ -319,8 +527,27 @@
     }
     function resume() { follow = true; frozen = null; unseen = 0; if (chat && chat.items.length > MAX_ITEMS) chat.items = chat.items.slice(-MAX_ITEMS); }
 
+    // The Commands menu (over the field's "!" button), while it's open: the channel's commands.
+    let lastSt = {};
+    function menu(control) {
+      if (control !== 'fieldbtn:commands' || !chat || chat.mode !== 'live') return null;
+      const list = commandsList(lastSt);
+      return { items: list.map(x => ({ id: x.word, text: `${x.word}\n${x.line}` })), note: list.length ? tr('tw.chat.cmdNote') : tr('tw.chat.noCommands'), width: 460 };
+    }
+
     function event(ev) {
       if (ev.type === 'newest') resume();
+      else if (ev.type === 'field') startTyping('letters');
+      else if (ev.type === 'emojis') startTyping('emoji');
+      else if (ev.type === 'send') sendDraft();
+      else if (ev.type === 'key') { if (typing) key(ev.value); }
+      else if (ev.type === 'reply') {                    // Reply on a message: the field replies to it
+        const it = chat && chat.items.find(x => x.id === ev.value);
+        if (it) { replyTo = { id: it.id, name: it.author, body: (it.runs || []).map(r => r.text || r.label || '').join('') }; startTyping('letters'); }
+      } else if (ev.type === 'unreply') replyTo = null;
+      else if (ev.type === 'fieldbtn' && ev.value === 'commands') host.openMenu('fieldbtn:commands');   // (the keyboard can stay up: the menu rises from this panel)
+      else if (ev.type === 'menu' && ev.menu === 'fieldbtn:commands') pickCommand(ev.value);
+      else if (ev.type === 'leaveraid') { if (host.actions.leaveRaid) host.actions.leaveRaid(); }
       else if (ev.type === 'jump') {                     // a replay message's time: the video jumps there
         const it = chat && chat.items.find(x => x.id === ev.value);
         if (it && it.offset != null && host.actions.seekVod) host.actions.seekVod(it.offset);
@@ -331,7 +558,7 @@
       }
     }
 
-    return { model, event, tick, afterDraw };
+    return { model, event, tick, afterDraw, menu };
   }
 
   ns.twVr = ns.twVr || {};

@@ -106,6 +106,14 @@
     return !!D().dig(d, 'user', 'self', 'follower');
   }
 
+  // When the signed-in user followed channel `login` (ms), or null (not following, or signed
+  // out): a followers-only chat can ask for a follow of some minutes.
+  async function followedAt(login) {
+    if (!D().signedIn()) return null;
+    const d = await D().gql('query($l: String!) { user(login: $l) { self { follower { followedAt } } } }', { l: login });
+    return Date.parse(D().dig(d, 'user', 'self', 'follower', 'followedAt')) || null;
+  }
+
   // The content warning over the player, or null: { text (Twitch's own words), labels
   // (the "It may contain: …" line) }; startWatching() presses its Start Watching.
   function contentGate() {
@@ -123,6 +131,20 @@
     if (!press('[aria-label="Claim Bonus"]')) return false;
     return until(() => !bonusReady(), 3000);
   }
+
+  // Leave Raid on Twitch's raid banner (while the channel you watch raids another). The
+  // banner's markup is unconfirmed (no raid seen in the audit: docs/twitch.md), so: a button
+  // inside something marked as a raid's whose text or label says leave, else a button
+  // reading "Leave Raid". canLeaveRaid(): is there one now; leaveRaid(): press it (true if
+  // pressed).
+  function raidLeaveButton() {
+    const buttons = [...document.querySelectorAll('button')].filter(visible);
+    const words = b => `${b.textContent || ''} ${b.getAttribute('aria-label') || ''} ${b.getAttribute('data-a-target') || ''}`;
+    return buttons.find(b => b.closest('[data-a-target*="raid" i], [data-test-selector*="raid" i], [class*="raid" i]') && /leave/i.test(words(b)))
+      || buttons.find(b => /^\s*leave raid\s*$/i.test(b.textContent || '')) || null;
+  }
+  const canLeaveRaid = () => !!raidLeaveButton();
+  function leaveRaid() { const b = raidLeaveButton(); if (b) b.click(); return !!b; }
 
   // Twitch's Low Latency setting (player Settings → Advanced). Twitch saves it in the page's
   // storage (`lowLatencyModeEnabled`, 'true' | 'false'; missing = on, Twitch's default), but its
@@ -182,7 +204,7 @@
 
   ns.twitchPage = {
     route, onChannelPlayer, navigate, onNavigate, press, until, logo,
-    canFollow, canUnfollow, follow, unfollow, isFollowing,
-    contentGate, startWatching, bonusReady, claimBonus, lowLatencySetting, setLowLatency,
+    canFollow, canUnfollow, follow, unfollow, isFollowing, followedAt,
+    contentGate, startWatching, bonusReady, claimBonus, lowLatencySetting, setLowLatency, canLeaveRaid, leaveRaid,
   };
 })(globalThis.__streamxr = globalThis.__streamxr || {});

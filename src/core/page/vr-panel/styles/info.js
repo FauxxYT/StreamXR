@@ -43,8 +43,11 @@
 //         support (show the Support button), input: null | { runs (what's typed: [{ text } |
 //         { image, label }]), placeholder, focused, canSend, note (a line instead of the field:
 //         why you can't chat), error (shown in the field's corner), emojiButton (a 😀 button
-//         between the field and Send: 'emojis'), context: null | { label } (a line over the
-//         field, e.g. "Replying to @name", with an x: 'unreply', as the thread's) },
+//         between the field and Send: 'emojis'), buttons (optional: [{ id, icon | text }], the
+//         site's own round buttons before it, e.g. a list of chat commands: 'fieldbtn:<id>'),
+//         context: null | { label } (a line over the
+//         field, e.g. "Replying to @name", with an x: 'unreply', as the thread's; close: false
+//         for no x: a line that only informs, e.g. the chat's rules) },
 //         xp: null | { label }
 //         (a 👑 pill at the right of the tab row), fans: null | { title, loading, error, empty,
 //         rows: [fan], you: fan | null } (a ranked list instead of the messages, with a back
@@ -52,7 +55,7 @@
 //       { kind: 'message', text, spinner } }
 //   Control ids: 'tab:<id>', 'page:prev', 'page:next', 'row:<index>' (paged / rows),
 //   'link:<index in links>', 'pill:<id>', 'time:<seconds>', 'children:<thread>', 'fold:<at>' (thread.js),
-//   'more:<thread>', 'newest', 'react:<id>', 'field', 'send' (chat, and thread with an input), 'emojis' (chat),
+//   'more:<thread>', 'newest', 'react:<id>', 'field', 'send' (chat, and thread with an input), 'emojis', 'fieldbtn:<id>' (chat),
 //   'msg:<item id>', '<action id>:<item id>', '<card button id>:<item id>' (chat rows: chat.js), 'unreply' (thread and chat), 'support', 'fans', 'fansBack' (chat), 'text' (anywhere else in a scrolling area: a trigger
 //   drag can start there), plus the footer slot's own ids.
 //   Scrolling: scrollAt(u, v), maxScroll(), shownScroll() (after clamping / following),
@@ -342,14 +345,15 @@
     }
 
     // What a message field is for ("Replying to @name"), on a row just over it (the field at
-    // fieldY), with an x cancelling it ('unreply'); a thread's field and a chat's. Returns the
-    // height it took (0 without a context).
+    // fieldY), with an x cancelling it ('unreply'; context.close === false: no x, a line that
+    // only informs, e.g. the chat's rules); a thread's field and a chat's. Returns the height it
+    // took (0 without a context).
     function drawFieldContext(context, fieldY, ui) {
       if (!context) return 0;
-      const y = fieldY - CONTEXT.h - 4, mid = y + CONTEXT.h / 2;
-      ns.vrKit.button(g, regions, 'unreply', W - PAD - CONTEXT.h, y, CONTEXT.h, CONTEXT.h, { icon: 'close', kind: 'tonal' }, ui);
+      const y = fieldY - CONTEXT.h - 4, mid = y + CONTEXT.h / 2, closable = context.close !== false;
+      if (closable) ns.vrKit.button(g, regions, 'unreply', W - PAD - CONTEXT.h, y, CONTEXT.h, CONTEXT.h, { icon: 'close', kind: 'tonal' }, ui);
       g.fillStyle = P.onSurfaceVariant; g.font = `20px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
-      g.fillText(wrap(g, context.label, W - PAD * 2 - CONTEXT.h - 48, 1)[0] || '', PAD + 24, mid + 1);
+      g.fillText(wrap(g, context.label, W - PAD * 2 - (closable ? CONTEXT.h : 0) - 48, 1)[0] || '', PAD + 24, mid + 1);
       return CONTEXT.h + 4;
     }
 
@@ -363,7 +367,8 @@
         ns.vrKit.wrap(g, inp.note, W - PAD * 2, 2).forEach((line, i, all) => g.fillText(line, PAD, y + INPUT.h / 2 + (i - (all.length - 1) / 2) * 26));
         return;
       }
-      const emojiW = inp.emojiButton ? INPUT.btnH + INPUT.gap : 0;   // (the field shortens for it)
+      const extra = inp.buttons || [];                       // (the site's own round buttons, before the emoji button)
+      const emojiW = (inp.emojiButton ? INPUT.btnH + INPUT.gap : 0) + extra.length * (INPUT.btnH + INPUT.gap);   // (the field shortens for them)
       const fw = W - PAD * 2 - INPUT.sendW - INPUT.gap - emojiW, r = INPUT.h / 2;
       regions.push({ id: 'field', x: PAD, y, w: fw, h: INPUT.h });
       g.fillStyle = P.surfaceContainerHighest; roundRect(g, PAD, y, fw, INPUT.h, r); g.fill();
@@ -381,8 +386,18 @@
         g.fillStyle = P.error; g.font = `18px ${FONT}`; g.textAlign = 'right'; g.textBaseline = 'middle';
         g.fillText(inp.error, PAD + fw - 24, mid + 1);
       }
+      let bx = PAD + fw + INPUT.gap;
+      for (const b of extra) {                               // the site's buttons: an icon, or a short text (e.g. "!")
+        const by = y + (INPUT.h - INPUT.btnH) / 2;
+        ns.vrKit.button(g, regions, `fieldbtn:${b.id}`, bx, by, INPUT.btnH, INPUT.btnH, { kind: 'tonal', icon: b.icon }, ui);
+        if (!b.icon) {
+          g.font = `700 28px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = P.onSecondaryContainer;
+          g.fillText(b.text || '', bx + INPUT.btnH / 2, by + INPUT.btnH / 2 + 1);
+        }
+        bx += INPUT.btnH + INPUT.gap;
+      }
       if (inp.emojiButton) {                                 // the emoji button, drawn as the reactions are
-        const bx = PAD + fw + INPUT.gap, by = y + (INPUT.h - INPUT.btnH) / 2;
+        const by = y + (INPUT.h - INPUT.btnH) / 2;
         ns.vrKit.button(g, regions, 'emojis', bx, by, INPUT.btnH, INPUT.btnH, { kind: 'tonal' }, ui);
         g.font = `30px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = P.onSurface;
         g.fillText('😀', bx + INPUT.btnH / 2, by + INPUT.btnH / 2 + 2);
