@@ -4,24 +4,30 @@ What StreamXR's More like this panel (`src/sites/twitch/page/provider/recs.js`),
 and Settings cover, from least to most work. The plan is in [twitch.md](../twitch.md)
 ("Panels plan", build step 6). Tick items off when they work in VR.
 
-## More like this (1.0.27, to test in the headset)
+## More like this (1.0.27; works in the headset, 2026-11-10)
 
-- [ ] A live stream: "Viewers also watch" (Twitch's own five for this channel, from its side
+- [x] A live stream: "Viewers also watch" (Twitch's own five for this channel, from its side
       menu) and "More in <category>" (the category's live streams by viewers, this one left
       out).
-- [ ] A VOD or a clip: "More from <channel>" (its other videos, newest first).
-- [ ] A card opens it in Twitch's page (VR follows); the lists follow what's playing.
+- [x] A VOD or a clip: "More from <channel>" (its other videos, newest first).
+- [x] A card opens it in Twitch's page (VR follows); the lists follow what's playing.
 
-## Following (1.0.28, to test in the headset; signed in)
+## Following (1.0.28; works in the headset, 2026-11-10; signed in)
 
-- [ ] Live, Videos, Categories, Channels (the page's saved queries) and Notifications (a
+- [x] Live, Videos, Categories, Channels (the page's saved queries) and Notifications (a
       notification leading to a Twitch page opens it; a category opens in Browse, a channel in
       the Channel panel).
-- [ ] "X is live" note in VR with an Open button (through an extra's teaser until S16).
+- [ ] "X is live" note (1.0.30, to test): a followed channel going live (checked every minute)
+      shows a "Live now" button on the controls panel for 12 s with the stream's card above it
+      (a site button's teaser, until S16); either opens the stream.
 
-## Settings (next)
+## Settings (1.0.29; works in the headset, 2026-11-10)
 
-- [ ] The Chat tab (twitch.md, "Chat settings in VR").
+- [x] The Chat tab (Twitch's own page showing the saved values: not checked yet): Hide filtered messages and its four kinds, Replies (Expanded / Minimum),
+      Timestamps, Readable name colors (StreamXR's own), GIFs in chat; Twitch's saved where
+      Twitch keeps them, and the chat follows them at once.
+- [ ] Still to come (they need more than a setting): chat text size (a shell option for the
+      chat's size), animated emotes and GIFs (S8), message effects, the leaderboard line (S5).
 
 ## Deferred
 

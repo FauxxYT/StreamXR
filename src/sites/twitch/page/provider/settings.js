@@ -1,16 +1,24 @@
 // Twitch's "Settings" panel: the shell's shared Settings panel (streamxr/page/settings-panel.js:
 // 2D Cinema, Appearance, Safe zone, Auto-hide, Laser, Keyboard, Language) with Twitch's own
-// tab before them:
+// tabs before them:
 //   Playback:  Low latency (Twitch's own player setting: live streams closer to real time);
 //              shown on live streams only (a VOD has no such setting on Twitch).
-// More Twitch tabs (Chat) come with their panels (docs/twitch.md, "Panels plan"). A panel
-// controller: see panels.js.
-//   frame.st used: playback: { lowLatency } (the provider's), and the shell tabs' (viewSettings).
-//   actions used: setLowLatency(on), and the cinema tab's.
+//   Chat:      Twitch's chat settings, the ones VR shows (docs/twitch.md, "Chat settings in
+//              VR"): hiding filtered messages (Twitch's chat filters, in every channel) and its
+//              four kinds (faded while it's off), replies (Expanded / Minimum), timestamps,
+//              readable name colors (StreamXR's own), GIFs in chat. Twitch's are saved where
+//              Twitch keeps them (twitchChat.saveSetting), so its page shows them next time.
+// A panel controller: see panels.js.
+//   frame.st used: playback: { lowLatency }, chatSettings (the provider's), and the shell
+//   tabs' (viewSettings).
+//   actions used: setLowLatency(on), setChatSetting(name, value), and the cinema tab's.
 (function (ns) {
   'use strict';
 
   const tr = (key, vars) => ns.i18n.t(key, vars);   // words in the interface language (strings-en.js)
+  // The chat filter's four kinds, in Twitch's order: discrimination (I), sexually explicit (S),
+  // hostility / harassment (A), profanity (P).
+  const KINDS = ['I', 'S', 'A', 'P'];
 
   function create(host) {
     const tabs = [
@@ -25,6 +33,27 @@
         event: (ev, st, actions) => {
           const p = st.playback || {};
           if (ev.type === 'switch' && ev.value === 'lowLatency') actions.setLowLatency(!p.lowLatency);
+          else return false;
+          return true;
+        } },
+      { id: 'twchat', icon: 'chat_bubble', label: () => tr('tw.settings.chat'),
+        shown: st => !!st.chatSettings,
+        content: st => {
+          const c = st.chatSettings;
+          return { kind: 'rows', rows: [
+            { label: tr('tw.settings.filter'), hint: tr('tw.settings.filterHint'), control: { type: 'switch', id: 'filter', on: c.filter } },
+            ...KINDS.map(k => ({ label: tr(`tw.settings.filter.${k}`), dim: !c.filter, control: { type: 'switch', id: `kind${k}`, on: !!c.filterKinds[k], enabled: c.filter } })),
+            { label: tr('tw.settings.replies'), hint: tr(`tw.settings.replies.${c.replies}Hint`), control: { type: 'stepper', id: 'replies', text: tr(`tw.settings.replies.${c.replies}`) } },
+            { label: tr('tw.settings.timestamps'), control: { type: 'switch', id: 'timestamps', on: c.timestamps } },
+            { label: tr('tw.settings.readable'), hint: tr('tw.settings.readableHint'), control: { type: 'switch', id: 'readable', on: c.readable } },
+            { label: tr('tw.settings.gifs'), control: { type: 'switch', id: 'gifs', on: c.gifs } },
+          ] };
+        },
+        event: (ev, st, actions) => {
+          const c = st.chatSettings || {}, v = ev.value;
+          if (ev.type === 'switch' && /^kind[ISAP]$/.test(v)) actions.setChatSetting('filterKinds', { [v.slice(4)]: !c.filterKinds[v.slice(4)] });
+          else if (ev.type === 'switch' && ['filter', 'timestamps', 'readable', 'gifs'].includes(v)) actions.setChatSetting(v, !c[v]);
+          else if ((ev.type === 'prev' || ev.type === 'next') && v === 'replies') actions.setChatSetting('replies', c.replies === 'minimum' ? 'expanded' : 'minimum');
           else return false;
           return true;
         } },

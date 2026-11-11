@@ -148,6 +148,9 @@
     // The page's own screens and buttons, read a few times a second.
     const gate = cached(() => page.contentGate(), 300, null);
     const raidLeavable = cached(() => page.canLeaveRaid(), 500, false);   // (Twitch's Leave Raid button is on the page)
+    // The viewer's chat settings (Twitch's own, twitchChat.settings(), plus StreamXR's readable name
+    // colors: on unless switched off here), for the Chat panel and Settings' Chat tab.
+    const chatSettings = cached(() => ({ ...ns.twitchChat.settings(), readable: ns.storage.get('twReadableColors') !== 'false' }), 500, null);
     const followUi = cached(() => ({ can: page.canFollow(), on: page.canUnfollow() }), 300, { can: false, on: false });
     let followBusy = false, lowLatency = null;          // (the Low latency switch: what was asked, while Twitch's switch is being pressed)
 
@@ -327,6 +330,39 @@
       return null;
     }
 
+    // "<channel> is live": a followed channel going live (signed in). Every LIVE_CHECK_MS the
+    // followed channels live now (twitchBrowse.followedLive) are compared with the last look
+    // (the first look is only the starting point: no notes for channels already live when VR
+    // starts); each one new to the list is a note, one at a time for NOTE_MS: a "Live now"
+    // button on the controls panel with the stream's card floating above it (a site button's
+    // teaser, until the shell has notes of its own: docs/twitch.md, S16); pressing either opens
+    // the stream. The channel playing now gets no note.
+    const LIVE_CHECK_MS = 60000, NOTE_MS = 12000;
+    const liveNotes = { known: null, queue: [], shown: null, until: 0, at: -Infinity, busy: false };
+    function followLive(now, playingLogin) {
+      const L = liveNotes;
+      if (D().signedIn() && !L.busy && now - L.at > LIVE_CHECK_MS) {
+        L.busy = true; L.at = now;
+        ns.twitchBrowse.followedLive().then(list => {
+          const logins = new Set(list.map(s => s.channel && s.channel.login).filter(Boolean));
+          if (L.known) for (const s of list) if (s.channel && !L.known.has(s.channel.login)) L.queue.push(s);
+          L.known = logins;
+        }, err => ns.log.warn('[streamxr] Twitch followed channels unavailable:', err && err.message || err)).then(() => { L.busy = false; });
+      }
+      if (L.shown && now > L.until) L.shown = null;
+      while (!L.shown && L.queue.length) {
+        const s = L.queue.shift();
+        if (s.channel.login !== playingLogin) { L.shown = s; L.until = now + NOTE_MS; }
+      }
+      return L.shown;
+    }
+    function liveNoteButton(s) {
+      return { id: 'golive', icon: 'notifications_active', label: tr('tw.live.button'),
+        teaser: { label: tr('tw.live.isLive', { name: s.channel.name }),
+          card: { title: s.title, thumb: s.preview, flags: [{ text: tr('tw.channel.live'), bg: '#E91916', fg: '#FFFFFF', dot: true }],
+            avatar: s.channel.avatar, avatarName: s.channel.name, lines: [{ text: [s.channel.name, s.game && s.game.name].filter(Boolean).join('  ·  ') }] } } };
+    }
+
     let last = { it: null, d: null };                    // (what state() saw last, for onControl)
     function state() {
       const w = watchedNow(), d = infoFor(w);
@@ -334,6 +370,7 @@
       const it = describe(w, d), ad = it.blocked ? null : adNow();
       last = { it, d };
       followRaids(it.live && it.channel ? it.channel.id : null);
+      const note = followLive(performance.now(), it.channel ? it.channel.login : (w && w.login) || '');   // ("<channel> is live")
       const vod = w && w.kind === 'vod', paused = twitch.isPaused();
       const position = vod ? twitch.position() : 0, length = vod ? (twitch.duration() || (d && d.vod ? d.vod.length : 0)) : 0;
       // A live stream: no rewinding (Twitch has none), so -10 s / +10 s and the stick are off;
@@ -350,7 +387,7 @@
         volume: twitch.player() && !it.blocked ? { level: twitch.volume(), muted: twitch.isMuted() } : null,   // (a clip's own player isn't the one shown)
         chapters: d && d.kind === 'vod' && d.vod ? d.vod.chapters.map(c => ({ title: c.title, start: c.start })) : [], heatmap: [],
         nowPlaying: nowPlaying(it, ad),
-        extras: { left: [], right: [], seek: null },
+        extras: { left: [], right: note && !ad ? [liveNoteButton(note)] : [], seek: null },   // (the "is live" note's button, while it shows)
         // For Twitch's panels (Settings):
         playback: { lowLatency: lowLatency == null ? page.lowLatencySetting() : lowLatency },
         watched: w, details: d,
@@ -359,6 +396,7 @@
         // (whether you follow this channel, from Twitch's Follow button: null when it isn't shown or signed out)
         following: (() => { const f = followUi(); return D().signedIn() && (f.can || f.on) ? f.on : null; })(),
         signedIn: D().signedIn(),                          // (the Following panel shows only then)
+        chatSettings: chatSettings(),
       };
       if (it.none) return { ...st, time: 0, duration: 0, paused: true, live: null, buffered: null, chapters: [], ad: null, chat: null };
       // A clip (played in its VOD): only the clip's part, from 0 to its length.
@@ -413,11 +451,24 @@
       unfollow: () => page.unfollow().finally(() => followUi.reset()),
       // Twitch's own panels (settings.js).
       // (through Twitch's own switch, so its menu and saved setting agree; if that fails, the player alone)
+      // A chat setting changed in Settings' Chat tab: Twitch's own saved where Twitch keeps it,
+      // readable name colors in StreamXR's storage.
+      setChatSetting: (name, value) => {
+        if (name === 'readable') ns.storage.set('twReadableColors', String(!!value));
+        else ns.twitchChat.saveSetting(name, value);
+        chatSettings.reset();
+      },
       setLowLatency: on => {
         lowLatency = !!on;
         page.setLowLatency(!!on).then(ok => { if (!ok) twitch.setLowLatency(!!on); }, () => twitch.setLowLatency(!!on)).finally(() => { lowLatency = null; });
       },
       signedIn: () => D().signedIn(),
+      // The controls panel's site buttons: the "is live" note's (the button or its card) opens that stream.
+      extra: id => {
+        if (id !== 'golive' || !liveNotes.shown) return;
+        page.navigate(`/${liveNotes.shown.channel.login}`);
+        liveNotes.shown = null;
+      },
     };
 
     activeActions = actions;                             // (the controller buttons go through these too: a clip's rules)

@@ -287,6 +287,36 @@
         highlighted: false, effect: null, reward: null, reply: null, shared: null, time: Date.parse(n.startsAt) || 0 } };
   }
 
+  // ---------------------------------------------------------------- the viewer's chat settings
+  // Twitch keeps them in the page's localStorage (this browser, not the account; checked
+  // 2026-11-10): `chatSettings` (JSON: viewerChatFilterEnabled, viewerChatFilterSettings { A, I,
+  // P, S }, repliesAppearancePreference 'expanded' | 'minimum', showTimestamps,
+  // enableMessageEffects, fontSizePreference …) and separate 'true' / 'false' keys
+  // (gifsEnabled, emoteAnimationsEnabled, gifAnimationsEnabled). settings() reads them, with
+  // Twitch's defaults; saveSetting(name, value) writes one back the same way, so Twitch's page
+  // shows it the next time it loads. Names: filter, filterKinds ({ A, I, S, P }), replies,
+  // timestamps, gifs.
+  const CHAT_DEFAULTS = { viewerChatFilterEnabled: false, viewerChatFilterSettings: { A: true, I: true, P: false, S: true }, repliesAppearancePreference: 'expanded', showTimestamps: false };
+  function chatSettingsRaw() { try { return { ...CHAT_DEFAULTS, ...(JSON.parse(localStorage.getItem('chatSettings') || '{}') || {}) }; } catch (_) { return { ...CHAT_DEFAULTS }; } }
+  const flagKey = k => { try { return localStorage.getItem(k) !== 'false'; } catch (_) { return true; } };   // (missing: on, Twitch's default)
+  function settings() {
+    const c = chatSettingsRaw();
+    return { filter: !!c.viewerChatFilterEnabled, filterKinds: { ...CHAT_DEFAULTS.viewerChatFilterSettings, ...(c.viewerChatFilterSettings || {}) },
+      replies: c.repliesAppearancePreference === 'minimum' ? 'minimum' : 'expanded', timestamps: !!c.showTimestamps, gifs: flagKey('gifsEnabled') };
+  }
+  function saveSetting(name, value) {
+    try {
+      if (name === 'gifs') { localStorage.setItem('gifsEnabled', String(!!value)); return; }
+      const c = chatSettingsRaw();
+      if (name === 'filter') c.viewerChatFilterEnabled = !!value;
+      else if (name === 'filterKinds') c.viewerChatFilterSettings = { ...c.viewerChatFilterSettings, ...value };
+      else if (name === 'replies') c.repliesAppearancePreference = value === 'minimum' ? 'minimum' : 'expanded';
+      else if (name === 'timestamps') c.showTimestamps = !!value;
+      else return;
+      localStorage.setItem('chatSettings', JSON.stringify(c));
+    } catch (_) { /* storage blocked: the change holds for this session only (the caller keeps it) */ }
+  }
+
   // The signed-in user's blocked users' ids (their messages are hidden), or [] signed out.
   async function blocked() {
     if (!D().signedIn()) return [];
@@ -318,5 +348,5 @@
     }) };
   }
 
-  ns.twitchChat = { parseLine, toMessage, pieces, connect, history, badges, emoteSets, cheermotes, cheerImage, pinned, blocked, replay };
+  ns.twitchChat = { parseLine, toMessage, pieces, connect, history, badges, emoteSets, cheermotes, cheerImage, pinned, blocked, replay, settings, saveSetting };
 })(globalThis.__streamxr = globalThis.__streamxr || {});

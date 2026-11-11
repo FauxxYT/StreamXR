@@ -23,6 +23,9 @@
     'tw.panel.search': 'Search',
     'tw.panel.recs': 'More like this',
     'tw.panel.following': 'Following',
+    // A followed channel going live (a button on the controls panel, its card floating above it).
+    'tw.live.button': 'Live now',
+    'tw.live.isLive': '{name} is live',
 
     // Following.
     'tw.following.live': 'Live',
@@ -223,6 +226,22 @@
     // Settings → Playback.
     'tw.settings.playback': 'Playback',
     'tw.settings.lowLatency': 'Low latency',
+    'tw.settings.chat': 'Chat',
+    'tw.settings.filter': 'Hide filtered messages',
+    'tw.settings.filterHint': 'Twitch’s chat filters, in every channel',
+    'tw.settings.filter.I': 'Discrimination',
+    'tw.settings.filter.S': 'Sexually explicit language',
+    'tw.settings.filter.A': 'Hostility',
+    'tw.settings.filter.P': 'Profanity',
+    'tw.settings.replies': 'Replies in chat',
+    'tw.settings.replies.expanded': 'Expanded',
+    'tw.settings.replies.minimum': 'Minimum',
+    'tw.settings.replies.expandedHint': 'Always show what a reply answers',
+    'tw.settings.replies.minimumHint': 'Only for replies to you and yours',
+    'tw.settings.timestamps': 'Timestamps',
+    'tw.settings.readable': 'Readable name colors',
+    'tw.settings.readableHint': 'Lighten names too dark to read',
+    'tw.settings.gifs': 'GIFs in chat',
     'tw.settings.lowLatencyHint': 'Live streams play closer to real time (Twitch’s own setting)',
 
     // Settings → Appearance → Colors.

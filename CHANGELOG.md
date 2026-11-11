@@ -29,6 +29,31 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   Frame's tips, for the Skip Helper, whose README steps now cover the PC and the Frame
   separately.
 
+## 1.0.30
+
+### Added
+- Twitch (development only): **"<channel> is live"**. While you're signed in, VR checks every
+  minute which followed channels are live; one that has just gone live gets a **Live now**
+  button on the controls panel for 12 seconds, with its stream's card floating above it ("X is
+  live"); pressing either opens the stream. The first check is only the starting point (no
+  notes for channels already live when VR starts); several queue up; the channel playing
+  gets none. It uses a site button's teaser until the shell has notes of its own (S16).
+
+## 1.0.29
+
+### Added
+- Twitch (development only): **Settings → Chat**: Hide filtered messages (Twitch's chat
+  filters) and its four kinds (Discrimination, Sexually explicit language, Hostility,
+  Profanity; faded while it's off), Replies in chat (Expanded / Minimum), Timestamps,
+  Readable name colors, GIFs in chat. VR starts from Twitch's own settings and saves changes
+  back where Twitch keeps them (`localStorage` `chatSettings`, `gifsEnabled`), so Twitch's page
+  shows them next time; readable name colors are StreamXR's own (Twitch's is an account
+  setting). The chat follows them at once: filtered messages left out (by Twitch's own
+  `flags`), "Replying to" only on replies to you and yours at Minimum, the time before each
+  name, names in their own color, a GIF shown as its words.
+- Not yet (each needs more than a setting): the chat text size, animated emotes and GIFs,
+  message effects, the leaderboard line.
+
 ## 1.0.28
 
 ### Added

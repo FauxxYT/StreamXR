@@ -48,10 +48,12 @@
     '#DAA520', '#D2691E', '#5F9EA0', '#1E90FF', '#FF69B4', '#8A2BE2', '#00FF7F'];
   const hashOf = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
   const readableCache = new Map();
+  // A name's own color ('#rrggbb'): the user's, else Twitch's default for them.
+  const rawColor = user => (/^#[0-9a-f]{6}$/i.test(user.color || '') ? user.color.toUpperCase() : DEFAULT_COLORS[hashOf(user.login || user.name) % DEFAULT_COLORS.length]);
   // A name's color, lightened toward white until it reads on the dark panel (as Twitch's
   // "Readable colors" does): '#rrggbb'.
   function nameColor(user) {
-    const hex = /^#[0-9a-f]{6}$/i.test(user.color || '') ? user.color.toUpperCase() : DEFAULT_COLORS[hashOf(user.login || user.name) % DEFAULT_COLORS.length];
+    const hex = rawColor(user);
     if (readableCache.has(hex)) return readableCache.get(hex);
     let [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
     const lum = () => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
@@ -94,7 +96,7 @@
       const out = [];
       for (const p of C().pieces(msg)) {
         if (p.emote) out.push({ image: D().emoteUrl(p.emote, 2), label: p.label });
-        else if (p.gif) out.push({ image: String(p.gif).replace(/giphy\.gif(\?|$)/, 'giphy_s.gif$1'), label: p.label });   // (a still picture of it)
+        else if (p.gif) out.push({ image: String(p.gif).replace(/giphy\.gif(\?|$)/, 'giphy_s.gif$1'), label: p.label, gif: true });   // (a still picture of it)
         else if (msg.bits && c.cheers) {
           for (const word of p.text.split(/(\s+)/)) {
             const ch = word.trim() && C().cheerImage(c.cheers, word);
@@ -108,8 +110,12 @@
     function itemOf(msg, c) {
       const badges = [];
       for (const b of msg.badges || []) { const pic = c.badges && c.badges.get(`${b.setID}/${b.version}`); if (pic && pic.image) badges.push({ image: pic.image }); }
+      // (also kept for the chat settings: the name's own color, the filter's kinds, who it
+      // replies to, who wrote it, when: present())
       const it = { id: msg.id || `x${Math.random()}`, userId: msg.user ? msg.user.id : '', author: msg.user ? msg.user.name : '', avatar: false,
-        nameColor: msg.user ? nameColor(msg.user) : null, badges, runs: runsOf(msg, c), offset: msg.offset };
+        nameColor: msg.user ? nameColor(msg.user) : null, rawColor: msg.user ? rawColor(msg.user) : null, badges, runs: runsOf(msg, c), offset: msg.offset,
+        flags: msg.flags || [], replyLogin: msg.reply ? String(msg.reply.login || '').toLowerCase() : '', login: msg.user ? String(msg.user.login || '').toLowerCase() : '',
+        time: msg.time || 0 };
       if (msg.kind === 'event') {
         const type = msg.type, system = msg.system || '';
         const words = it.runs.length ? [{ text: system }, { text: '   ' }, ...it.runs] : [{ text: system }];
@@ -122,7 +128,36 @@
       if (msg.highlighted) return { ...it, kind: 'card', card: { color: PURPLE, onColor: ON, title: tr('tw.chat.highlighted') } };
       const context = msg.reply ? { label: tr('tw.chat.replyingTo', { name: msg.reply.name || msg.reply.login, text: msg.reply.body || '' }) }
         : msg.first ? { label: tr('tw.chat.firstMessage') } : null;
-      return { ...it, kind: 'text', context };
+      return { ...it, kind: 'text', context, isReply: !!msg.reply };
+    }
+
+    // ---------------------------------------------------------- the viewer's chat settings
+    // An item as the viewer's chat settings show it (st.chatSettings: Twitch's own, plus
+    // readable name colors): left out when Twitch's chat filter is on and the message carries
+    // one of the kinds chosen (its flags); with Replies at Minimum, the "Replying to" line only
+    // on replies to you and yours; the time first (a grey pill) with Timestamps on; the name's
+    // own color with readable colors off; a GIF as its words with GIFs off. Made once per item
+    // and settings (the style keeps each item's layout by its object). -> item | null.
+    const presented = new WeakMap();
+    function present(it, s) {
+      if (!s || !it || it.kind === 'notice') return it;
+      const me = chat && chat.me ? String(chat.me.name || '').toLowerCase() : '';
+      if (s.filter && (it.flags || []).some(k => s.filterKinds[k])) return null;
+      const sig = `${s.replies}|${s.timestamps}|${s.readable}|${s.gifs}|${me}`;
+      const hit = presented.get(it);
+      if (hit && hit.sig === sig) return hit.out;
+      let out = it;
+      const change = fields => { out = out === it ? { ...it, ...fields } : Object.assign(out, fields); };
+      if (s.replies === 'minimum' && it.isReply && it.replyLogin !== me && it.login !== me) change({ context: null });
+      if (s.timestamps && it.time) {
+        let t = '';
+        try { t = new Date(it.time).toLocaleTimeString(ns.i18n.current(), { hour: 'numeric', minute: '2-digit' }); } catch (_) { /* no time */ }
+        if (t) change({ rank: { title: t, bg: 'rgba(0,0,0,0)', fg: '#ADADB8' } });
+      }
+      if (!s.readable && it.rawColor) change({ nameColor: it.rawColor });
+      if (!s.gifs && (it.runs || []).some(r => r.gif)) change({ runs: it.runs.map(r => (r.gif ? { text: r.label } : r)) });
+      presented.set(it, { sig, out });
+      return out;
     }
     const noticeItem = text => ({ id: `n${Math.random()}`, kind: 'notice', runs: [{ text }] });
 
@@ -485,6 +520,7 @@
       else if (chat.status === 'error' && !chat.items.length) content = { kind: 'message', text: tr('tw.chat.error') };
       else {
         let items = follow ? chat.items : (frozen || chat.items);
+        items = items.map(it => present(it, frame.st.chatSettings)).filter(Boolean);   // (the viewer's chat settings)
         // (a replay: each message's time in the video as a "jump here" button, while pointed at)
         if (replay && !info.clip) items = items.map(it => (it.offset != null && it.kind !== 'notice' ? withJump(it) : it));
         // (live, signed in: Reply on a pointed-at message)
@@ -500,7 +536,7 @@
       const raid = frame.st.raid ? Math.ceil((frame.st.raid.endsAt - Date.now()) / 1000) : '';
       const key = [tabs[0].label, chat ? `${chat.key}:${chat.status}:${follow ? chat.version : 'paused'}` : '', follow, unseen, Math.round(scroll),
         chat && chat.banner ? `${chat.banner.id}:${chat.version}` : '', raid, frame.st.raid ? frame.st.raid.canLeave : '', loading ? Math.floor(frame.now / 33) : '',
-        draft, typing, sending, sendError, replyTo ? replyTo.id : '', D().signedIn(),
+        draft, typing, sending, sendError, replyTo ? replyTo.id : '', D().signedIn(), JSON.stringify(frame.st.chatSettings || null),
         content.input ? `${content.input.note || ''}|${content.input.context ? content.input.context.label : ''}` : '', ns.i18n.version()].join('#');   // (a rule's countdown changes the note or the line over the field)
       return { model: m, key };
     }
