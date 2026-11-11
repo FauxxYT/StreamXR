@@ -2,7 +2,8 @@
 //   Stream (a live stream: its title, category, tags, content labels, when it started; an
 //     offline channel: its last stream; a VOD: "Video", its title, views, date, length,
 //     category and kind), with the channels streaming together (Stream Together) as small tiles
-//     after it: picking one opens their stream.
+//     after it: picking one opens their stream. The category and each tag are links: they open
+//     the Browse panel on that category, or on live channels with that tag.
 //   Chapters (a VOD with chapters): the category changes, each a row that jumps there; the
 //     playing one outlined.
 //   Channel: the channel's description, followers, team, its active goals with progress, the
@@ -36,7 +37,7 @@
     // Extras for the channel shown, loaded in the background: { login, at (ms), goals,
     // schedule, partners, busy, version }.
     let extra = { login: '', at: -Infinity, goals: [], schedule: [], partners: [], busy: false, version: 0 };
-    let lastChapters = [], lastPeople = [];
+    let lastChapters = [], lastPeople = [], lastLinks = [];   // (what the last draw showed, for its clicks)
 
     function loadExtra(ch) {
       if (!ch) return;
@@ -53,7 +54,6 @@
 
     // The Stream tab's text (live, offline, or a VOD).
     function streamText(d, ch) {
-      const lines = [];
       if (d.kind === 'vod' && d.vod) {
         const v = d.vod, kind = { ARCHIVE: 'tw.about.pastBroadcast', HIGHLIGHT: 'tw.about.highlight', UPLOAD: 'tw.about.upload', PAST_PREMIERE: 'tw.about.premiere' }[v.type];
         return { header: [ns.vrKit.viewsText(whole(v.views)), v.publishedAt ? date(v.publishedAt) : '', clock(v.length)].filter(Boolean).join('  ·  '),
@@ -65,13 +65,27 @@
         return { header: tr('tw.offline'), text: last ? [tr('tw.about.lastStream'), last.title, last.game ? tr('tw.about.category', { name: last.game }) : '',
           last.startedAt ? tr('tw.about.streamedOn', { date: dateTime(last.startedAt) }) : ''].filter(Boolean).join('\n') : '' };
       }
-      lines.push(s.title, '');
-      if (s.game) lines.push(tr('tw.about.category', { name: s.game.name }));
-      if (s.tags && s.tags.length) lines.push(tr('tw.about.tags', { tags: s.tags.join(', ') }));
-      if (s.labels && s.labels.length) lines.push(tr('tw.about.labels', { labels: s.labels.map(l => l.name).join(', ') }));
-      if (s.startedAt) lines.push(tr('tw.about.started', { date: dateTime(s.startedAt) }));
+      // (the category and each tag are links: they open the Browse panel on them)
+      let text = '';
+      const links = [];
+      const line = (t, words = []) => {
+        if (text) text += '\n';
+        let from = 0;
+        for (const w of words) {
+          const i = t.indexOf(w.text, from);
+          if (i < 0) continue;
+          links.push({ start: text.length + i, length: w.text.length, clickable: true, open: w.open });
+          from = i + w.text.length;
+        }
+        text += t;
+      };
+      line(s.title); line('');
+      if (s.game) line(tr('tw.about.category', { name: s.game.name }), [{ text: s.game.name, open: { category: s.game.slug, name: s.game.name } }]);
+      if (s.tags && s.tags.length) line(tr('tw.about.tags', { tags: s.tags.join(', ') }), s.tags.map(t => ({ text: t, open: { tag: t } })));
+      if (s.labels && s.labels.length) line(tr('tw.about.labels', { labels: s.labels.map(l => l.name).join(', ') }));
+      if (s.startedAt) line(tr('tw.about.started', { date: dateTime(s.startedAt) }));
       return { header: [ns.vrKit.viewsText(whole(s.viewers), true), s.startedAt ? tr('tw.liveFor', { time: clock((Date.now() - s.startedAt) / 1000) }) : ''].filter(Boolean).join('  ·  '),
-        text: lines.join('\n') };
+        text, links };
     }
 
     // The Channel tab's text, in sections, each with a bold title: { text, headings: [{ start,
@@ -176,7 +190,8 @@
       }
       else {
         const s = streamText(d, ch);
-        content = { kind: 'text', header: s.header, text: s.text, links: [], emptyText: tr('tw.about.noInfo'),
+        lastLinks = s.links || [];
+        content = { kind: 'text', header: s.header, text: s.text, links: lastLinks.map(k => ({ start: k.start, length: k.length, clickable: true })), emptyText: tr('tw.about.noInfo'),
           people: people.map(p => ({ name: p.name, avatar: p.avatar, line: p.viewers ? ns.vrKit.viewsText(whole(p.viewers), true) : '' })),
           peopleTitle: people.length ? tr('tw.about.together') : '' };
       }
@@ -194,6 +209,12 @@
       else if (ev.type === 'page') page = v === 'next' ? page + 1 : Math.max(0, page - 1);
       else if (ev.type === 'row') { const c = lastChapters[+v]; if (c && actions.seekVod) actions.seekVod(c.start); }
       else if (ev.type === 'person') { const p = lastPeople[+v]; if (p && actions.navigate) actions.navigate(`/${p.login}`); }
+      else if (ev.type === 'link') {                     // the category or a tag: the Browse panel on it
+        const k = lastLinks[+v], b = host.panel('browse');
+        if (!k || !b) return;
+        if (k.open.category) b.openCategory(k.open.category, k.open.name);
+        else if (k.open.tag) b.openTag(k.open.tag);
+      }
       else if (ev.type === 'scroll' && shownTab in scroll) scroll[shownTab] = Math.max(0, Math.min(host.style.maxScroll(), v));
     }
 

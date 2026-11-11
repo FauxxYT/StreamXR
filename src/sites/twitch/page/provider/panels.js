@@ -2,8 +2,8 @@
 // the style each one uses, its size and the controller that fills it. The registration and
 // controller interface is described in src/sites/youtube/page/provider/panels.js (the same
 // for every site). Built up step by step (docs/twitch.md, "Panels plan"): for now About and
-// Channel (left), the Chat (right) and Settings (the controls panel's pill); More like this,
-// Browse, Following and Search come in the next steps.
+// Channel (left), Chat and Browse (right), Search (the bar on top) and Settings (the controls
+// panel's pill); More like this and Following come in the next step.
 (function (ns) {
   'use strict';
 
@@ -16,6 +16,9 @@
     // stays while you watch)
     { id: 'chat', zone: 'right', label: () => ns.i18n.t('tw.panel.chat'), icon: 'chat_bubble', style: 'info', size: 'tall', create: tw.chatPanel.create,
       available: st => !!st.chat, autoOpen: true, stays: true, default: true },
+    { id: 'browse', zone: 'right', label: () => ns.i18n.t('tw.panel.browse'), icon: 'explore', style: 'catalog', size: 'wide', create: tw.browsePanel.create },
+    // the search bar above the Safe Zone, its results in the middle
+    { id: 'search', zone: 'top', label: () => ns.i18n.t('tw.panel.search'), icon: 'search', style: 'catalog', size: 'wide', create: tw.searchPanel.create },
     // the pill on the controls panel
     { id: 'settings', zone: 'controls', label: () => ns.i18n.t('tw.panel.settings'), icon: 'settings', style: 'options', size: 'settings', create: tw.settingsPanel.create },
   ];

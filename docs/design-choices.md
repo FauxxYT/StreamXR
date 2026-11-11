@@ -231,6 +231,9 @@ even where they look like something to "fix".
   60 px/s, rests 1.5 s at the end, then starts over. The info line under it does the same when
   it doesn't fit (the maintainer, 2026-11-10: a long content warning was cut off), on every
   site; a line that fits doesn't move.
+- **Tags on a Twitch stream card aren't clickable** (the maintainer, 2026-11-10): the pills are
+  small targets beside the card's own click; they scroll while the card is pointed at, and a
+  stream's tags are clickable in the About panel (opening Browse's Live Channels on that tag).
 - A Twitch clip opened in VR plays **on its own and only the clip**: its part of its VOD (a
   clip's own video can't be drawn), with a seek bar of the clip's length, a pause at its end,
   and Play there replays it (the maintainer, 2026-11-10; first "keep watching the VOD", changed

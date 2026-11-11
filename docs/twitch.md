@@ -370,7 +370,8 @@ below (it replaces the first draft of five).
    banner, blocked users hidden, the raid card S3), then sending, replies (S2), the Commands
    popup and the emote button (S7).
 4. (**Written** 2026-11-10, 1.0.18, to test: `provider/about.js`, `provider/channel.js`.) **About** (with Stream Together partners, S12) and **Channel**.
-5. **Browse** and **Search** (box-art cards and the sort / language chips: S10, S11; "load
+5. (**Written** 2026-11-10, 1.0.22, to test, each list its first 30: "load more" and the vertical pages
+   still to do.) **Browse** and **Search** (box-art cards and the sort / language chips: S10, S11; "load
    more" through the page).
 6. **More like this**, **Following** (with notifications; the "X is live" note through an
    extra's teaser until S16), **Settings**.

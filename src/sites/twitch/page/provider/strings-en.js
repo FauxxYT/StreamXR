@@ -19,6 +19,33 @@
     'tw.panel.chat': 'Chat',
     'tw.panel.about': 'About',
     'tw.panel.channel': 'Channel',
+    'tw.panel.browse': 'Browse',
+    'tw.panel.search': 'Search',
+
+    // The Browse panel.
+    'tw.browse.categories': 'Categories',
+    'tw.browse.live': 'Live Channels',
+    'tw.browse.all': 'All',
+    'tw.browse.allLanguages': 'All languages',
+    'tw.browse.viewers': '{n} viewers',
+    'tw.browse.nothing': 'Nothing live here right now',
+    'tw.browse.error': 'Couldn’t load this',
+    'tw.browse.sort.RELEVANCE': 'Recommended',
+    'tw.browse.sort.VIEWER_COUNT': 'Viewers (high to low)',
+    'tw.browse.sort.VIEWER_COUNT_ASC': 'Viewers (low to high)',
+    'tw.browse.sort.RECENT': 'Recently started',
+
+    // Search.
+    'tw.search.placeholder': 'Search Twitch',
+    'tw.search.button': 'Search',
+    'tw.search.hint': 'Search for channels, categories and videos',
+    'tw.search.searching': 'Searching…',
+    'tw.search.failed': 'The search didn’t work',
+    'tw.search.noResults': 'Nothing found for “{query}”',
+    'tw.search.resultsFor': 'Results for “{query}”',
+    'tw.search.channels': 'Channels ({n})',
+    'tw.search.categories': 'Categories ({n})',
+    'tw.search.videos': 'Videos ({n})',
 
     // The About panel.
     'tw.about.stream': 'Stream',

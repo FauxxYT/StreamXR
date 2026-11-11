@@ -34,7 +34,7 @@ What StreamXR's About panel (`src/sites/twitch/page/provider/about.js`) and Chan
 ## Later
 
 - [ ] The Stream tab's category and tags clickable: the category's live channels, a tag
-      filtering them (step 5, with the Browse panel).
+      filtering them (written in 1.0.22 with the Browse panel, to test).
 - [ ] "Load more" past the first 30 through Twitch's page (decided: twitch.md, "The big
       picture").
 - [ ] Opening another channel's panel from a chat name or a card (a user card).

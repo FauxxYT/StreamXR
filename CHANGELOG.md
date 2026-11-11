@@ -29,6 +29,37 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   Frame's tips, for the Skip Helper, whose README steps now cover the PC and the Frame
   separately.
 
+## 1.0.24
+
+### Changed
+- A card's pills that don't all fit **show the last one cut at the edge** at rest (like a long
+  line of text), instead of leaving it out until the card is pointed at (shell, `kit.js`).
+  YouTube's cards are unchanged (same pixels).
+
+## 1.0.23
+
+### Changed
+- **A card's small pills scroll while it's pointed at** (shell, `kit.js`), as a long grey line
+  does, instead of the ones that don't fit staying hidden: Twitch's stream tags on Browse's
+  cards. Cards not pointed at draw as before (same pixels; YouTube's cards have no pills).
+
+## 1.0.22
+
+### Added
+- Twitch (development only): **Browse and Search** (step 5).
+  - **Browse** (right of the video): **Categories** as box-art cards with Twitch's category tags
+    as pills; opening one adds a tab with its name and its live streams (its viewers and
+    followers in the note); **Live Channels** across Twitch. Both stream lists have **Sort**
+    (Recommended, Viewers high / low, Recently started) and **Language** dropdowns. Stream
+    cards: preview, LIVE, viewers, the channel's picture, the tags as small pills.
+  - **Search** (the bar above the video): Twitch's suggestions while typing (a live channel
+    marked ●; a channel opens it, a category opens it in Browse), then results as Channels /
+    Categories / Videos tabs.
+  - The About panel's **category and tags are links**: the category opens in Browse, a tag
+    opens Live Channels filtered by it.
+  - Each list shows its first 30; "load more" through Twitch's page and the vertical pages
+    (Games, IRL …) come next. Backlog: `docs/features/twitch-browse-search.md`.
+
 ## 1.0.21
 
 ### Changed

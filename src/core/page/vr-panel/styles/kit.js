@@ -297,7 +297,7 @@
       // (pointed at: a line that doesn't fit scrolls instead of being cut; see SCROLL above)
       const now = performance.now(), pointed = !card.inert && hv > 0.5, since = pointed ? pointedFor(id, now) : 0;
       for (const line of card.lines || []) {
-        if (line.pills) { drawPillLine(line.pills, X, ty, TW); ty += 25; continue; }
+        if (line.pills) { drawPillLine(line.pills, X, ty, TW, pointed ? since : null); ty += 25; continue; }
         const room = TW - (line.badge ? 26 : 0), full = String(line.text || ''), overflow = g.measureText(full).width - room;
         if (pointed && overflow > 0) {
           const off = scrollOffset(overflow, since);
@@ -321,18 +321,27 @@
     }
 
     // A grey line made of small outlined pills (a card's line.pills: [text], e.g. a stream's
-    // tags) from x, as many as fit in w (the rest left out), in the line's 25 px.
-    function drawPillLine(pills, x, ty, w) {
+    // tags) from x, in the line's 25 px, cut at w (the one that doesn't fit shows in part, as
+    // a long line of text is cut). While the card is pointed at (since: ms it has been) and
+    // they don't all fit, they scroll instead, as a long grey line does (scrollOffset).
+    function drawPillLine(pills, x, ty, w, since) {
       const P = ns.vrTokens.m3, H = 22;
       g.font = '16px Roboto, Arial, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+      const widths = pills.map(t => g.measureText(String(t)).width + 18);
+      const total = widths.reduce((s, pw) => s + pw, 0) + 6 * Math.max(0, pills.length - 1);
+      const over = total > w, scroll = since != null && over;
       let px = x;
-      for (const t of pills) {
-        const pw = g.measureText(String(t)).width + 18;
-        if (px + pw > x + w) break;
-        g.strokeStyle = P.outlineVariant; g.lineWidth = 1.5; roundRect(g, px + 0.75, ty + 1.75, pw - 1.5, H - 1.5, H / 2); g.stroke();
-        g.fillStyle = P.onSurfaceVariant; g.fillText(String(t), px + 9, ty + H / 2 + 2);
+      if (over) { g.save(); g.beginPath(); g.rect(x, ty, w, 25); g.clip(); }
+      if (scroll) { px -= scrollOffset(total - w, since); lastScroll = performance.now(); }
+      pills.forEach((t, i) => {
+        const pw = widths[i];
+        if (px < x + w) {                                // (past the cut: not drawn)
+          g.strokeStyle = P.outlineVariant; g.lineWidth = 1.5; roundRect(g, px + 0.75, ty + 1.75, pw - 1.5, H - 1.5, H / 2); g.stroke();
+          g.fillStyle = P.onSurfaceVariant; g.fillText(String(t), px + 9, ty + H / 2 + 2);
+        }
         px += pw + 6;
-      }
+      });
+      if (over) g.restore();
       g.textBaseline = 'top'; g.font = '19px Roboto, Arial, sans-serif'; g.fillStyle = P.onSurfaceVariant;
     }
 
