@@ -162,4 +162,8 @@
     watchPage, pageAnswers, onPageAnswer, listen,
     sized, previewOf, emoteUrl,
   };
+  // From the start, so the page's answers are there when a list needs more (Twitch's GraphQL
+  // client calls window.fetch each time, so wrapping it after the page's scripts still sees
+  // its requests: checked 2026-11-10).
+  watchPage();
 })(globalThis.__streamxr = globalThis.__streamxr || {});

@@ -62,6 +62,17 @@ Learned in step 2 (2026-11-10):
   presses Twitch's own switch (`twitchPage.setLowLatency`): the menu's row for it is the one
   `role="menuitemcheckbox"` in Advanced with no `player-settings-submenu-advanced-*` target
   (Mini Player, Video Stats and Ad Stats have one), which works in every language.
+- **"Load more" through the page** (built 2026-11-10, 1.0.25): the directory lists are
+  `BrowsePage_Popular` (Live Channels, `streams`), `DirectoryPage_Game` (a category's streams,
+  `game.streams`) and `BrowsePage_AllDirectories` (Categories, `directoriesWithTags`: box art in
+  `avatarURL`); their nodes carry the same fields as StreamXR's own queries. The list
+  component's React props hold `loadMore()` (beside `contentLength`, `pixelThreshold`, found
+  by walking the page's React tree from `<main>`): calling it makes Twitch fetch the next page
+  with its own token, even while the page isn't on screen (its scroll trigger needs the list's
+  end to be seen: unreliable while hidden, as in VR). Addresses: `/directory/all?sort=…`,
+  `/directory/all/tags/<tag>`, `/directory/category/<slug>?sort=…`; the language filter isn't
+  in the address. The first page is often served from Twitch's cache (no request), so VR keeps
+  its own first 30 and adds the page's later pages (by id: the page's order can differ).
 - **Channel panels' text is Markdown** (checked on mega64podcast, 2026-11-10): `#Heading`,
   `**bold**`, `*italic*`, `+ list items`, `[words](url)`; whitespace-only descriptions are
   common. Most panels have no `title` (the title is in the picture), and many start with a

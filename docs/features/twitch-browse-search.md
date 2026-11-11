@@ -27,8 +27,9 @@ What StreamXR's Browse panel (`src/sites/twitch/page/provider/browse.js`) and Se
 
 ## Later
 
-- [ ] "Load more" past the first 30 through Twitch's page (decided: twitch.md, "The big
-      picture"); today each list is its first 30.
+- [ ] "Load more" past the first 30 through Twitch's page (1.0.25, to test): Categories (no tag),
+      Live Channels (a tag at most), a category; the page moves to that list, the stream plays
+      on in its mini player. With a language chosen, or a category tag, a list stays at 30.
 - [ ] The vertical pages (Games, IRL, Music, Creative, Esports): they need Twitch's page too.
 - [ ] More category tags (Twitch has about 40; the pills show 16) or a tag search.
 - [ ] A tag search inside a category (Twitch's "Search tags").

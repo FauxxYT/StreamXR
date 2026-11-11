@@ -135,5 +135,62 @@
     return (D().dig(d, 'currentUser', 'notifications', 'edges') || []).map(e => ({ id: e.node.id, type: e.node.type, text: e.node.body || '', at: Date.parse(e.node.createdAt) || 0, read: !!e.node.isRead }));
   }
 
-  ns.twitchBrowse = { SORTS, streamOf, gameOf, featured, streams, categories, category, categoryTags, streamTags, suggestions, search, followedLive, followedCategories, notifications };
+  // ---------------------------------------------------------------- more, through Twitch's page
+  // The next page of a list (docs/twitch.md, "load more"): pages after the first need Twitch's
+  // integrity token, which StreamXR never makes or copies, so Twitch's own page loads them:
+  // the page moves to the matching list (the stream keeps playing in Twitch's mini player),
+  // its list's own loadMore (its React component's, found by walking the page's React tree:
+  // the same call its scrolling makes) runs, and its answer (twitchData.pageAnswers) is read.
+  // kind: 'live' ({ sort, tags: [one tag at most] }), 'category' ({ slug, sort }) or
+  // 'categories' (Twitch's own order). Lists the page can't show with these filters (a
+  // language, a category tag) answer null at once (they stay at their first 30), as does a
+  // page that doesn't answer in time. -> Promise of { items, more } | null.
+  const PAGE_LISTS = {
+    live: { op: 'BrowsePage_Popular', conn: d => d.streams, map: streamOf,
+      path: o => `/directory/all${o.tags && o.tags.length ? `/tags/${encodeURIComponent(o.tags[0])}` : ''}?sort=${o.sort || 'RELEVANCE'}`,
+      fits: (o, v) => (v.options || {}).sort === (o.sort || 'RELEVANCE') },
+    category: { op: 'DirectoryPage_Game', conn: d => d.game && d.game.streams, map: streamOf,
+      path: o => `/directory/category/${o.slug}?sort=${o.sort || 'RELEVANCE'}`,
+      fits: (o, v) => v.slug === o.slug && (v.options || {}).sort === (o.sort || 'RELEVANCE') },
+    categories: { op: 'BrowsePage_AllDirectories', conn: d => d.directoriesWithTags, path: () => '/directory', fits: () => true,
+      map: n => (n ? { id: n.id, slug: n.slug, name: n.displayName || n.name, viewers: n.viewersCount || 0, boxArt: n.avatarURL || '', tags: (n.tags || []).map(t => t.localizedName) } : null) },
+  };
+  // The page's list component's loadMore (props { loadMore, contentLength, … }), or null.
+  function pageLoadMore() {
+    const main = document.querySelector('main');
+    const key = main && Object.keys(main).find(k => k.startsWith('__reactFiber'));
+    if (!key) return null;
+    let f = main[key];
+    while (f.return) f = f.return;
+    const stack = [f];
+    for (let n = 0; stack.length && n < 50000; n++) {
+      const x = stack.pop(), p = x.memoizedProps;
+      if (p && typeof p.loadMore === 'function' && 'contentLength' in p) return p.loadMore;
+      if (x.sibling) stack.push(x.sibling);
+      if (x.child) stack.push(x.child);
+    }
+    return null;
+  }
+  async function moreFromPage(kind, opts = {}) {
+    const L = PAGE_LISTS[kind], page = ns.twitchPage;
+    if (!L || !page || (opts.languages || []).length || (kind === 'categories' && (opts.tagIds || []).length) || (opts.tags || []).length > 1) return null;
+    const path = L.path(opts), here = () => location.pathname + location.search;
+    if (here() !== path) {
+      page.navigate(path);
+      await D().sleep(1200);                                // (the new page's list replaces the old one)
+    }
+    if (!(await page.until(() => here() === path && pageLoadMore(), 8000))) return null;
+    // The next answer for this list, after asking the page's list for more.
+    const answer = new Promise(resolve => {
+      const stop = D().onPageAnswer((name, vars, data) => { if (name === L.op && vars.cursor && L.fits(opts, vars)) { stop(); resolve(data); } });
+      D().sleep(8000).then(() => { stop(); resolve(null); });
+    });
+    try { await pageLoadMore()(); } catch (_) { return null; }
+    const data = await answer, c = data && L.conn(data);
+    if (!c) return null;
+    return { items: (c.edges || []).map(e => L.map(e.node)).filter(Boolean), more: !!D().dig(c, 'pageInfo', 'hasNextPage') };
+  }
+
+  ns.twitchBrowse = { SORTS, streamOf, gameOf, featured, streams, categories, category, categoryTags, streamTags, suggestions, search, followedLive, followedCategories, notifications,
+    moreFromPage };
 })(globalThis.__streamxr = globalThis.__streamxr || {});

@@ -29,6 +29,17 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   Frame's tips, for the Skip Helper, whose README steps now cover the PC and the Frame
   separately.
 
+## 1.0.25
+
+### Added
+- Twitch (development only): **"load more" in Browse.** On a list's last page, the next
+  batch comes through Twitch's own page (as decided: pages after the first need Twitch's token,
+  which StreamXR never makes or copies): the page moves to that list (the stream keeps playing
+  in Twitch's mini player) and its list's own "load more" runs, so Twitch makes the request;
+  VR adds what's new. Works for Categories, Live Channels (with a tag too) and a category,
+  with any sort; with a language chosen, or a category tag, the list stays at its first 30.
+  StreamXR's watch on the page's answers now starts when the page loads.
+
 ## 1.0.24
 
 ### Changed
