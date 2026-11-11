@@ -21,6 +21,29 @@
     'tw.panel.channel': 'Channel',
     'tw.panel.browse': 'Browse',
     'tw.panel.search': 'Search',
+    'tw.panel.recs': 'More like this',
+    'tw.panel.following': 'Following',
+
+    // Following.
+    'tw.following.live': 'Live',
+    'tw.following.videos': 'Videos',
+    'tw.following.categories': 'Categories',
+    'tw.following.channels': 'Channels',
+    'tw.following.notifications': 'Notifications',
+    'tw.following.count': { one: 'You follow {n} channel', other: 'You follow {n} channels' },
+    'tw.following.since': 'Followed {ago}',
+    'tw.following.new': 'New',
+    'tw.following.empty.live': 'None of the channels you follow are live',
+    'tw.following.empty.videos': 'No videos from the channels you follow yet',
+    'tw.following.empty.categories': 'None of the categories you follow are live',
+    'tw.following.empty.channels': 'You don’t follow any channels yet',
+    'tw.following.empty.notifications': 'No notifications',
+
+    // More like this.
+    'tw.recs.similar': 'Viewers also watch',
+    'tw.recs.moreIn': 'More in {name}',
+    'tw.recs.moreFrom': 'More from {name}',
+    'tw.recs.nothing': 'Nothing to suggest right now',
 
     // The Browse panel.
     'tw.browse.categories': 'Categories',

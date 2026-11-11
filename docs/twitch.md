@@ -96,8 +96,12 @@ Learned while building them (2026-11-10):
 - A watch streak's channel has no `login`: `channel { displayName owner { login } }`.
 - The player's `PlayerVolumeChanged` didn't fire while the page was muted (it did unmuted in
   the audit): read the volume, don't rely on that event alone.
-- Unconfirmed: the shape of a followed live channel in `FollowingLive_CurrentUser` (the test
-  account followed no one).
+- A followed live channel in `FollowingLive_CurrentUser` is a user with its `stream` (checked
+  2026-11-10, signed in, following four channels). The followed channels' list is the page's
+  saved query `ChannelFollows` (`{ limit, order: "DESC" }` → `user { follows { edges { node {
+  login displayName profileImageURL self { follower { followedAt } } } } } }`; no total count),
+  `FollowedVideos_CurrentUser` answers `currentUser.followedVideos.edges` of videos with their
+  `owner`, and raw `currentUser.notifications` adds `thumbnailURL` and `actions { url }`.
 
 ## The big picture
 
@@ -394,7 +398,7 @@ below (it replaces the first draft of five).
 5. (**Written** 2026-11-10, 1.0.22, to test, each list its first 30: "load more" and the vertical pages
    still to do.) **Browse** and **Search** (box-art cards and the sort / language chips: S10, S11; "load
    more" through the page).
-6. **More like this**, **Following** (with notifications; the "X is live" note through an
+6. (**More like this written** 2026-11-10, 1.0.27, to test.) **More like this**, **Following** (with notifications; the "X is live" note through an
    extra's teaser until S16), **Settings**.
 7. Polls, predictions, hype trains and goals in chat (S4); the **Points** menu with drops
    progress (S13). Later: whispers read-only, S5, S6, S8, S9, S16, S17.

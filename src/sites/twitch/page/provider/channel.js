@@ -10,6 +10,7 @@
 // Picking a card opens it in Twitch's page (VR follows it). It shows the playing channel,
 // following it to the next one while it shows that one. A panel controller: see panels.js.
 // Extra call for the controls panel:
+//   openChannel(login)  show another channel and open the panel (the Following panel's Channels)
 //   showCurrent()   the channel name was clicked: fold the panel if it shows the playing
 //                   channel, else open it on that channel
 //   frame.st used: details (the provider's: its channel), following.
@@ -177,7 +178,16 @@
       host.open();
     }
 
-    return { model, event, afterDraw, showCurrent, opened: () => { if (!login) openCurrent(lastSt); } };
+    // Another channel picked elsewhere (the Following panel's Channels): show it and open the
+    // panel (it no longer follows the playing channel until the channel name is clicked).
+    function openChannel(l) {
+      if (!l) return;
+      followedLogin = null;
+      show(l);
+      host.open();
+    }
+
+    return { model, event, afterDraw, showCurrent, openChannel, opened: () => { if (!login) openCurrent(lastSt); } };
   }
 
   ns.twVr = ns.twVr || {};

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "StreamXR",
-  "version": "1.0.26",
+  "version": "1.0.28",
   "description": "Watch YouTube in VR: 360° and VR180 videos around you, the rest on a cinema screen. Runs on the Steam Frame and SteamVR headsets.",
   "action": {
     "default_title": "StreamXR",
@@ -239,6 +239,8 @@
         "src/sites/twitch/page/provider/about.js",
         "src/sites/twitch/page/provider/channel.js",
         "src/sites/twitch/page/provider/chat.js",
+        "src/sites/twitch/page/provider/recs.js",
+        "src/sites/twitch/page/provider/following.js",
         "src/sites/twitch/page/provider/browse.js",
         "src/sites/twitch/page/provider/search.js",
         "src/sites/twitch/page/provider/settings.js",

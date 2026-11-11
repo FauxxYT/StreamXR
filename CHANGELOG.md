@@ -29,6 +29,26 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   Frame's tips, for the Skip Helper, whose README steps now cover the PC and the Frame
   separately.
 
+## 1.0.28
+
+### Added
+- Twitch (development only): **Following** (signed in), right of the video: **Live** (your
+  followed channels streaming now), **Videos** (their newest videos), **Categories** (the ones
+  you follow that are live), **Channels** (the channels you follow, the newest first: opens one
+  in the Channel panel) and **Notifications** (the bell's list, unread ones marked "New"; one
+  leading to a Twitch page opens it). Read with Twitch's own saved queries (checked signed in;
+  `ChannelFollows` added to the table) and refreshed after a minute.
+- The Channel panel can show another channel picked elsewhere (`openChannel`).
+
+## 1.0.27
+
+### Added
+- Twitch (development only): **More like this** (step 6, first part), right of the video:
+  on a live stream, "Viewers also watch" (Twitch's own recommendations for the channel, read
+  from its side menu, which the page fetches anyway) and "More in <category>" (the category's
+  live streams by viewers); on a VOD or a clip, "More from <channel>" (its other videos). A card
+  opens it. Backlog: `docs/features/twitch-more-following.md`.
+
 ## 1.0.26
 
 ### Added

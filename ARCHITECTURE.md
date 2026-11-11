@@ -209,6 +209,8 @@ src/sites/twitch/              TWITCH (in progress, docs/twitch.md; in manifest.
                                ads, raids; registers Twitch in core/page/sites.js
       about.js                 the About panel: the stream / video, its chapters, the channel (Stream Together tiles)
       channel.js               the Channel panel: header, Follow, Home / Videos / Clips / Schedule / About
+      recs.js                  More like this: viewers also watch, more in the category, more from the channel
+      following.js             Following (signed in): live, videos, categories, channels, notifications
       browse.js                the Browse panel: categories (box art, tag pills), live channels, a category (sort, language)
       search.js                the search bar's suggestions and its results (channels, categories, videos)
       chat.js                  the Chat panel: live chat (socket, history, cards, deletions, pinned) and VOD replay

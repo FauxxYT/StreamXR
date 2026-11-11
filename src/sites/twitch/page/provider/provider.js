@@ -358,6 +358,7 @@
         chat: chatOf(w, d), raid: raid ? { ...raid, canLeave: raidLeavable() } : null,
         // (whether you follow this channel, from Twitch's Follow button: null when it isn't shown or signed out)
         following: (() => { const f = followUi(); return D().signedIn() && (f.can || f.on) ? f.on : null; })(),
+        signedIn: D().signedIn(),                          // (the Following panel shows only then)
       };
       if (it.none) return { ...st, time: 0, duration: 0, paused: true, live: null, buffered: null, chapters: [], ad: null, chat: null };
       // A clip (played in its VOD): only the clip's part, from 0 to its length.

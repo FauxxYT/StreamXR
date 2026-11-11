@@ -78,6 +78,7 @@
     FollowedIndex_FollowCount: '8945379bb5b05b905ba4e3669d02b863a3089fae81befc9f2a82dbd45ae6efc5',
     FollowedStreamsContinueWatching: 'f072a74b5a454d1971b4650adfdfb5d42b69d31af7fac58f64b5a09494f7ad53',
     FollowingPage_RecommendedChannels: '52b8fc1d4817c33194a08308830740a3a1c46cc34a0c7d63146a2db2f13a5df5',
+    ChannelFollows: 'eecf815273d3d949e5cf0085cc5084cd8a1b5b7b6f7990cf43cb0beadf546907',
   };
   // Run the page's saved query `name` with `variables`; a stale hash throws (the page's next
   // request of it teaches the new one).

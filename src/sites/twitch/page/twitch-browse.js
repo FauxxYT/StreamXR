@@ -115,12 +115,32 @@
   }
 
   // ---------------------------------------------------------------- signed in
-  // Followed channels live now (the page's saved query; signed out: []). Each entry's shape
-  // (a user with its stream) is unconfirmed: the test account followed no one (docs/twitch.md).
+  // Followed channels live now (the page's saved query; signed out: []): each entry a user with
+  // its stream (checked 2026-11-10); the preview at the size of the other cards.
   async function followedLive() {
     if (!D().signedIn()) return [];
     const d = await D().saved('FollowingLive_CurrentUser', { limit: MAX, imageWidth: 50, includeCostreaming: true });
-    return (D().dig(d, 'currentUser', 'followedLiveUsers', 'edges') || []).map(e => streamOf(e.node && e.node.stream ? { ...e.node.stream, broadcaster: e.node } : null)).filter(Boolean);
+    return (D().dig(d, 'currentUser', 'followedLiveUsers', 'edges') || []).map(e => streamOf(e.node && e.node.stream ? { ...e.node.stream, broadcaster: e.node } : null))
+      .filter(Boolean).map(s => ({ ...s, preview: s.channel ? D().previewOf(s.channel.login) : s.preview }));
+  }
+  // The newest videos of followed channels (saved query; signed out: []): [{ id, title, length,
+  // views, publishedAt, thumb, game, channel: { login, name, avatar } }].
+  async function followedVideos() {
+    if (!D().signedIn()) return [];
+    const d = await D().saved('FollowedVideos_CurrentUser', { includePreviewBlur: false, limit: MAX });
+    return (D().dig(d, 'currentUser', 'followedVideos', 'edges') || []).map(e => e && e.node).filter(Boolean).map(v => ({
+      id: v.id, title: v.title || '', length: v.lengthSeconds || 0, views: v.viewCount || 0, publishedAt: Date.parse(v.publishedAt) || null, thumb: v.previewThumbnailURL || '',
+      game: D().dig(v, 'game', 'displayName') || '', channel: v.owner ? { login: v.owner.login, name: v.owner.displayName, avatar: v.owner.profileImageURL || '' } : null }));
+  }
+  // The channels you follow, the most recent first (saved query; signed out: []): { items:
+  // [{ login, name, avatar, followedAt }], total }.
+  async function followedChannels() {
+    if (!D().signedIn()) return { items: [], total: 0 };
+    const d = await D().saved('ChannelFollows', { limit: MAX, order: 'DESC' });
+    const f = D().dig(d, 'user', 'follows') || {};
+    // (the page's query has no total count: the list's length then)
+    return { total: f.totalCount || (f.edges || []).length, items: (f.edges || []).map(e => e && e.node).filter(Boolean).map(u => ({ login: u.login, name: u.displayName, avatar: u.profileImageURL || '',
+      followedAt: Date.parse(D().dig(u, 'self', 'follower', 'followedAt')) || null })) };
   }
   // Followed categories that are live (StreamXR's own query works for these).
   async function followedCategories() {
@@ -128,11 +148,12 @@
     const d = await D().gql(`query { currentUser { followedGames(first: ${MAX}, type: LIVE) { nodes { ${GAME} } } } }`);
     return (D().dig(d, 'currentUser', 'followedGames', 'nodes') || []).map(gameOf);
   }
-  // The bell's notifications: [{ id, type, text, at (ms), read }].
+  // The bell's notifications: [{ id, type, text, at (ms), read, image, url (where it leads) }].
   async function notifications() {
     if (!D().signedIn()) return [];
-    const d = await D().gql('query { currentUser { notifications(first: 20) { edges { node { id type body createdAt isRead } } } } }');
-    return (D().dig(d, 'currentUser', 'notifications', 'edges') || []).map(e => ({ id: e.node.id, type: e.node.type, text: e.node.body || '', at: Date.parse(e.node.createdAt) || 0, read: !!e.node.isRead }));
+    const d = await D().gql('query { currentUser { notifications(first: 20) { edges { node { id type body createdAt isRead thumbnailURL actions { url } } } } } }');
+    return (D().dig(d, 'currentUser', 'notifications', 'edges') || []).map(e => ({ id: e.node.id, type: e.node.type, text: e.node.body || '', at: Date.parse(e.node.createdAt) || 0,
+      read: !!e.node.isRead, image: e.node.thumbnailURL || '', url: D().dig(e.node, 'actions', 0, 'url') || '' }));
   }
 
   // ---------------------------------------------------------------- more, through Twitch's page
@@ -244,6 +265,50 @@
     return { title: shelfText(vd.title), subtitle: shelfText(vd.subtitle), shelves };
   }
 
-  ns.twitchBrowse = { SORTS, streamOf, gameOf, featured, streams, categories, category, categoryTags, streamTags, suggestions, search, followedLive, followedCategories, notifications,
-    moreFromPage, VERTICALS, vertical };
+  // ---------------------------------------------------------------- viewers also watch
+  // "<channel> Viewers Also Watch": the "Similar Channels" section of the page's side menu
+  // (SideNav), which Twitch's page fetches with each channel page (for that channel: its
+  // recommendationContext.channelName); read from what the page fetched, no request of
+  // StreamXR's own. -> [stream] (streamOf's shape; the preview from the channel's login; no
+  // tags), [] when the page hasn't fetched it for that channel.
+  // (A page loaded fresh fetched its side menu before StreamXR watched its requests: then the
+  // menu's data is read from the page's React tree, a component's props.data.sideNav, checked to
+  // be this channel's by the section title naming it.)
+  function sideNavInTree() {
+    const root = document.querySelector('#side-nav') || document.querySelector('.side-nav') || document.body;
+    const key = root && Object.keys(root).find(k => k.startsWith('__reactFiber'));
+    if (!key) return null;
+    let f = root[key];
+    while (f.return) f = f.return;
+    const stack = [f];
+    for (let n = 0; stack.length && n < 120000; n++) {
+      const x = stack.pop(), p = x.memoizedProps, sn = p && p.data && p.data.sideNav;
+      if (sn && sn.sections) return sn;
+      if (x.sibling) stack.push(x.sibling);
+      if (x.child) stack.push(x.child);
+    }
+    return null;
+  }
+  const sectionsOf = sn => { const s = sn && sn.sections; return s ? (s.edges ? s.edges.map(e => e.node) : s) : []; };
+  function similar(login) {
+    login = String(login || '').toLowerCase();
+    const answers = D().pageAnswers('SideNav').filter(a => String(D().dig(a.variables, 'input', 'recommendationContext', 'channelName') || '').toLowerCase() === login);
+    const last = answers[answers.length - 1];
+    const isSimilar = s => s && D().dig(s, 'title', 'key') === 'SimilarSectionTitle';
+    let sec = last ? sectionsOf(last.data.sideNav).find(isSimilar) : null;
+    if (!sec) {
+      const tree = sectionsOf(sideNavInTree()).find(isSimilar);
+      const names = tree ? (D().dig(tree, 'title', 'localizedTitleTokens') || []).map(t => String(D().dig(t, 'node', 'login') || '').toLowerCase()) : [];
+      if (names.includes(login)) sec = tree;
+    }
+    return ((sec && D().dig(sec, 'content', 'edges')) || []).map(e => e && e.node).filter(n => n && n.broadcaster).map(n => ({
+      id: n.id, title: D().dig(n, 'broadcaster', 'broadcastSettings', 'title') || '', viewers: n.viewersCount || 0, startedAt: null, language: '', tags: [], labels: [],
+      preview: D().previewOf(n.broadcaster.login, 440, 248),
+      channel: { id: n.broadcaster.id, login: n.broadcaster.login, name: n.broadcaster.displayName, avatar: n.broadcaster.profileImageURL || '', partner: false },
+      game: n.game ? { id: n.game.id, slug: n.game.slug, name: n.game.displayName || n.game.name, boxArt: '' } : null,
+    }));
+  }
+
+  ns.twitchBrowse = { SORTS, streamOf, gameOf, featured, streams, categories, category, categoryTags, streamTags, suggestions, search, followedLive, followedVideos, followedChannels, followedCategories, notifications,
+    moreFromPage, VERTICALS, vertical, similar };
 })(globalThis.__streamxr = globalThis.__streamxr || {});
