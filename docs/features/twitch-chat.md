@@ -41,6 +41,15 @@ they work in VR.
 - [x] Your own message shows in the list after sending (Twitch doesn't send it back), "/me" as an
       action; other "/" commands say "Not in VR".
 
+## Channel points (1.0.31, to test)
+
+- [ ] The Points button on the controls panel (signed in, live): the balance, tonal while the
+      bonus chest waits.
+- [ ] Its menu: the balance (the channel's own points name), Claim bonus (Twitch's own button),
+      the watch streak here, drops in progress for the stream's game (minutes and a bar), the
+      channel's rewards with costs (dimmed when unaffordable or off).
+- [ ] Redeeming a reward in VR (later: some ask for text; Twitch's own reward buttons).
+
 ## Later
 
 - [ ] Chat settings in Settings → Chat (Twitch's own values: filters, timestamps, readable

@@ -134,13 +134,21 @@
       .map(u => ({ login: u.login, name: u.displayName, avatar: u.profileImageURL || '', viewers: D().dig(u, 'stream', 'viewersCount') || 0 }));
   }
 
-  // The signed-in viewer here: { points, bonusReady } (channel points: twitchPage claims the
-  // bonus), or null signed out.
+  // The signed-in viewer here: { points, bonusReady, name (the channel's name for its points,
+  // '' for Twitch's default), image (their icon, or ''), rewards: [{ id, title, cost, image,
+  // color, enabled }] (the channel's own rewards, cheapest first; enabled: on, not paused, in
+  // stock) } (twitchPage claims the bonus), or null signed out.
   async function points(login) {
     if (!D().signedIn()) return null;
-    const d = await D().gql('query($l: String!) { channel(name: $l) { self { communityPoints { balance availableClaim { id } } } } }', { l: login });
+    const d = await D().gql(`query($l: String!) { channel(name: $l) { self { communityPoints { balance availableClaim { id } } }
+      communityPointsSettings { name image { url url2x } customRewards { id title cost isEnabled isPaused isInStock image { url url2x } defaultImage { url url2x } backgroundColor } } } }`, { l: login });
     const c = D().dig(d, 'channel', 'self', 'communityPoints');
-    return c ? { points: c.balance || 0, bonusReady: !!c.availableClaim } : null;
+    if (!c) return null;
+    const s = D().dig(d, 'channel', 'communityPointsSettings') || {};
+    const pic = i => (i && (i.url2x || i.url)) || '';
+    const rewards = (s.customRewards || []).map(r => ({ id: r.id, title: r.title || '', cost: r.cost || 0, image: pic(r.image) || pic(r.defaultImage),
+      color: r.backgroundColor || '', enabled: !!r.isEnabled && !r.isPaused && r.isInStock !== false })).sort((a, b) => a.cost - b.cost);
+    return { points: c.balance || 0, bonusReady: !!c.availableClaim, name: s.name || '', image: pic(s.image), rewards };
   }
   // The viewer's watch streaks: [{ login, name, value, state }] (signed out: []).
   async function streaks() {
@@ -148,12 +156,12 @@
     const d = await D().gql('query { batchGetWatchStreaks(filter: ALL) { channel { displayName owner { login } } value isSuspended state } }');
     return (d.batchGetWatchStreaks || []).map(s => ({ login: D().dig(s, 'channel', 'owner', 'login') || '', name: D().dig(s, 'channel', 'displayName') || '', value: s.value || 0, state: s.state, suspended: !!s.isSuspended }));
   }
-  // Drops in progress: [{ campaign, game, endsAt, drops: [{ name, image, watched, required, claimed }] }] (signed out: []).
+  // Drops in progress: [{ campaign, game, gameSlug, endsAt, drops: [{ name, image, watched, required, claimed }] }] (signed out: []).
   async function drops() {
     if (!D().signedIn()) return [];
-    const d = await D().gql(`query { currentUser { inventory { dropCampaignsInProgress { name game { displayName } endAt
+    const d = await D().gql(`query { currentUser { inventory { dropCampaignsInProgress { name game { displayName slug } endAt
       timeBasedDrops { name requiredMinutesWatched self { currentMinutesWatched isClaimed } benefitEdges { benefit { imageAssetURL } } } } } } }`);
-    return (D().dig(d, 'currentUser', 'inventory', 'dropCampaignsInProgress') || []).map(c => ({ campaign: c.name, game: D().dig(c, 'game', 'displayName') || '', endsAt: Date.parse(c.endAt) || null,
+    return (D().dig(d, 'currentUser', 'inventory', 'dropCampaignsInProgress') || []).map(c => ({ campaign: c.name, game: D().dig(c, 'game', 'displayName') || '', gameSlug: D().dig(c, 'game', 'slug') || '', endsAt: Date.parse(c.endAt) || null,
       drops: (c.timeBasedDrops || []).map(x => ({ name: x.name, image: D().dig(x, 'benefitEdges', 0, 'benefit', 'imageAssetURL') || '', watched: D().dig(x, 'self', 'currentMinutesWatched') || 0,
         required: x.requiredMinutesWatched || 0, claimed: !!D().dig(x, 'self', 'isClaimed') })) }));
   }

@@ -29,6 +29,20 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   Frame's tips, for the Skip Helper, whose README steps now cover the PC and the Frame
   separately.
 
+## 1.0.31
+
+### Added
+- Twitch (development only): **Points** on the controls panel (signed in, on a live stream):
+  your channel points as the button's label, tonal while the bonus chest waits. Its menu shows
+  the balance (in the channel's own name for its points), **Claim bonus** (pressing Twitch's own
+  button), your watch streak on this channel, drops in progress for the stream's game (minutes
+  watched, with a progress bar) and the channel's rewards with their costs, dimmed when you
+  can't afford them. Rewards are only listed: redeeming them stays on Twitch's page. Read again
+  every minute, when the menu opens and after a claim.
+- Menus can have header rows, rows only to read, text at a row's right end, a progress bar and
+  a small picture per row (S13, `popups-ui.js`); YouTube's menus are unchanged (checked
+  pixel-identical). Two icons added: Toll and Redeem (Material Symbols).
+
 ## 1.0.30
 
 ### Added

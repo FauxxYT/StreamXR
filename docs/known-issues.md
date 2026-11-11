@@ -20,8 +20,10 @@ permissions, Firefox) are in [ARCHITECTURE.md](../ARCHITECTURE.md#known-limits).
   - The **"<channel> is live" note** (1.0.30): needs a followed channel to go live while you're
     in VR (the Live now button, its card, opening the stream). Deferred by the maintainer,
     2026-11-10: no one was expected to go live soon.
-  - **Channel points** still rising during a long VR session (nothing shows them in VR yet:
-    the Points menu is step 7).
+  - **Channel points** still rising during a long VR session (the Points button's label, 1.0.31,
+    read every minute).
+  - The Points menu's **drops** rows: need a stream in a game with a drop campaign you're
+    progressing (1.0.31).
   Tick them in `docs/features/twitch-chat.md` (or move them out of here) as they're seen.
 
 - **No headset found on some PCs (reported after v0.101.7, three users)**: two saw

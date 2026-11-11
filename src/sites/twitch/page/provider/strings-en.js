@@ -26,6 +26,14 @@
     // A followed channel going live (a button on the controls panel, its card floating above it).
     'tw.live.button': 'Live now',
     'tw.live.isLive': '{name} is live',
+    // Channel points (the controls panel's Points button and its menu).
+    'tw.points.name': 'Channel Points',
+    'tw.points.claim': 'Claim bonus',
+    'tw.points.claimFailed': "Couldn't claim the bonus: try Twitch's chat",
+    'tw.points.streak': { one: 'Watch streak: {n} stream', other: 'Watch streak: {n} streams' },
+    'tw.points.rewards': 'Rewards',
+    'tw.points.minutes': '{watched} / {required} min',
+    'tw.points.dropDone': 'Ready on Twitch',
 
     // Following.
     'tw.following.live': 'Live',

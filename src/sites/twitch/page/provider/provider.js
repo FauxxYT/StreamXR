@@ -363,6 +363,55 @@
             avatar: s.channel.avatar, avatarName: s.channel.name, lines: [{ text: [s.channel.name, s.game && s.game.name].filter(Boolean).join('  ·  ') }] } } };
     }
 
+    // Channel points (signed in, on a live stream): a Points button on the controls panel (the
+    // balance as its label, tonal while the bonus chest waits) and its menu: the balance, Claim
+    // bonus (Twitch's own button), the watch streak here, the drops in progress for the
+    // stream's game, and the channel's rewards with their costs (to read: redeeming stays on
+    // Twitch's page, where some ask for text). Read again every POINTS_MS, when the menu opens
+    // and after a claim.
+    const POINTS_MS = 60000;
+    const pts = { login: null, data: null, streak: null, drops: [], at: -Infinity, busy: false, note: '' };
+    function followPoints(now, login) {
+      if (login !== pts.login) Object.assign(pts, { login, data: null, streak: null, drops: [], at: -Infinity, note: '' });
+      if (!login || pts.busy || now - pts.at < POINTS_MS) return;
+      pts.busy = true; pts.at = now;
+      const C = ns.twitchChannel, warn = err => ns.log.warn('[streamxr] Twitch points unavailable:', err && err.message || err);
+      Promise.all([C.points(login), C.streaks().catch(e => { warn(e); return []; }), C.drops().catch(e => { warn(e); return []; })]).then(([p, s, d]) => {
+        if (pts.login !== login) return;
+        pts.data = p; pts.streak = s.find(x => x.login === login) || null; pts.drops = d;
+      }, warn).then(() => { pts.busy = false; });
+    }
+    const bonusOnPage = cached(() => page.bonusReady(), 500, false);
+    function pointsButton(it) {
+      const p = pts.data;
+      if (!p) return null;
+      const ready = p.bonusReady || bonusOnPage(), unit = p.name || tr('tw.points.name');
+      const game = it.channel.live && it.channel.live.game ? it.channel.live.game.slug : '';
+      const items = [{ id: 'balance', kind: 'header', text: `${p.points.toLocaleString()} ${unit}`, ...(p.image ? { thumb: p.image } : { icons: ['toll'] }) }];
+      if (ready) items.push({ id: 'claim', icons: ['redeem'], text: tr('tw.points.claim') });
+      if (pts.streak && pts.streak.value > 0) items.push({ id: 'streak', inert: true, icons: ['local_fire_department'], text: tr('tw.points.streak', { n: pts.streak.value }) });
+      for (const c of pts.drops.filter(c => game && c.gameSlug === game)) {
+        for (const x of c.drops.filter(x => !x.claimed)) {
+          const done = x.required > 0 && x.watched >= x.required;
+          items.push({ id: `drop:${x.name}`, inert: true, thumb: x.image, text: `${x.name}\n${c.campaign}`, progress: x.required ? x.watched / x.required : 0,
+            trailing: done ? tr('tw.points.dropDone') : tr('tw.points.minutes', { watched: x.watched, required: x.required }) });
+        }
+      }
+      if (p.rewards.length) items.push({ id: 'rewards', kind: 'header', text: tr('tw.points.rewards') });
+      for (const r of p.rewards) items.push({ id: `r:${r.id}`, inert: true, disabled: !r.enabled || r.cost > p.points, thumb: r.image, text: r.title, trailing: r.cost.toLocaleString() });
+      return { id: 'points', icon: 'toll', label: short(p.points), on: ready,
+        menu: { items, note: pts.note || null, scroll: items.length > 8, width: 520, stay: true } };
+    }
+    function pointsExtra(itemId) {
+      if (itemId == null) { pts.at = -Infinity; pts.note = ''; return; }   // (the menu opened: read again)
+      if (itemId !== 'claim') return;
+      page.claimBonus().then(ok => {
+        pts.note = ok ? '' : tr('tw.points.claimFailed');
+        if (ok && pts.data) pts.data.bonusReady = false;
+        bonusOnPage.reset(); pts.at = -Infinity;
+      });
+    }
+
     let last = { it: null, d: null };                    // (what state() saw last, for onControl)
     function state() {
       const w = watchedNow(), d = infoFor(w);
@@ -371,6 +420,9 @@
       last = { it, d };
       followRaids(it.live && it.channel ? it.channel.id : null);
       const note = followLive(performance.now(), it.channel ? it.channel.login : (w && w.login) || '');   // ("<channel> is live")
+      const onLive = D().signedIn() && it.live && it.channel && !it.blocked ? it.channel.login : null;
+      followPoints(performance.now(), onLive);
+      const points = onLive ? pointsButton(it) : null;   // (channel points: on a live stream, signed in)
       const vod = w && w.kind === 'vod', paused = twitch.isPaused();
       const position = vod ? twitch.position() : 0, length = vod ? (twitch.duration() || (d && d.vod ? d.vod.length : 0)) : 0;
       // A live stream: no rewinding (Twitch has none), so -10 s / +10 s and the stick are off;
@@ -387,7 +439,8 @@
         volume: twitch.player() && !it.blocked ? { level: twitch.volume(), muted: twitch.isMuted() } : null,   // (a clip's own player isn't the one shown)
         chapters: d && d.kind === 'vod' && d.vod ? d.vod.chapters.map(c => ({ title: c.title, start: c.start })) : [], heatmap: [],
         nowPlaying: nowPlaying(it, ad),
-        extras: { left: [], right: note && !ad ? [liveNoteButton(note)] : [], seek: null },   // (the "is live" note's button, while it shows)
+        // (Points; the "is live" note's button, while it shows)
+        extras: { left: [], right: [points, note && !ad ? liveNoteButton(note) : null].filter(Boolean), seek: null },
         // For Twitch's panels (Settings):
         playback: { lowLatency: lowLatency == null ? page.lowLatencySetting() : lowLatency },
         watched: w, details: d,
@@ -463,8 +516,10 @@
         page.setLowLatency(!!on).then(ok => { if (!ok) twitch.setLowLatency(!!on); }, () => twitch.setLowLatency(!!on)).finally(() => { lowLatency = null; });
       },
       signedIn: () => D().signedIn(),
-      // The controls panel's site buttons: the "is live" note's (the button or its card) opens that stream.
-      extra: id => {
+      // The controls panel's site buttons: Points (its menu opened, or a row), and the "is
+      // live" note's (the button or its card), which opens that stream.
+      extra: (id, itemId) => {
+        if (id === 'points') { pointsExtra(itemId); return; }
         if (id !== 'golive' || !liveNotes.shown) return;
         page.navigate(`/${liveNotes.shown.channel.login}`);
         liveNotes.shown = null;
