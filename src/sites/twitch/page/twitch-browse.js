@@ -162,9 +162,10 @@
   // the page moves to the matching list (the stream keeps playing in Twitch's mini player),
   // its list's own loadMore (its React component's, found by walking the page's React tree:
   // the same call its scrolling makes) runs, and its answer (twitchData.pageAnswers) is read.
-  // kind: 'live' ({ sort, tags: [one tag at most] }), 'category' ({ slug, sort }) or
-  // 'categories' (Twitch's own order). Lists the page can't show with these filters (a
-  // language, a category tag) answer null at once (they stay at their first 30), as does a
+  // kind: 'live' ({ sort, tags: [one tag at most] }), 'category' ({ slug, sort }),
+  // 'categories' (Twitch's own order), 'videos' ({ login, type }) or 'clips' ({ login,
+  // period }): a channel's. Lists the page can't show with these filters (a
+  // language, a category tag, a tag in a category) answer null at once (they stay at their first 30), as does a
   // page that doesn't answer in time. -> Promise of { items, more } | null.
   const PAGE_LISTS = {
     live: { op: 'BrowsePage_Popular', conn: d => d.streams, map: streamOf,
@@ -175,41 +176,65 @@
       fits: (o, v) => v.slug === o.slug && (v.options || {}).sort === (o.sort || 'RELEVANCE') },
     categories: { op: 'BrowsePage_AllDirectories', conn: d => d.directoriesWithTags, path: () => '/directory', fits: () => true,
       map: n => (n ? { id: n.id, slug: n.slug, name: n.displayName || n.name, viewers: n.viewersCount || 0, boxArt: n.avatarURL || '', tags: (n.tags || []).map(t => t.localizedName) } : null) },
+    // A channel's videos ({ login, type: 'ARCHIVE' | 'HIGHLIGHT' | 'UPLOAD' }, newest first)
+    // and clips ({ login, period: 'LAST_DAY' … 'ALL_TIME' }, most viewed): their pages'
+    // lists are other components (found by their own props).
+    videos: { op: 'FilterableVideoTower_Videos', conn: d => d.user && d.user.videos,
+      map: (n, o) => (n ? ns.twitchChannel.videoOf({ ...n, broadcastType: n.broadcastType || o.type, restriction: n.restriction || n.resourceRestriction }) : null),
+      path: o => `/${o.login}/videos?filter=${VIDEO_FILTERS[o.type] || 'all'}&sort=time`,
+      fits: (o, v) => v.channelOwnerLogin === o.login && (v.broadcastType || null) === (o.type || null) && v.videoSort === 'TIME',
+      list: p => 'channelLogin' in p && 'filter' in p },
+    clips: { op: 'ClipsCards__User', conn: d => d.user && d.user.clips, map: n => (n ? ns.twitchChannel.clipOf(n) : null),
+      path: o => `/${o.login}/clips?filter=clips&range=${CLIP_RANGES[o.period] || '7d'}`,
+      fits: (o, v) => v.login === o.login && (v.criteria || {}).filter === o.period,
+      list: p => 'popularClips' in p },
   };
-  // The page's list component's loadMore (props { loadMore, contentLength, … }), or null.
-  function pageLoadMore() {
+  const VIDEO_FILTERS = { ARCHIVE: 'archives', HIGHLIGHT: 'highlights', UPLOAD: 'uploads' };
+  const CLIP_RANGES = { LAST_DAY: '24hr', LAST_WEEK: '7d', LAST_MONTH: '30d', ALL_TIME: 'all' };
+  // The page's list component's loadMore (the Browse lists' props { loadMore, contentLength, … },
+  // or what `list` picks), or null.
+  function pageLoadMore(list = p => 'contentLength' in p) {
     const main = document.querySelector('main');
     const key = main && Object.keys(main).find(k => k.startsWith('__reactFiber'));
     if (!key) return null;
     let f = main[key];
     while (f.return) f = f.return;
     const stack = [f];
-    for (let n = 0; stack.length && n < 50000; n++) {
+    for (let n = 0; stack.length && n < 80000; n++) {
       const x = stack.pop(), p = x.memoizedProps;
-      if (p && typeof p.loadMore === 'function' && 'contentLength' in p) return p.loadMore;
+      if (p && typeof p === 'object' && typeof p.loadMore === 'function' && list(p)) return p.loadMore;
       if (x.sibling) stack.push(x.sibling);
       if (x.child) stack.push(x.child);
     }
     return null;
   }
-  async function moreFromPage(kind, opts = {}) {
+  // (one at a time, whichever panel asks: the page can only show one list)
+  let moreQueue = Promise.resolve();
+  function moreFromPage(kind, opts = {}) {
+    const run = () => morePage(kind, opts), p = moreQueue.then(run, run);
+    moreQueue = p.catch(() => null);
+    return p;
+  }
+  async function morePage(kind, opts) {
     const L = PAGE_LISTS[kind], page = ns.twitchPage;
-    if (!L || !page || (opts.languages || []).length || (kind === 'categories' && (opts.tagIds || []).length) || (opts.tags || []).length > 1) return null;
-    const path = L.path(opts), here = () => location.pathname + location.search;
+    if (!L || !page || (opts.languages || []).length || (kind === 'categories' && (opts.tagIds || []).length) || (opts.tags || []).length > (kind === 'live' ? 1 : 0)) return null;
+    // (the page moves when its address differs; it's ready once its path matches, as Twitch may
+    // tidy the query away: the answer's own variables are checked anyway)
+    const path = L.path(opts), here = () => location.pathname + location.search, want = path.split('?')[0];
     if (here() !== path) {
       page.navigate(path);
       await D().sleep(1200);                                // (the new page's list replaces the old one)
     }
-    if (!(await page.until(() => here() === path && pageLoadMore(), 8000))) return null;
+    if (!(await page.until(() => location.pathname === want && pageLoadMore(L.list), 8000))) return null;
     // The next answer for this list, after asking the page's list for more.
     const answer = new Promise(resolve => {
       const stop = D().onPageAnswer((name, vars, data) => { if (name === L.op && vars.cursor && L.fits(opts, vars)) { stop(); resolve(data); } });
       D().sleep(8000).then(() => { stop(); resolve(null); });
     });
-    try { await pageLoadMore()(); } catch (_) { return null; }
+    try { await pageLoadMore(L.list)(); } catch (_) { return null; }
     const data = await answer, c = data && L.conn(data);
     if (!c) return null;
-    return { items: (c.edges || []).map(e => L.map(e.node)).filter(Boolean), more: !!D().dig(c, 'pageInfo', 'hasNextPage') };
+    return { items: (c.edges || []).map(e => L.map(e.node, opts)).filter(Boolean), more: !!D().dig(c, 'pageInfo', 'hasNextPage') };
   }
 
   // ---------------------------------------------------------------- the vertical pages

@@ -32,8 +32,11 @@ What StreamXR's Browse panel (`src/sites/twitch/page/provider/browse.js`) and Se
       on in its mini player. With a language chosen, or a category tag, a list stays at 30.
 - [x] The vertical pages (Games, IRL, Music & DJs, Creative, Esports) as tabs, their shelves as
       pills, read through Twitch's page (1.0.26, works).
-- [ ] More category tags (Twitch has about 40; the pills show 16) or a tag search.
-- [ ] A tag search inside a category (Twitch's "Search tags").
+- [x] More category tags: an All tags menu at the Categories pills row's right end, every tag (1.0.36, works).
+- [x] A tag search on Live Channels and inside a category (Twitch's "Search tags"): the Tags chip turns the
+      pills row into a field with Twitch's matching stream tags; picking one filters the list (1.0.36, works; the chip shows a search icon since 1.0.37).
+- [x] An opened category's row as Live Channels' (an All pill, the tag beside it); its viewers in its tab
+      (1.0.38, works).
 
 ## Deferred
 

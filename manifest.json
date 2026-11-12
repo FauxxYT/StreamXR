@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "StreamXR",
-  "version": "1.0.35",
+  "version": "1.0.38",
   "description": "Watch YouTube in VR: 360° and VR180 videos around you, the rest on a cinema screen. Runs on the Steam Frame and SteamVR headsets.",
   "action": {
     "default_title": "StreamXR",

@@ -60,9 +60,19 @@
       id slug title viewCount durationSeconds createdAt thumbnailURL curator { displayName } game { displayName } videoOffsetSeconds video { id } } } pageInfo { hasNextPage } } } }`,
     { l: login, p: period });
     const c = D().dig(d, 'user', 'clips');
-    return { items: (D().dig(c, 'edges') || []).map(e => { const n = e.node; return { id: n.id, slug: n.slug, title: n.title || '', views: n.viewCount || 0, length: n.durationSeconds || 0,
-      createdAt: Date.parse(n.createdAt) || null, thumb: n.thumbnailURL || '', clipper: D().dig(n, 'curator', 'displayName') || '', game: D().dig(n, 'game', 'displayName') || '',
-      vod: n.video ? { id: n.video.id, offset: n.videoOffsetSeconds || 0 } : null }; }), more: !!D().dig(c, 'pageInfo', 'hasNextPage') };
+    return { items: (D().dig(c, 'edges') || []).map(e => clipOf(e.node)), more: !!D().dig(c, 'pageInfo', 'hasNextPage') };
+  }
+  // A clip's node (StreamXR's query's or Twitch's page's: the page's has no video) as a clip.
+  const clipOf = n => ({ id: n.id, slug: n.slug, title: n.title || '', views: n.viewCount || 0, length: n.durationSeconds || 0,
+    createdAt: Date.parse(n.createdAt) || null, thumb: n.thumbnailURL || '', clipper: D().dig(n, 'curator', 'displayName') || '',
+    game: D().dig(n, 'game', 'displayName') || D().dig(n, 'game', 'name') || '', vod: n.video ? { id: n.video.id, offset: n.videoOffsetSeconds || 0 } : null });
+
+  // The extensions a channel has turned on: [{ name, where: 'PANEL' | 'VIDEO_OVERLAY' |
+  // 'COMPONENT' }] (Twitch's page draws them; VR can't).
+  async function extensions(login) {
+    const d = await D().gql('query($l: String!) { user(login: $l) { channel { selfInstalledExtensions { installation { extension { name } activationConfig { anchor state } } } } } }', { l: login });
+    return (D().dig(d, 'user', 'channel', 'selfInstalledExtensions') || []).map(x => x && x.installation).filter(i => i && D().dig(i, 'activationConfig', 'state') === 'ACTIVE')
+      .map(i => ({ name: D().dig(i, 'extension', 'name') || '', where: D().dig(i, 'activationConfig', 'anchor') || '' })).filter(x => x.name);
   }
 
   // A channel's schedule: [{ start (ms), end (ms), title, categories: [name] }] ([] for none).
@@ -211,5 +221,5 @@
         required: x.requiredMinutesWatched || 0, claimed: !!D().dig(x, 'self', 'isClaimed') })) }));
   }
 
-  ns.twitchChannel = { channel, videos, clips, schedule, vod, storyboard, clip, goals, poll, happenings, leaderboards, partners, points, streaks, drops };
+  ns.twitchChannel = { channel, videos, clips, videoOf, clipOf, extensions, schedule, vod, storyboard, clip, goals, poll, happenings, leaderboards, partners, points, streaks, drops };
 })(globalThis.__streamxr = globalThis.__streamxr || {});

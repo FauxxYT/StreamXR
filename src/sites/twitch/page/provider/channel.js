@@ -2,12 +2,13 @@
 // name (with the partner badge) and followers, Follow (the channel playing only: it presses
 // Twitch's own button, which only that page has; unfollowing asks first), and tabs:
 //   Home: the stream when it's live (else its latest video) as the big featured card.
-//   Videos: pills Past broadcasts / Highlights / Uploads (the newest 30 of each).
-//   Clips: pills 24 hours / 7 days / 30 days / All time (the most viewed 30); a clip plays as
+//   Videos: pills Past broadcasts / Highlights / Uploads (newest first).
+//   Clips: pills 24 hours / 7 days / 30 days / All time (most viewed first); a clip plays as
 //     just the clip (the provider plays its part of its VOD).
 //   Schedule: the next scheduled streams.
 //   About: the description and facts (followers, team, partner / affiliate, socials).
-// Picking a card opens it in Twitch's page (VR follows it). It shows the playing channel,
+// Each list starts with its first 30; on its last page, more come through Twitch's own page
+// (twitchBrowse.moreFromPage). Picking a card opens it in Twitch's page (VR follows it). It shows the playing channel,
 // following it to the next one while it shows that one. A panel controller: see panels.js.
 // Extra call for the controls panel:
 //   openChannel(login)  show another channel and open the panel (the Following panel's Channels)
@@ -58,18 +59,33 @@
     const currentChannel = st => (st.details && st.details.channel) || null;
     function openCurrent(st) { const c = currentChannel(st); if (c) { followedLogin = c.login; show(c.login, c); } }
 
-    // The list for a tab and pill, loaded once (the first 30).
+    // The list for a tab and pill: its first 30, then (on its last page) more through
+    // Twitch's own page (twitchBrowse.moreFromPage: the page moves to the channel's Videos or
+    // Clips while the stream plays on in Twitch's mini player).
     function listFor(t, p) {
       const k = `${t}:${p}`;
       let x = lists.get(k);
       if (x || !login) return x || { items: [], loading: true };
       const l = login;
-      x = { items: [], loading: true, error: '' };
+      x = { items: [], loading: true, error: '', more: false, kind: t, opts: t === 'videos' ? { login: l, type: p } : { login: l, period: p } };
       lists.set(k, x);
       const load = t === 'videos' ? C().videos(l, p, 'TIME') : C().clips(l, p);
-      load.then(r => { x.items = r.items; }, err => { x.error = tr('tw.channel.error'); ns.log.warn('[streamxr] Twitch list unavailable:', err && err.message || err); })
+      load.then(r => { x.items = r.items; x.more = !!r.more; }, err => { x.error = tr('tw.channel.error'); ns.log.warn('[streamxr] Twitch list unavailable:', err && err.message || err); })
         .then(() => { x.loading = false; if (login === l) bump(); });
       return x;
+    }
+    // The next batch (new ones added by id); no answer from the page: the list stops there.
+    function loadMore(x) {
+      if (x.loading || !x.more) return;
+      const l = login;
+      x.loading = true; bump();
+      ns.twitchBrowse.moreFromPage(x.kind, x.opts).then(r => {
+        if (!r) { x.more = false; return; }
+        const seen = new Set(x.items.map(it => it.id)), fresh = r.items.filter(it => it && !seen.has(it.id));
+        x.items = x.items.concat(fresh);
+        x.more = r.more && fresh.length > 0;
+      }, err => { x.more = false; ns.log.warn('[streamxr] Twitch "load more" failed:', err && err.message || err); })
+        .then(() => { x.loading = false; if (login === l) bump(); });
     }
     function loadLatest() {
       if (latest !== undefined || !login) return;
@@ -91,6 +107,7 @@
       if (cur && login === cur.login && cur !== chan && chan) { chan = cur; }   // (fresher details from the provider)
       const pills = PILLS[tab] ? PILLS[tab].map(id => ({ id, label: tr(`tw.channel.pill.${id}`) })) : [];
       let items = [], featured = null, body = null, loading = !chan && !error, emptyText = error || tr('tw.channel.nothing');
+      let listNow = null;                                  // (Videos or Clips: the list shown)
       if (chan && tab === 'home') {
         const s = chan.live;
         if (s) featured = { thumb: D().previewOf(chan.login, 640, 360), flags: [LIVE_FLAG()], kicker: tr('tw.channel.liveNow'), title: s.title,
@@ -104,6 +121,7 @@
       } else if (chan && (tab === 'videos' || tab === 'clips')) {
         const x = listFor(tab, pill[tab]);
         shownItems = x.items;
+        listNow = x;
         items = x.items.slice(page * perPage, page * perPage + perPage).map(tab === 'videos' ? videoCard : clipCard);
         loading = x.loading; emptyText = x.error || (tab === 'videos' ? tr('tw.channel.noVideos') : tr('tw.channel.noClips'));
       } else if (chan && tab === 'schedule') {
@@ -119,6 +137,7 @@
       }
       const pageCount = Math.max(1, Math.ceil(((tab === 'videos' || tab === 'clips') ? shownItems.length : 0) / perPage));
       page = Math.min(page, pageCount - 1);
+      if (listNow && page >= pageCount - 1 && listNow.items.length) loadMore(listNow);   // (on the last page: the next batch)
       // Follow: only for the channel playing (Twitch's own button is on its page).
       const canFollow = !!(chan && cur && chan.login === cur.login && st.following != null);
       const m = {
@@ -130,7 +149,7 @@
         iconAction: null,
         tabs: TABS.map(id => ({ id, label: tr(`tw.channel.${id}`) })), tab, pills, pill: pill[tab] || '',
         search: false, field: null,
-        items, page, pageCount, more: false, loading: loading && !items.length, emptyText,
+        items, page, pageCount, more: !!(listNow && listNow.more), loading: loading && !items.length, emptyText,
         featured, body, scroll, now: frame.now / 1000,
       };
       const spinning = (body && body.loading) || (m.loading && !featured);

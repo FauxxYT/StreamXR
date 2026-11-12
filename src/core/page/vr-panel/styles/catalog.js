@@ -17,7 +17,8 @@
 //                                    items: [cards for this page], page, pageCount, more,
 //                                    loading (with no items: the loading indicator above
 //                                      emptyText), now (seconds, its clock), emptyText,
-//                                    choices: [{ id, label (the current choice) }] (dropdown
+//                                    choices: [{ id, label (the current choice), icon (optional:
+//                                      drawn instead of the chevron, e.g. 'search') }] (dropdown
 //                                      chips at the pills row's right end, e.g. a sort and a
 //                                      language; the pills stop before them; the panel opens
 //                                      a menu under one: rectOf), choiceOpen (the id of the one

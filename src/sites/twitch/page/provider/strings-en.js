@@ -75,6 +75,11 @@
     'tw.browse.categories': 'Categories',
     'tw.browse.live': 'Live Channels',
     'tw.browse.all': 'All',
+    'tw.browse.allTags': 'All tags',
+    'tw.browse.categoryTab': '{name} · {viewers}',      // (an opened category's tab: "Just Chatting · 1.2M watching")
+    'tw.browse.searchTags': 'Tags',                 // (a chip: it opens a search for stream tags)
+    'tw.browse.tagPlaceholder': 'Search stream tags',
+    'tw.browse.tagFilter': 'Filter',
     // (Twitch's vertical pages: its own names for them)
     'tw.browse.v.gaming': 'Games',
     'tw.browse.v.irl': 'IRL',
@@ -113,6 +118,7 @@
     'tw.about.tags': 'Tags: {tags}',
     'tw.about.labels': 'Content: {labels}',
     'tw.about.started': 'Started {date}',
+    'tw.about.extensions': "Extensions (on Twitch's page only, not in VR): {names}",
     'tw.about.lastStream': 'Last stream:',
     'tw.about.streamedOn': 'Streamed {date}',
     'tw.about.pastBroadcast': 'Past broadcast',

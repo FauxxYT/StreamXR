@@ -117,7 +117,7 @@
     }
 
     // Dropdown chips (kit.js dropChip) packed against `rightEdge` in a row of height h at y:
-    // [{ id, label (the current choice) }], ids 'choice:<id>' (the panel opens its menu
+    // [{ id, label (the current choice), icon (optional: instead of the chevron) }], ids 'choice:<id>' (the panel opens its menu
     // under one: rectOf); the one whose menu is open (`open`: its id) shows tonal. Returns
     // where the leftmost starts (rightEdge with none), so filter chips can stop before it.
     function choices(list, open, y, h, ui, regions, rightEdge = W - PAD) {
@@ -125,7 +125,7 @@
       for (const c of [...(list || [])].reverse()) {
         const w = ns.vrKit.dropChipWidth(g, c.label);
         right -= w;
-        ns.vrKit.dropChip(g, regions, `choice:${c.id}`, right, y + 4, w, h - 8, c.label, c.id === open, ui);
+        ns.vrKit.dropChip(g, regions, `choice:${c.id}`, right, y + 4, w, h - 8, c.label, c.id === open, ui, c.icon || undefined);
         right -= 10;
       }
       return list && list.length ? right + 10 : rightEdge;

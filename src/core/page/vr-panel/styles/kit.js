@@ -57,20 +57,38 @@
     g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
   }
 
-  // Wrap text into at most `maxLines` lines that fit `width`, ending with … if cut.
+  // A word wider than `width` cut into pieces that fit, between its characters (emoji kept
+  // whole): [[piece, joinsWithSpace]] (the first piece joins with a space like a word, the
+  // rest join without one). A word that fits is one piece.
+  function pieces(g, word, width) {
+    if (g.measureText(word).width <= width) return [[word, true]];
+    const out = [];
+    let part = '';
+    for (const ch of Array.from(word)) {
+      if (part && g.measureText(part + ch).width > width) { out.push([part, !out.length]); part = ''; }
+      part += ch;
+    }
+    if (part) out.push([part, !out.length]);
+    return out;
+  }
+
+  // Wrap text into at most `maxLines` lines that fit `width`, ending with … if cut. A word
+  // too long for a line (e.g. a title written without spaces) breaks between its characters.
   function wrap(g, text, width, maxLines) {
-    const words = String(text || '').split(/\s+/), lines = [];
+    const words = [].concat(...String(text || '').split(/\s+/).map(w => pieces(g, w, width))), lines = [];
+    const join = (a, [w, space]) => (a ? (space ? `${a} ${w}` : a + w) : w);
     let line = '';
     for (let i = 0; i < words.length; i++) {
-      const test = line ? `${line} ${words[i]}` : words[i];
+      const test = join(line, words[i]);
       if (g.measureText(test).width <= width) { line = test; continue; }
       if (line) lines.push(line);
-      line = words[i];
+      line = words[i][0];
       if (lines.length === maxLines - 1) {
-        let rest = words.slice(i).join(' ');
+        let rest = words.slice(i + 1).reduce(join, line);
         if (g.measureText(rest).width > width) {
-          while (rest.length > 1 && g.measureText(rest + '…').width > width) rest = rest.slice(0, -1);
-          rest += '…';
+          const chars = Array.from(rest);                    // (by character: an emoji isn't split in half)
+          while (chars.length > 1 && g.measureText(chars.join('') + '…').width > width) chars.pop();
+          rest = chars.join('') + '…';
         }
         lines.push(rest);
         return lines;
@@ -389,7 +407,9 @@
   // dropChipWidth(g, label): the width it needs at 22 px.
   const DROP_ARROW = 30;                                  // room for the ▾
   const dropChipWidth = (g, label) => chipWidth(g, label, false) + DROP_ARROW;
-  function dropChip(g, regions, id, x, y, w, h, label, open, ui) {
+  // (icon: a Material Symbols name drawn in the chevron's place, e.g. 'search' for a chip that
+  // opens a search rather than a menu; default the chevron)
+  function dropChip(g, regions, id, x, y, w, h, label, open, ui, icon = 'expand_more') {
     const T = ns.vrTokens, P = T.m3, r = T.shape.small, { h: hv, p: pv } = ns.vrMotion.of(ui, id);
     regions.push({ id, x, y, w, h });
     roundRect(g, x, y, w, h, r);
@@ -399,7 +419,7 @@
     if (pv > 0.01) { g.fillStyle = fg; g.globalAlpha = 0.12 * Math.min(1, pv); roundRect(g, x, y, w, h, r); g.fill(); g.globalAlpha = 1; }
     g.fillStyle = fg; g.font = T.font('labelLarge', 22); g.textAlign = 'left'; g.textBaseline = 'middle';
     g.fillText(label, x + 18, y + h / 2 + 1);
-    ns.vrSymbols.draw(g, 'expand_more', x + w - 12 - DROP_ARROW / 2 + 6, y + h / 2, 26, false);
+    ns.vrSymbols.draw(g, icon, x + w - 12 - DROP_ARROW / 2 + 6, y + h / 2, 26, false);
     hoverRing(g, x, y, w, h, r, hv);
   }
 

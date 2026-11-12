@@ -29,6 +29,43 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   Frame's tips, for the Skip Helper, whose README steps now cover the PC and the Frame
   separately.
 
+## 1.0.38
+
+### Changed
+- Twitch (development only): an opened category in Browse shows an **All** pill (and the tag
+  picked beside it), as Live Channels does, instead of its viewers and followers in grey by the
+  chips; its tab now reads its name and how many watch ("Just Chatting · 1.2M watching").
+
+## 1.0.37
+
+### Fixed
+- A card's title with a very long word (or none at all: titles written without spaces, like
+  some Twitch streams' "🦑LIVE🦑DRAMA🦑…", or Japanese and Chinese titles) ran past its card into
+  the next one. Such a word now breaks between its characters (`kit.wrap`, which every card,
+  the hover card and Profile's featured card use; Info's rows too). Other titles draw as before
+  (checked pixel-identical).
+
+### Changed
+- Twitch (development only): Browse's **Tags** chip shows a search icon instead of the
+  dropdown chevron (it opens a search, not a menu). Dropdown chips can take an `icon`
+  (catalog.js `choices`).
+
+## 1.0.36
+
+### Added
+- Twitch (development only): **more of a channel's Videos and Clips**. The Channel panel's
+  lists no longer stop at 30: on the last page, the next batch comes through Twitch's own page
+  (as Browse's lists do: the page moves to the channel's Videos or Clips while the stream plays
+  on in Twitch's mini player).
+- Twitch: the About panel's Stream tab names the **extensions** a live stream uses, saying
+  they work on Twitch's page only, not in VR.
+- Twitch: **every category tag** in Browse: an **All tags** menu at the Categories pills row's
+  right end lists them all (the pills show the first 16, plus the one picked from the menu).
+- Twitch: a **tag search** on Live Channels and inside a category: the **Tags** chip turns the
+  pills row into a field (the VR keyboard types into it) with Twitch's matching stream tags
+  under it; picking one (or Filter) filters the list, shown as a pill (All clears it). A
+  category filtered by a tag stays at its first 30.
+
 ## 1.0.35
 
 ### Added

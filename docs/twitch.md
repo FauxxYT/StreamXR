@@ -73,6 +73,24 @@ Learned in step 2 (2026-11-10):
   `/directory/all/tags/<tag>`, `/directory/category/<slug>?sort=…`; the language filter isn't
   in the address. The first page is often served from Twitch's cache (no request), so VR keeps
   its own first 30 and adds the page's later pages (by id: the page's order can differ).
+- **A channel's Videos and Clips load more the same way** (checked 2026-11-11, 1.0.36):
+  `/<login>/videos?filter=archives|highlights|uploads&sort=time` asks
+  `FilterableVideoTower_Videos` (`channelOwnerLogin`, `broadcastType`, `videoSort`, `cursor`;
+  30 a page; `user.videos`, nodes like StreamXR's own but `resourceRestriction` and no
+  `broadcastType`); its list component's props hold `loadMore` beside `channelLogin`,
+  `filter`, `sort`. `/<login>/clips?filter=clips&range=24hr|7d|30d|all` asks
+  `ClipsCards__User` (`login`, `criteria.filter`: LAST_DAY … ALL_TIME, `cursor`; 20 a page;
+  `user.clips`, most viewed first, nodes without the clip's video); its component's props hold
+  `loadMore` beside `popularClips` and `canLoadMorePopular`. Checked signed in and out; the
+  24-hour list's next page answered "service error" on Twitch's own page (caseoh_, signed in,
+  2026-11-11), so that list can stop at its first 30 in VR too.
+- **Extensions** (checked 2026-11-11): raw `user(login) { channel { selfInstalledExtensions {
+  installation { extension { name } activationConfig { slot anchor state } } } } }`; anchor
+  `PANEL`, `VIDEO_OVERLAY` or `COMPONENT`, state `ACTIVE` for those turned on. VR can't run
+  them; the About panel names them.
+- **A category filtered by a stream tag:** `game.streams(options: { freeformTags: [tag] })`
+  works raw (checked 2026-11-11); tag suggestions from `searchFreeformTags(userQuery)`. The
+  page's address for it is unknown, so such a list stays at its first 30.
 - **The vertical pages through the page** (built 2026-11-10, 1.0.26): moving the page to
   `/directory/gaming` by its address (pushState) doesn't open the vertical in Twitch's app (it
   stays on the last directory tab); clicking the page's own link (`a[href="/directory/irl"]`,

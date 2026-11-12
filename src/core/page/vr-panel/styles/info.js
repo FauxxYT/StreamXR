@@ -284,17 +284,9 @@
       rowsLayout = { rows, laid, height: y };
       return rowsLayout;
     }
-    // Every line of `text` wrapped to maxW (wrap() stops at a line count; this doesn't).
-    function wrapAll(text, maxW) {
-      const out = [];
-      let line = '';
-      for (const word of String(text || '').split(/\s+/).filter(Boolean)) {
-        const test = line ? `${line} ${word}` : word;
-        if (line && g.measureText(test).width > maxW) { out.push(line); line = word; } else line = test;
-      }
-      if (line) out.push(line);
-      return out.length ? out : [''];
-    }
+    // Every line of `text` wrapped to maxW (wrap() stops at a line count; this doesn't; both
+    // break a word too long for a line between its characters).
+    const wrapAll = (text, maxW) => { const out = String(text || '').trim() ? wrap(g, text, maxW, Infinity) : []; return out.length ? out : ['']; };
 
     function drawRows(c, m, ui) {
       const lay = layoutRows(c.rows);

@@ -551,6 +551,10 @@ even where they look like something to "fix".
   the time left or the percentage (then icons only) before wrapping. A goal's or hype train's
   progress stays as a thin line along its pill. The choice is remembered for each kind of card
   on every channel; goals start folded.
+- **A Twitch category's row in Browse (the maintainer, 2026-11-11, 1.0.38):** an opened
+  category's pills row matches Live Channels' (an All pill, and the tag picked beside it); the
+  category's live viewers move into its tab ("Just Chatting · 1.2M watching"); its follower
+  count isn't shown.
 - **Barebones mode follows the video you picked (the maintainer, 2026-11-10; planned):** on a
   site without its own provider, StreamXR shows the video whose in-page **Watch in VR** button
   you clicked, and **never switches to another video by guessing** (bigger, or playing). It

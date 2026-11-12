@@ -1,5 +1,6 @@
 // Twitch's "About" panel (Info style), left of the Safe Zone, open the first time. Tabs:
-//   Stream (a live stream: its title, category, tags, content labels, when it started; an
+//   Stream (a live stream: its title, category, tags, content labels, when it started, the
+//     extensions it uses (named: they work on Twitch's page only); an
 //     offline channel: its last stream; a VOD: "Video", its title, views, date, length,
 //     category and kind), with the channels streaming together (Stream Together) as small tiles
 //     after it: picking one opens their stream. The category and each tag are links: they open
@@ -36,12 +37,12 @@
     let shownTab = 'stream', scroll = { stream: 0, channel: 0 };
     // Extras for the channel shown, loaded in the background: { login, at (ms), goals,
     // schedule, partners, busy, version }.
-    let extra = { login: '', at: -Infinity, goals: [], schedule: [], partners: [], busy: false, version: 0 };
+    let extra = { login: '', at: -Infinity, goals: [], schedule: [], partners: [], extensions: [], busy: false, version: 0 };
     let lastChapters = [], lastPeople = [], lastLinks = [];   // (what the last draw showed, for its clicks)
 
     function loadExtra(ch) {
       if (!ch) return;
-      if (extra.login !== ch.login) { extra = { login: ch.login, at: -Infinity, goals: [], schedule: [], partners: [], busy: false, version: 0 }; scroll = { stream: 0, channel: 0 }; }
+      if (extra.login !== ch.login) { extra = { login: ch.login, at: -Infinity, goals: [], schedule: [], partners: [], extensions: [], busy: false, version: 0 }; scroll = { stream: 0, channel: 0 }; }
       const now = performance.now(), e = extra;
       if (e.busy || now - e.at < REFRESH_MS) return;
       e.busy = true; e.at = now;
@@ -49,6 +50,7 @@
         C().goals(ch.login).then(g => { e.goals = g; }, () => {}),
         C().schedule(ch.login).then(s => { e.schedule = s.filter(x => x.start && x.start > Date.now() - 3600000).slice(0, 5); }, () => {}),
         ch.live && ch.id ? C().partners(ch.id).then(p => { e.partners = p; }, () => {}) : Promise.resolve(e.partners = []),
+        ch.live ? C().extensions(ch.login).then(x => { e.extensions = x; }, () => {}) : Promise.resolve(e.extensions = []),
       ]).then(() => { e.busy = false; e.version++; });
     }
 
@@ -84,6 +86,8 @@
       if (s.tags && s.tags.length) line(tr('tw.about.tags', { tags: s.tags.join(', ') }), s.tags.map(t => ({ text: t, open: { tag: t } })));
       if (s.labels && s.labels.length) line(tr('tw.about.labels', { labels: s.labels.map(l => l.name).join(', ') }));
       if (s.startedAt) line(tr('tw.about.started', { date: dateTime(s.startedAt) }));
+      // (the stream's extensions: Twitch's page draws them over or beside the video; VR can't)
+      if (extra.extensions.length) { line(''); line(tr('tw.about.extensions', { names: extra.extensions.map(x => x.name).join(', ') })); }
       return { header: [ns.vrKit.viewsText(whole(s.viewers), true), s.startedAt ? tr('tw.liveFor', { time: clock((Date.now() - s.startedAt) / 1000) }) : ''].filter(Boolean).join('  ·  '),
         text, links };
     }
