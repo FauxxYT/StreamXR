@@ -18,7 +18,8 @@
 //              without one leaves it out and its control does nothing),
 //              previousVideo(), nextVideo() (in a list), goLive() (live streams: jump to
 //              the live moment), extra(id, itemId) (the site's own button `id` was clicked,
-//              or one of its menu's items; itemId null: its menu just opened), ...and
+//              or one of its menu's items; itemId null: its menu just opened), note(id) (a
+//              floating note was pressed: state.notes; optional), ...and
 //              whatever the site's panels use,
 //              state() -> { title, time, duration, paused, playable (false: the site won't play
 //                           this video: Play greys out),
@@ -40,6 +41,10 @@
 //                             choice) }: opens like Quality's, and teaser: null | { card, label }
 //                             (a card floating above the button for a while, like the hover
 //                             card: e.g. an info card as its time comes)),
+//                           notes: [{ id, icon, image, text, sub, action }] (optional: a
+//                             note floating above the controls panel, the first one shown,
+//                             also while the panels are hidden: note-ui.js; one with `action`
+//                             can be pressed: actions.note(id)),
 //                           ...and what the site's panels read } }
 //   The layout (docs/Spatial-Layout.md) is placed around the Safe Zone (safe-zone.js), which
 //   keeps the video clear: each registered panel belongs to a zone (its registration's
@@ -219,6 +224,17 @@
     const hoverPass = ns.vrPanelPass.createPanelPass(gl, vaos, hoverCard.canvas);
     let hoverShown = null;            // { rect (controls canvas px), teaser (the site button's id, a teaser: clickable) } while a card is up
     let hoverKey = '';
+
+    // A floating note (state.notes, the site's: [{ id, icon, image, text, sub, action }]; the
+    // first is shown: note-ui.js): it floats above the controls panel (above the pill's popup
+    // while that's open; out of the way while a controls-panel menu is), while the panels are
+    // hidden too, but not over the keyboard or behind a dialog, and keeps nothing from
+    // auto-hiding. Once the panels are up, pressing one with `action` ('note:<id>') calls
+    // actions.note(id).
+    let noteImages = 0;
+    const noteUi = ns.vrNoteUI.create(() => { noteImages++; });
+    const notePass = ns.vrPanelPass.createPanelPass(gl, vaos, noteUi.canvas);
+    let noteNow = null, noteShown = null, noteKey = '';   // the note to show now; the one drawn (kept while it fades out)
 
     // ------------------------------------------------------------ popups and dialogs
     // The controls panel's menus float in front of it (32 dp, Android XR's popup level),
@@ -434,7 +450,7 @@
     // the floating menu and the dialog are.
     // The controls follow the real state at once (hit tests, input); only the look eases.
     const anim = { vis: ns.vrMotion.value('panel', cfg.showOnStart ? 1 : 0), kb: ns.vrMotion.value('panel', 0), open: new Map(), zone: ns.vrMotion.value('hover', 0), bars: ns.vrMotion.value('panel', 1), search: ns.vrMotion.value('panel', 1),
-      menu: ns.vrMotion.value('open', 0), dialog: ns.vrMotion.value('dialog', 0) };
+      menu: ns.vrMotion.value('open', 0), dialog: ns.vrMotion.value('dialog', 0), note: ns.vrMotion.value('open', 0) };
     let barsAwake = true, searchAwake = true;   // the side toolbars / the search bar shown (they auto-hide on their own: see update)
     let kbScale = (() => { const v = parseFloat(ns.storage.get(KB_SCALE_KEY)); return v >= kbCfg.minScale && v <= kbCfg.maxScale ? v : kbCfg.scale; })();
     let kbGrab = null;            // resizing by a corner: { hand, mode: 'resize-left' | 'resize-right', size, startScale, startDiag }
@@ -584,7 +600,7 @@
       scaledFor = ns.vrAppearanceOptions.sizeVersion();
       MPX = BASE_MPX * panelScale();
       const fit = (sz, c) => { sz[0] = c.width * MPX; sz[1] = c.height * MPX; };
-      fit(size, ui.canvas); fit(menuSize, menuUi.canvas); fit(dialogSize, dialogUi.canvas); fit(hoverSize, hoverCard.canvas);
+      fit(size, ui.canvas); fit(menuSize, menuUi.canvas); fit(dialogSize, dialogUi.canvas); fit(hoverSize, hoverCard.canvas); fit(noteSize, noteUi.canvas);
       for (const p of panels.values()) p.size = metres(p.style.canvas);
       for (const o of Object.values(orbiters)) fit(o.size, o.ui.canvas);
       relayout();
@@ -751,6 +767,7 @@
         if (!(mm && mm.stay)) menu = null;
         return;
       }
+      if (id.startsWith('note:')) { if (actions.note) actions.note(id.slice(5)); return; }   // the floating note
       if (id.startsWith('toggle:')) {
         const pid = id.slice(7);
         toggleOpen(pid);
@@ -845,6 +862,7 @@
       anim.search.step(searchAwake ? 1 : 0, dt);
       anim.menu.step(menu && (!kbShown || panelMenu(menu)) ? 1 : 0, dt);   // (a side panel's menu stays with the keyboard up: it rises from its panel, clear of the keyboard)
       anim.dialog.step(dialog ? 1 : 0, dt);
+      anim.note.step(noteNow && !kbShown && !dialog && !(menu && !panelMenu(menu)) ? 1 : 0, dt);   // (not over a controls-panel menu, which rises into its place)
       anim.kb.step(kbShown ? 1 : 0, dt);
       for (const p of panels.values()) {
         let a = anim.open.get(p.reg.id);
@@ -858,6 +876,8 @@
       lastUpdate = now;
       const st = actions.state();
       extrasNow = st.extras || null;
+      noteNow = (st.notes && st.notes[0]) || null;
+      if (noteNow) noteShown = noteNow;
       const headPos = [head.x, head.y, head.z];
       const frameInfo = { st, now };
       refreshAvailable(st);                            // (before the ticks: a panel just gone is closed)
@@ -939,7 +959,7 @@
         // What is this laser on? The panel (only while shown) or another target; nearest wins.
         const inside = r => !!(r && r.u >= 0 && r.u <= 1 && r.v >= 0 && r.v <= 1);
         const mainHit = visible && !kbShown && !dialog ? intersect(origin, dir) : null;   // (the keyboard stands in for it; a dialog is modal)
-        // Which surface the laser is on (nearest if several): 'main', 'teaser', 'orbit:<left | right |
+        // Which surface the laser is on (nearest if several): 'main', 'teaser', 'note', 'orbit:<left | right |
         // pill | bar>', 'menu', 'dialog', 'keyboard' or a panel id. The orbiters, the menu and the
         // keyboard only where they're drawn (the rest of their canvas lets the laser through).
         const hits = { main: mainHit };
@@ -952,6 +972,10 @@
           if (hoverShown && hoverShown.teaser && !kbShown) {   // a teaser card (clickable, unlike the hover card)
             const r = intersect(origin, dir, hoverCardModel(hoverShown.rect), hoverSize);
             if (inside(r)) hits.teaser = r;
+          }
+          if (noteNow && !kbShown && !(menu && !panelMenu(menu))) {   // the note (on its card only; not while a controls-panel menu covers its place)
+            const r = intersect(origin, dir, noteModel(), noteSize);
+            if (inside(r) && noteUi.hitTest(r.u, r.v)) hits.note = r;
           }
           if (menu && (!kbShown || panelMenu(menu))) {     // the floating menu (on its card only; the controls panel's only without the keyboard)
             const mm = menuModel(menu), r = mm && intersect(origin, dir, mm, menuSize);
@@ -997,6 +1021,8 @@
           target = r ? { id: `kb:${r.id}` } : null;
         } else if (onPanel && surface === 'menu') {
           target = menuUi.hitTest(hit.u, hit.v);
+        } else if (onPanel && surface === 'note') {
+          target = noteUi.hitTest(hit.u, hit.v);
         } else if (onPanel && surface === 'teaser') {
           target = { id: `teaser:${hoverShown.teaser}` };
         } else if (onPanel && surface === 'dialog') {
@@ -1339,6 +1365,15 @@
         }
       }
 
+      // The note (also while the panels are hidden), redrawn when it or what's pointed at on it
+      // changes; gone once it has faded out.
+      if (!noteNow && anim.note.get() < 0.01) noteShown = null;
+      if (noteShown) {
+        const nui = { hover: hover && hover.startsWith('note:') ? hover : null, pressed: pressed && pressed.id.startsWith('note:') ? pressed.id : null };
+        const nKey = [JSON.stringify(noteShown), nui.hover, nui.pressed, noteImages, ns.i18n.version(), ns.vrTokens.glass.version, noteUi.moving() ? now : ''].join('|');
+        if (nKey !== noteKey) { noteUi.draw(noteShown, nui); notePass.upload(); noteKey = nKey; }
+      }
+
       // The open panels (while the panels are up; one that stays, also while they're hidden):
       // each controller says what to show (and a key that changes whenever that would look
       // different); redrawn only when the key, the hover / pressed control or the loaded
@@ -1380,6 +1415,23 @@
       return M.multiply(model, M.translation(x, top + 0.012 + ch / 2 + HOVER_CARD_RAISE, dp(32)));
     }
 
+    // Where the note goes: centred above the controls panel, clear of the pill on its top
+    // edge (NOTE_GAP over the pill's button), pulled 32 dp towards you like a popup; while
+    // the pill's popup (e.g. Settings) is open it rises above that instead, gliding as the
+    // popup opens and closes.
+    const noteSize = metres(noteUi.canvas);
+    const NOTE_GAP = 0.03;                // metres
+    function noteModel() {
+      let y = size[1] / 2 + pillButtonH() + NOTE_GAP;                       // the note's bottom edge
+      const a = popupPanel && anim.open.get(popupPanel.reg.id);
+      const o = a ? Math.min(1, Math.max(0, a.get())) * Math.min(1, Math.max(0, anim.vis.get())) : 0;
+      if (o > 0) {
+        const popupTop = size[1] / 2 - dp(12) + pillButtonH() + dp(8) + popupPanel.size[1];   // (as popupModel places it)
+        y += Math.max(0, popupTop + NOTE_GAP - y) * o;
+      }
+      return M.multiply(model, M.translation(0, y + noteSize[1] / 2, dp(32)));
+    }
+
     // Draw the controls panel (or the keyboard in its place), the open panels, the toolbars
     // and the pill, the popup and the hover card, after the video. Depth testing is on so the
     // panels hide properly behind each other. backdrop: what's behind the panels for the
@@ -1405,7 +1457,8 @@
       if (!fovMeasured) { ns.vrSafeZone.measure(viewerPose); fovMeasured = true; }
       const V = Math.min(1, Math.max(0, anim.vis.get()));
       const staying = [...panels.values()].some(p => p.reg.stays && isOpen(p.reg.id));   // (drawn while the rest is hidden)
-      if (V < 0.01 && !staying) return;
+      const NA = Math.min(1, Math.max(0, anim.note.get()));   // (the note: shown while the panels are hidden too)
+      if (V < 0.01 && !staying && NA < 0.01) return;
       const K = Math.min(1, Math.max(0, anim.kb.get())), vRaw = anim.vis.get(), kRaw = anim.kb.get();
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
       // (Blended so the frame's alpha only ever rises: a passthrough session shows the room by
@@ -1433,6 +1486,7 @@
         if (a > 0.01 && (name === 'pill' || name === 'bar' || sides[name])) items.push([o.pass, scaled(orbiterModel(name), C, shrink(vRaw)), o.size, backdrop, a]);
       }
       if (hoverShown && !kbShown && cpA > 0.01) items.push([hoverPass, hoverCardModel(hoverShown.rect), hoverSize, null, cpA]);
+      if (noteShown && NA > 0.01) items.push([notePass, scaled(noteModel(), [0, -noteSize[1] / 2], shrink(anim.note.get())), noteSize, backdrop, NA]);
       // The floating menu, growing up from its button (its canvas's bottom edge).
       // (A side panel's menu fades with its panel's side instead of the controls panel.)
       const menuA = panelMenu(menuShown) ? (panelMenu(menuShown).p.reg.stays ? 1 : V * B) : cpA;
@@ -1482,7 +1536,7 @@
     // Free the GPU objects (called when the VR session ends).
     function dispose() {
       for (const t of KEY_EVENTS) window.removeEventListener(t, onKey, true);
-      panelPass.dispose(); laserPass.dispose(); hoverPass.dispose(); kbPass.dispose(); zonePass.dispose();
+      panelPass.dispose(); laserPass.dispose(); hoverPass.dispose(); notePass.dispose(); kbPass.dispose(); zonePass.dispose();
       menuPass.dispose(); dialogPass.dispose(); scrimPass.dispose();
       if (dialog) closeDialog(false);                       // nobody can answer it now
       for (const o of Object.values(orbiters)) o.pass.dispose();

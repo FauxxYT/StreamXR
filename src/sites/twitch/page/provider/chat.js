@@ -27,6 +27,8 @@
 //   in batches (twitchChat.replay, by time), each message shown when the video reaches it, so
 //   a pause stops the chat; a jump back, or ahead past SEEK_AHEAD_S, starts it again there.
 //   Pointing at a message shows its time in the video, a button that jumps there.
+// Pointing at someone's message (live or replay) also shows a person button: the Channel panel
+// opens on their channel.
 // The list follows the newest message; scrolling back pauses it (new ones are counted) until
 // you scroll to the end or press "jump to newest". A panel controller: see panels.js.
 //   frame.st used: chat (the provider's: { mode: 'live', login, channelId } | { mode: 'replay',
@@ -628,10 +630,14 @@
       else {
         let items = follow ? chat.items : (frozen || chat.items);
         items = items.map(it => present(it, frame.st.chatSettings)).filter(Boolean);   // (the viewer's chat settings)
-        // (a replay: each message's time in the video as a "jump here" button, while pointed at)
-        if (replay && !info.clip) items = items.map(it => (it.offset != null && it.kind !== 'notice' ? withJump(it) : it));
-        // (live, signed in: Reply on a pointed-at message)
-        else if (!replay && canType()) items = items.map(it => (it.kind === 'text' && !it.deleted && it.author ? withReply(it) : it));
+        // The buttons on a pointed-at message: a replay's time in the video ("jump here"), Reply
+        // (live, signed in), and the person's channel (the Channel panel on them).
+        const jump = replay && !info.clip, reply = !replay && canType();
+        items = items.map(it => withActions(it, {
+          jump: jump && it.offset != null && it.kind !== 'notice',
+          reply: reply && it.kind === 'text' && !it.deleted && !!it.author,
+          channel: !!it.login && it.kind !== 'notice' && !it.deleted && it.userId !== 'me',
+        }));
         const raid = raidItem(frame.st);
         if (raid) items = [...items, raid];
         content = { kind: 'chat', strip: chat.mode === 'live' && frame.st.chatSettings && frame.st.chatSettings.leaderboard !== false ? stripOf(chat) : null, banner: chat.banner, pinned: chat.mode === 'live' ? pinnedCards(chat) : [], items, follow, reactions: [], support: false, input: inputModel(frame.st), xp: null, fans: null,
@@ -647,19 +653,19 @@
         content.input ? `${content.input.note || ''}|${content.input.context ? content.input.context.label : ''}` : '', ns.i18n.version()].join('#');   // (a rule's countdown changes the note or the line over the field)
       return { model: m, key };
     }
-    // A replay item with its "jump here" action (made once per item and kept: the style keeps
-    // each item's layout by its object).
-    const jumpCache = new WeakMap();
-    function withJump(it) {
-      let j = jumpCache.get(it);
-      if (!j || j.runs !== it.runs) { j = { ...it, actions: [{ id: 'jump', label: clock(it.offset) }] }; jumpCache.set(it, j); }
-      return j;
-    }
-    // A live message with its Reply button (kept the same way).
-    const replyCache = new WeakMap();
-    function withReply(it) {
-      let j = replyCache.get(it);
-      if (!j || j.runs !== it.runs) { j = { ...it, actions: [{ id: 'reply', label: tr('tw.chat.reply') }] }; replyCache.set(it, j); }
+    // A message with its buttons (made once per item and set of buttons, and kept: the style
+    // keeps each item's layout by its object).
+    const actionCache = new WeakMap();
+    function withActions(it, want) {
+      const sig = `${want.jump ? 'j' : ''}${want.reply ? 'r' : ''}${want.channel ? 'c' : ''}`;
+      if (!sig) return it;
+      let j = actionCache.get(it);
+      if (!j || j.runs !== it.runs || j.sig !== sig) {
+        const actions = [...(want.jump ? [{ id: 'jump', label: clock(it.offset) }] : []), ...(want.reply ? [{ id: 'reply', label: tr('tw.chat.reply') }] : []),
+          ...(want.channel ? [{ id: 'channel', icon: 'account_circle' }] : [])];
+        j = { ...it, actions, sig };
+        actionCache.set(it, j);
+      }
       return j;
     }
 
@@ -687,6 +693,9 @@
       else if (ev.type === 'reply') {                    // Reply on a message: the field replies to it
         const it = chat && chat.items.find(x => x.id === ev.value);
         if (it) { replyTo = { id: it.id, name: it.author, body: (it.runs || []).map(r => r.text || r.label || '').join('') }; startTyping('letters'); }
+      } else if (ev.type === 'channel') {               // a message's person: the Channel panel on their channel
+        const it = chat && chat.items.find(x => x.id === ev.value), c = host.panel('channel');
+        if (it && it.login && c && c.openChannel) c.openChannel(it.login);
       } else if (ev.type === 'unreply') replyTo = null;
       else if (ev.type === 'fieldbtn' && ev.value === 'commands') host.openMenu('fieldbtn:commands');   // (the keyboard can stay up: the menu rises from this panel)
       else if (ev.type === 'menu' && ev.menu === 'fieldbtn:commands') pickCommand(ev.value);

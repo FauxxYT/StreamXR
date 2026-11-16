@@ -17,8 +17,8 @@ permissions, Firefox) are in [ARCHITECTURE.md](../ARCHITECTURE.md#known-limits).
     line over the field), being a **moderator or VIP** (not held by the rules).
   - A stream or VOD for **subscribers only** (the restriction screen).
   - A **Stream Display Ad** ("An ad is showing on the page" in the info line).
-  - The **"<channel> is live" note** (1.0.30): needs a followed channel to go live while you're
-    in VR (the Live now button, its card, opening the stream). Deferred by the maintainer,
+  - The **"<channel> is live" note** (1.0.30; a floating note since 1.0.41): needs a followed channel to go live while you're
+    in VR (the note above the controls panel, also with the panels hidden; pressing it opens the stream). Deferred by the maintainer,
     2026-11-10: no one was expected to go live soon.
   - **Channel points** still rising during a long VR session (the Points button's label, 1.0.31,
     read every minute).

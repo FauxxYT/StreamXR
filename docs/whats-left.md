@@ -276,9 +276,7 @@ desktop Chrome. To do:
   Build progress: step 1 (site modules) and step 2 (provider, controls panel, the screens
   Twitch won't play past, ads, raids, VR buttons) done; a live stream played in the headset
   (2026-11-10). Step 3 (chat) works in the headset (1.0.13-1.0.17; a raid, deletions and blocked users not seen yet). Step 4 (About, Channel) works (1.0.18-1.0.21). Step 5 (Browse, Search) works (1.0.22-1.0.26, with "load more" and the vertical pages). Step 6: More like this, Following and Settings' Chat tab work (1.0.27-1.0.29); the "X is live" note (1.0.30) waits for a followed channel to go live. Step 7 works: the Points menu (1.0.31; its drops rows not tested yet), the poll, prediction, hype train and goal cards above the chat, folding into pills (1.0.32-1.0.34), the top supporters' line (1.0.35). Next: the permission decision, then the release.
-  Open from step 2: the LIVE chip is Twitch Purple (the shell draws it in the brand color),
-  not the red `#E91916` in design-choices.md: a generic "live color" theme role would fix it
-  (a small shell change, checked on YouTube first).
+  The LIVE chip is Twitch's red since 1.0.39 (a `live` theme role; YouTube's unchanged; works).
 - [ ] **Jellyfin / Plex** (later; each needs a host permission for the user's own server):
   test first on a real server. WebXR needs HTTPS or localhost (a plain `http://192.168…`
   address blocks VR); Plex's video comes from the server's own address and needs CORS; Plex's

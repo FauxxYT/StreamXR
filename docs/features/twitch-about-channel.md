@@ -38,7 +38,8 @@ What StreamXR's About panel (`src/sites/twitch/page/provider/about.js`) and Chan
 - [x] "Load more" past the first 30 in the Channel panel's Videos and Clips, through Twitch's page (1.0.36, works)
       (as Browse's since 1.0.25; decided: twitch.md, "The big
       picture").
-- [ ] Opening another channel's panel from a chat name or a card (a user card).
+- [x] Opening another channel's panel from a chat message: a person button beside Reply on a pointed-at
+      message, live or replay (1.0.39, works). From a card: still to do.
 - [x] The extensions line in About's Stream tab: the extensions a live stream uses, named, "on Twitch's
       page only, not in VR" (1.0.36, works).
 - [ ] Following / unfollowing a channel other than the one playing (Twitch's button is only on

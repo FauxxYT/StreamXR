@@ -11,7 +11,8 @@
 // (twitchBrowse.moreFromPage). Picking a card opens it in Twitch's page (VR follows it). It shows the playing channel,
 // following it to the next one while it shows that one. A panel controller: see panels.js.
 // Extra call for the controls panel:
-//   openChannel(login)  show another channel and open the panel (the Following panel's Channels)
+//   openChannel(login)  show another channel and open the panel (the Following panel's Channels,
+//                       a chat message's person button)
 //   showCurrent()   the channel name was clicked: fold the panel if it shows the playing
 //                   channel, else open it on that channel
 //   frame.st used: details (the provider's: its channel), following.
@@ -43,7 +44,7 @@
     let login = null, chan = null, error = '';             // the channel shown, its details (twitch-channel.js channel())
     let tab = 'home', pill = { videos: 'ARCHIVE', clips: 'LAST_WEEK' }, page = 0, scroll = 0;
     let lists = new Map();                                 // `${tab}:${pill}` -> { items (raw), loading, error }
-    let latest;                                            // Home without a live stream: the newest video (undefined: not asked)
+    let latest;                                            // Home without a live stream: the newest video (undefined: not asked, null: loading, false: none)
     let schedule;                                          // the schedule (undefined: not asked)
     let followBusy = false, ver = 0, followedLogin = null; // followedLogin: the channel it follows while it shows the playing one
     const bump = () => { ver++; };
@@ -90,7 +91,7 @@
     function loadLatest() {
       if (latest !== undefined || !login) return;
       const l = login; latest = null;
-      C().videos(l, null, 'TIME').then(r => { if (login === l) { latest = r.items[0] || null; bump(); } }, () => {});
+      C().videos(l, null, 'TIME').then(r => { if (login === l) { latest = r.items[0] || false; bump(); } }, () => { if (login === l) { latest = false; bump(); } });
     }
     function loadSchedule() {
       if (schedule !== undefined || !login) return;

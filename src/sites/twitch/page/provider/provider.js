@@ -116,7 +116,8 @@
   // the Material 3 seed, white on it; the "Twitch" theme adds its dark backgrounds
   // (#0E0E10 page, #18181B panels, #26262C raised), its text (#EFEFF1) and its light purple
   // for links and purple text (#BF94FF).
-  const M3_THEME = { accent: '#9147FF', accentPressed: '#772CE8', dark: '#0E0E10', onAccent: '#FFFFFF', seed: '#9147FF', scheme: 'fidelity' };
+  const M3_THEME = { accent: '#9147FF', accentPressed: '#772CE8', dark: '#0E0E10', onAccent: '#FFFFFF', seed: '#9147FF', scheme: 'fidelity',
+    live: '#E91916', onLive: '#FFFFFF' };   // (Twitch's LIVE red, as on its own badges)
   const TWITCH_PALETTE = {
     surface: '#18181B', surfaceDim: '#0E0E10', surfaceBright: '#3A3A3D',
     surfaceContainerLowest: '#0E0E10', surfaceContainerLow: '#141417', surfaceContainer: '#18181B',
@@ -170,6 +171,19 @@
           raid = { name, endsAt: Date.now() + (r.remaining_duration_seconds || 0) * 1000, startedAt: raid && raid.name === name ? raid.startedAt : Date.now() };
         }
         else if (/^raid_(go|cancel)/.test(type)) raid = null;
+      }) : () => {} };
+    }
+
+    // The viewer count as Twitch's own page gets it: the live topic video-playback-by-id.<channel
+    // id> sends { type: 'viewcount', viewers } now and then; it wins over the count read every
+    // REFRESH_MS (viewersNow: { id (the channel's), viewers } | null).
+    let viewSub = { id: null, stop: () => {} }, viewersNow = null;
+    function followViewers(channelId) {
+      if (viewSub.id === channelId) return;
+      viewSub.stop(); viewersNow = null;
+      viewSub = { id: channelId, stop: channelId ? D().listen(`video-playback-by-id.${channelId}`, msg => {
+        const n = msg && (msg.viewers != null ? msg.viewers : msg.data && msg.data.viewers);
+        if (msg && msg.type === 'viewcount' && Number.isFinite(+n)) viewersNow = { id: channelId, viewers: +n };
       }) : () => {} };
     }
 
@@ -254,7 +268,8 @@
         return { title: s.title, live: true, channel: ch, stats: [],
           blocked: { info: [{ text: /SUB/.test(s.restriction) ? tr('tw.restricted') : tr('tw.restrictedOther'), color: 'error' }], actions: [], poster: preview } };
       }
-      const stats = s ? [s.game && s.game.name, ns.vrKit.viewsText(whole(s.viewers), true), s.startedAt ? tr('tw.liveFor', { time: clock((Date.now() - s.startedAt) / 1000) }) : ''].filter(Boolean) : [];
+      const viewers = viewersNow && viewersNow.id === ch.id ? viewersNow.viewers : s && s.viewers;   // (the live topic's, when it has spoken)
+      const stats = s ? [s.game && s.game.name, ns.vrKit.viewsText(whole(viewers), true), s.startedAt ? tr('tw.liveFor', { time: clock((Date.now() - s.startedAt) / 1000) }) : ''].filter(Boolean) : [];
       return { title: s ? s.title : ch.name, live: true, channel: ch, stats, blocked: null };
     }
 
@@ -335,10 +350,9 @@
     // "<channel> is live": a followed channel going live (signed in). Every LIVE_CHECK_MS the
     // followed channels live now (twitchBrowse.followedLive) are compared with the last look
     // (the first look is only the starting point: no notes for channels already live when VR
-    // starts); each one new to the list is a note, one at a time for NOTE_MS: a "Live now"
-    // button on the controls panel with the stream's card floating above it (a site button's
-    // teaser, until the shell has notes of its own: docs/twitch.md, S16); pressing either opens
-    // the stream. The channel playing now gets no note.
+    // starts); each one new to the list is a note, one at a time for NOTE_MS: a floating note
+    // above the controls panel (shown while the panels are hidden and during ads too);
+    // pressing it opens the stream. The channel playing now gets no note.
     const LIVE_CHECK_MS = 60000, NOTE_MS = 12000;
     const liveNotes = { known: null, queue: [], shown: null, until: 0, at: -Infinity, busy: false };
     function followLive(now, playingLogin) {
@@ -358,11 +372,11 @@
       }
       return L.shown;
     }
-    function liveNoteButton(s) {
-      return { id: 'golive', icon: 'notifications_active', label: tr('tw.live.button'),
-        teaser: { label: tr('tw.live.isLive', { name: s.channel.name }),
-          card: { title: s.title, thumb: s.preview, flags: [{ text: tr('tw.channel.live'), bg: '#E91916', fg: '#FFFFFF', dot: true }],
-            avatar: s.channel.avatar, avatarName: s.channel.name, lines: [{ text: [s.channel.name, s.game && s.game.name].filter(Boolean).join('  ·  ') }] } } };
+    // The note itself (the shell's floating note: state.notes): the channel's picture, "X is
+    // live", the stream's title and category; pressing it opens the stream (actions.note).
+    function liveNote(s) {
+      return { id: `live:${s.channel.login}`, image: s.channel.avatar || '', icon: 'notifications_active', action: true,
+        text: tr('tw.live.isLive', { name: s.channel.name }), sub: [s.title, s.game && s.game.name].filter(Boolean).join('  ·  ') };
     }
 
     // Channel points (signed in, on a live stream): a Points button on the controls panel (the
@@ -413,6 +427,16 @@
         bonusOnPage.reset(); pts.at = -Infinity;
       });
     }
+    // The bonus chest coming up: a floating note for BONUS_NOTE_MS (the Points button stays
+    // tonal while it waits); pressing it claims the bonus (Twitch's own button).
+    const BONUS_NOTE_MS = 12000;
+    const bonus = { was: false, until: 0 };
+    function bonusNote(now, ready, channelName) {
+      if (ready && !bonus.was) bonus.until = now + BONUS_NOTE_MS;
+      bonus.was = ready;
+      if (!ready || now > bonus.until) return null;
+      return { id: 'bonus', icon: 'redeem', action: true, text: tr('tw.points.bonusNote'), sub: tr('tw.points.bonusSub', { name: channelName }) };
+    }
 
     let last = { it: null, d: null };                    // (what state() saw last, for onControl)
     function state() {
@@ -421,10 +445,13 @@
       const it = describe(w, d), ad = it.blocked ? null : adNow();
       last = { it, d };
       followRaids(it.live && it.channel ? it.channel.id : null);
+      followViewers(it.live && it.channel ? it.channel.id : null);
       const note = followLive(performance.now(), it.channel ? it.channel.login : (w && w.login) || '');   // ("<channel> is live")
       const onLive = D().signedIn() && it.live && it.channel && !it.blocked ? it.channel.login : null;
       followPoints(performance.now(), onLive);
       const points = onLive ? pointsButton(it) : null;   // (channel points: on a live stream, signed in)
+      const ready = !!(onLive && pts.data && (pts.data.bonusReady || bonusOnPage()));
+      const bonusUp = bonusNote(performance.now(), ready, it.channel ? it.channel.name : '');   // (the bonus chest: a note for a moment)
       const vod = w && w.kind === 'vod', paused = twitch.isPaused();
       const position = vod ? twitch.position() : 0, length = vod ? (twitch.duration() || (d && d.vod ? d.vod.length : 0)) : 0;
       // A live stream: no rewinding (Twitch has none), so -10 s / +10 s and the stick are off;
@@ -441,8 +468,9 @@
         volume: twitch.player() && !it.blocked ? { level: twitch.volume(), muted: twitch.isMuted() } : null,   // (a clip's own player isn't the one shown)
         chapters: d && d.kind === 'vod' && d.vod ? d.vod.chapters.map(c => ({ title: c.title, start: c.start })) : [], heatmap: [],
         nowPlaying: nowPlaying(it, ad),
-        // (Points; the "is live" note's button, while it shows)
-        extras: { left: [], right: [points, note && !ad ? liveNoteButton(note) : null].filter(Boolean), seek: null },
+        // (Points; the "is live" note floats above the panel while it shows)
+        extras: { left: [], right: points ? [points] : [], seek: null },
+        notes: [note ? liveNote(note) : null, bonusUp].filter(Boolean),   // (the first shows: a channel going live before the bonus)
         // For Twitch's panels (Settings):
         playback: { lowLatency: lowLatency == null ? page.lowLatencySetting() : lowLatency },
         watched: w, details: d,
@@ -519,12 +547,14 @@
         page.setLowLatency(!!on).then(ok => { if (!ok) twitch.setLowLatency(!!on); }, () => twitch.setLowLatency(!!on)).finally(() => { lowLatency = null; });
       },
       signedIn: () => D().signedIn(),
-      // The controls panel's site buttons: Points (its menu opened, or a row), and the "is
-      // live" note's (the button or its card), which opens that stream.
-      extra: (id, itemId) => {
-        if (id === 'points') { pointsExtra(itemId); return; }
-        if (id !== 'golive' || !liveNotes.shown) return;
-        page.navigate(`/${liveNotes.shown.channel.login}`);
+      // The controls panel's site buttons: Points (its menu opened, or a row).
+      extra: (id, itemId) => { if (id === 'points') pointsExtra(itemId); },
+      // The floating note pressed: the "is live" note opens that stream; the bonus note claims it.
+      note: id => {
+        if (id === 'bonus') { bonus.until = 0; pointsExtra('claim'); return; }
+        const s = liveNotes.shown;
+        if (!s || id !== `live:${s.channel.login}`) return;
+        page.navigate(`/${s.channel.login}`);
         liveNotes.shown = null;
       },
     };

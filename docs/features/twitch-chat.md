@@ -50,6 +50,10 @@ they work in VR.
 - [ ] The drops rows: drops in progress for the stream's game (minutes and a bar). Not tested
       yet (the maintainer, 2026-11-10): needs a stream in a game with a drop campaign you're
       progressing.
+- [x] A floating note when the bonus chest comes up ("Bonus ready: press to claim", for 12 seconds;
+      pressing it claims the bonus) (1.0.42, works: shows with the panels hidden, pressing claims it).
+      Fades after 12 seconds (works). Over the Settings popup it clipped into it: since 1.0.44 it rises above
+      the popup while that's open and fades out while a controls-panel menu is (works).
 - [ ] Redeeming a reward in VR (later: some ask for text; Twitch's own reward buttons).
 
 ## Cards above the chat (1.0.32; works in the headset, 2026-11-10)

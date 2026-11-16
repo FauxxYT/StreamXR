@@ -17,7 +17,7 @@ and Settings cover, from least to most work. The plan is in [twitch.md](../twitc
 - [x] Live, Videos, Categories, Channels (the page's saved queries) and Notifications (a
       notification leading to a Twitch page opens it; a category opens in Browse, a channel in
       the Channel panel).
-- [ ] "X is live" note (1.0.30; testing deferred until a followed channel goes live: known-issues.md): a followed channel going live (checked every minute)
+- [ ] "X is live" note (1.0.30, a floating note above the controls panel since 1.0.41; testing deferred until a followed channel goes live: known-issues.md): a followed channel going live (checked every minute)
       shows a "Live now" button on the controls panel for 12 s with the stream's card above it
       (a site button's teaser, until S16); either opens the stream.
 

@@ -23,8 +23,7 @@
     'tw.panel.search': 'Search',
     'tw.panel.recs': 'More like this',
     'tw.panel.following': 'Following',
-    // A followed channel going live (a button on the controls panel, its card floating above it).
-    'tw.live.button': 'Live now',
+    // A followed channel going live (a floating note above the controls panel).
     'tw.live.isLive': '{name} is live',
     // The cards above a live chat: the poll, the prediction, the hype train, goals.
     'tw.pin.voters': { one: '{n} vote', other: '{n} votes' },
@@ -44,6 +43,8 @@
     // Channel points (the controls panel's Points button and its menu).
     'tw.points.name': 'Channel Points',
     'tw.points.claim': 'Claim bonus',
+    'tw.points.bonusNote': 'Bonus ready: press to claim',
+    'tw.points.bonusSub': "{name}'s channel points",
     'tw.points.claimFailed': "Couldn't claim the bonus: try Twitch's chat",
     'tw.points.streak': { one: 'Watch streak: {n} stream', other: 'Watch streak: {n} streams' },
     'tw.points.rewards': 'Rewards',

@@ -564,7 +564,7 @@
       }, { disabled: !!x.disabled });
     }
 
-    // A live stream, in place of the time (top right): a "● LIVE" chip in the brand colour at
+    // A live stream, in place of the time (top right): a "● LIVE" chip in the live colour (m3.live: the brand colour unless the site's theme sets one) at
     // the live moment. Behind it (rewound, paused, or while scrubbing) the chip turns tonal,
     // with how far behind in front ("−0:45"), and clicking it (id 'live') jumps back to the
     // live moment. Returns the width it took from the right margin.
@@ -582,8 +582,8 @@
         g.fillText(tr('panel.live'), w / 2 - pad, 1);
       };
       if (atHead) {
-        g.fillStyle = P.brand; roundRect(g, r.x, r.y, r.w, r.h, r.h / 2); g.fill();
-        g.save(); g.translate(r.x + r.w / 2, r.y + r.h / 2); g.fillStyle = P.onBrand; content(); g.restore();
+        g.fillStyle = P.live; roundRect(g, r.x, r.y, r.w, r.h, r.h / 2); g.fill();
+        g.save(); g.translate(r.x + r.w / 2, r.y + r.h / 2); g.fillStyle = P.onLive; content(); g.restore();
       } else button(r, 'live', state, content, { kind: 'tonal' });
       if (atHead || behind < 1) return w;
       const t = `−${fmt(behind)}`;

@@ -29,6 +29,64 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   Frame's tips, for the Skip Helper, whose README steps now cover the PC and the Frame
   separately.
 
+## 1.0.44
+
+### Fixed
+- A floating note clipped into the pill's popup (e.g. Settings) when that was open, both at
+  the same depth in the same place. The note now rises above the popup while it's open (gliding
+  as it opens and closes), and fades out while a controls-panel menu (Quality, Speed …) covers
+  its place.
+
+## 1.0.43
+
+### Fixed
+- Twitch (development only): the controls panel's viewer count ("12K watching") could stay
+  the same for a whole stream. It now follows Twitch's own live updates for the stream (the
+  ones Twitch's page uses, about every 30 seconds), with the 30-second re-read as before
+  underneath.
+
+## 1.0.42
+
+### Added
+- Twitch (development only): when the **bonus chest** comes up (signed in, on a live stream),
+  a floating note says "Bonus ready: press to claim" for 12 seconds; pressing it claims the
+  bonus (Twitch's own button). The Points button stays tonal until it's claimed. A channel
+  going live takes the note's place first.
+
+## 1.0.41
+
+### Added
+- **Floating notes** (S16): a site can raise a short note (`notes` in its state: a picture or
+  icon, a line of text, a grey line, pressable or not) that floats above the controls panel,
+  fading in and out. It shows while the panels are hidden and during ads too (not over the
+  keyboard or behind a dialog) and keeps nothing from hiding; once the panels are up, pressing
+  it calls the site's `note(id)`. New file `src/core/page/vr-panel/note-ui.js`. YouTube raises
+  none (unchanged).
+
+### Changed
+- Twitch (development only): **"<channel> is live"** is now a floating note (the channel's
+  picture, the stream's title and category; press it to open the stream) instead of the
+  Live now button and its card.
+
+## 1.0.40
+
+### Fixed
+- Twitch (development only): the Channel panel's Home tab kept its loading spinner forever on
+  a channel with no videos (e.g. a chatter's, opened from the chat), under "No videos yet".
+
+## 1.0.39
+
+### Added
+- Twitch (development only): pointing at someone's chat message (live or a replay) shows a
+  **person button** beside Reply (or the replay's time): it opens the Channel panel on their
+  channel.
+- A theme can give the LIVE chip its own colour (`live` / `onLive`, tokens.js; default the
+  brand colour, so YouTube's is unchanged: checked pixel-identical).
+
+### Changed
+- Twitch: the controls panel's **LIVE chip is Twitch's red** (`#E91916`) instead of Twitch
+  Purple, as on Twitch's own badges.
+
 ## 1.0.38
 
 ### Changed
