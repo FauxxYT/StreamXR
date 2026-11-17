@@ -19,7 +19,8 @@
 // are fetched ahead (REPLAY_AHEAD_MS) and each shows when the video reaches its time, so a
 // pause stops the chat; a jump back, or ahead past SEEK_AHEAD_MS, starts it again at the new
 // place (with the last REPLAY_BACKFILL_MS of chat at once). No typing, reactions or Top fans
-// there, as on YouTube.
+// there, as on YouTube. A live poll shows as a card above the chat (its question, choices and,
+// once YouTube sends them, their shares; tap to fold it to a pill); signed in, pressing a choice votes.
 // A panel controller: see panels.js.
 //   frame.st used: liveChat (youtubeChat.info(): { replay, views } | null), time (a replay's place).
 (function (ns) {
@@ -82,6 +83,8 @@
     // loaded), version }, and how far it's scrolled.
     let fans = null, fansScroll = 0;
     let follow = true, frozen = null, unseen = 0, scroll = 0;
+    let pollOpen = true;              // the poll card unfolded (a tap on it folds it to a pill)
+    let voting = false, voteNote = '';  // a vote on its way; why the last one failed (shown under the question)
 
     const viewsOf = st => (st.liveChat && st.liveChat.views) || [];
     // The view to show: the one chosen, else the one YouTube selects.
@@ -95,7 +98,7 @@
     // loads it (youtube-chat.js views(): the same title, else the same position), then load it.
     // (attempt: how many starts failed before this one: see START_TRIES)
     function start(index, title, replay, attempt = 0) {
-      const c = chat = { video: ns.youtubeData.currentVideoId(), view: index, title, attempt, retryAt: 0, replay: !!replay, items: [], ids: new Set(), banner: null, next: null,
+      const c = chat = { video: ns.youtubeData.currentVideoId(), view: index, title, attempt, retryAt: 0, replay: !!replay, items: [], ids: new Set(), banner: null, poll: null, pollPanel: '', next: null,
         status: 'loading', busy: true, due: 0, tries: 0, version: 0, reactions: [], input: null, emojis: [], support: [], leaderboard: null, xp: null,
         first: null, queue: [], queueEnd: -1, needSeek: false, lastT: null };
       follow = true; frozen = null; unseen = 0; scroll = 0;
@@ -127,7 +130,20 @@
         else if (ch.op === 'remove') c.items = c.items.filter(it => it.id !== ch.id);
         else if (ch.op === 'removeAuthor') c.items = c.items.filter(it => it.channelId !== ch.channelId);
         else if (ch.op === 'banner') c.banner = { id: ch.banner.id, header: ch.banner.header, item: itemOf(ch.banner.msg) };
+        else if (ch.op === 'unbanner' && c.poll && ch.id && (ch.id === c.pollPanel || ch.id === c.poll.id)) c.poll = null;   // (the poll's banner taken down)
         else if (ch.op === 'unbanner' && c.banner && (!ch.id || ch.id === c.banner.id)) c.banner = null;
+        else if (ch.op === 'poll') {                   // (an update without the choices' vote tokens keeps the ones it had)
+          const old = c.poll && c.poll.id === ch.poll.id ? c.poll : null;
+          // (once voted, YouTube sends it without vote tokens, and doesn't say which was yours: the old poll's mark stays)
+          c.poll = old ? { ...ch.poll, meta: ch.poll.meta || old.meta, voted: ch.poll.voted || old.voted, stateKey: ch.poll.stateKey || old.stateKey || '',
+            choices: ch.poll.choices.map((x, i) => { const o = old.choices[i] || {}; return { ...x, vote: old.voted ? null : x.vote || o.vote || null, on: x.on || !!o.on,
+              percent: x.percent != null ? x.percent : o.percent, label: x.label || o.label || '' }; }) } : ch.poll;
+          if (ch.panelId) c.pollPanel = ch.panelId;
+        } else if (ch.op === 'pollState' && c.poll && c.poll.stateKey && (ch.key === c.poll.stateKey || decodeURIComponent(ch.key) === decodeURIComponent(c.poll.stateKey))) {
+          c.poll = { ...c.poll, meta: ch.meta || c.poll.meta,     // (a voted poll's results)
+            choices: c.poll.choices.map((x, i) => (ch.choices[i] ? { ...x, percent: ch.choices[i].percent, label: ch.choices[i].label } : x)) };
+        }
+        else if (ch.op === 'unpoll' && c.poll && (!ch.id || ch.id === c.pollPanel || ch.id === c.poll.id)) c.poll = null;
       }
       const max = follow ? MAX_ITEMS : MAX_PAUSED;
       if (c.items.length > max) c.items = c.items.slice(-max);
@@ -156,7 +172,7 @@
     function tickReplay(c, frame) {
       const t = Math.round((frame.st.time || 0) * 1000);
       if (c.lastT != null && (t < c.lastT - SEEK_BACK_MS || t > c.lastT + SEEK_AHEAD_MS)) {
-        c.items = []; c.ids = new Set(); c.banner = null; c.queue = []; c.queueEnd = -1; c.needSeek = true; c.version++;
+        c.items = []; c.ids = new Set(); c.banner = null; c.poll = null; c.queue = []; c.queueEnd = -1; c.needSeek = true; c.version++;
         resume();
       }
       c.lastT = t;
@@ -236,7 +252,7 @@
         // (an emoji written without its emoji selector, as YouTube writes ❤, gets one: drawn in colour, not as a plain glyph)
         const reactions = chat.status === 'live' ? chat.reactions.map((r, k) => ({ id: String(k), emoji: /️$/.test(r.emoji) ? r.emoji : `${r.emoji}️`,
           on: frame.now - (lit[k] || -Infinity) < REACT_LIT_MS })) : [];
-        content = { kind: 'chat', banner: chat.banner, items: follow ? chat.items : (frozen || chat.items), follow, reactions,
+        content = { kind: 'chat', banner: chat.banner, pinned: pollCards(chat), items: follow ? chat.items : (frozen || chat.items), follow, reactions,
           input: inputModel(), support: chat.status === 'live' && chat.support.length > 0,
           xp: chat.leaderboard ? { label: chat.xp || tr('yt.chat.topFans') } : null,
           fans: fans ? { title: tr('yt.chat.topFans'), loading: fans.loading, error: fans.error, empty: tr('yt.chat.fansEmpty'), rows: fans.rows, you: fans.you } : null,
@@ -247,12 +263,41 @@
       const loading = !chat || chat.status === 'loading' || chat.status === 'retry';
       const lits = content.reactions ? content.reactions.map(r => (r.on ? 1 : 0)).join('') : '';
       const key = [tabs.map(t => t.label).join(','), i, chat ? `${chat.video}:${chat.status}:${follow ? chat.version : 'paused'}` : '',
-        follow, unseen, Math.round(scroll), chat && chat.banner ? chat.banner.id : '', lits, draft, typing, sending, sendError,
+        follow, unseen, Math.round(scroll), chat && chat.banner ? chat.banner.id : '', content.pinned && content.pinned.length ? JSON.stringify(content.pinned) : '', lits, draft, typing, sending, sendError,
         chat ? chat.xp : '', fans ? `${fans.version}:${Math.round(fansScroll)}` : '',
         loading || (fans && fans.loading) ? Math.floor(frame.now / 33) : '', ns.i18n.version()].join('#');
       return { model: m, key };
     }
 
+    // A live poll as a card above the chat (the Info style's pinned cards): its question, who
+    // asked and the votes, each choice as a bar with its share once YouTube sends results (your
+    // vote outlined; signed in, the shares show only once you've voted, as on YouTube). Signed
+    // in, pressing a choice votes (YouTube's own vote request: vote()).
+    // A tap elsewhere on it folds it to a pill and back.
+    function pollCards(c) {
+      const p = c && c.poll;
+      if (!p || !p.choices.length) return [];
+      const canVote = !voting && p.choices.some(x => x.vote);   // (signed in, and not while a vote is on its way)
+      const hide = p.choices.some(x => x.vote) && !p.choices.some(x => x.on);   // (as YouTube: no results until you've voted, when you can)
+      return [{ id: 'poll', icon: 'ballot', title: p.question, subtitle: voteNote || p.meta, toggle: true, open: pollOpen, pill: tr('yt.chat.poll'), vote: canVote,
+        choices: p.choices.map(x => ({ text: x.text, percent: hide ? null : x.percent, on: x.on, right: hide || x.percent == null ? '' : x.label || `${Math.round(x.percent)}%` })) }];
+    }
+    // Vote for choice k of the poll shown: YouTube's answer replaces the poll (its results), or
+    // the choice is marked as yours until the next update; a refusal shows under the question.
+    function votePoll(k) {
+      const c = chat, p = c && c.poll, x = p && p.choices[k];
+      if (!x || !x.vote || voting) return;
+      voting = true; voteNote = '';
+      ns.youtubeChat.vote(x.vote).then(r => {
+        if (chat !== c || !c.poll) return;
+        // (YouTube's answer has the results but doesn't mark your choice: VR does; no more voting)
+        if (r && typeof r === 'object') c.poll = { ...r, stateKey: c.poll.stateKey, voted: true, choices: r.choices.map((y, i) => ({ ...y, on: i === k, vote: null })) };
+        else if (r) c.poll = { ...c.poll, voted: true, choices: c.poll.choices.map((y, i) => ({ ...y, on: i === k, vote: null })) };
+        else voteNote = tr('yt.chat.voteFailed');
+      }, err => { voteNote = tr('yt.chat.voteFailed'); ns.log.warn('[streamxr] YouTube poll vote failed:', err && err.message || err); })
+        .then(() => { voting = false; if (chat === c) c.version++; });
+      if (c) c.version++;
+    }
     // After a draw: keep the scroll where the style put it; at the end again, follow again.
     function afterDraw() {
       if (fans) { fansScroll = host.style.shownScroll(); return; }
@@ -358,6 +403,8 @@
       else if (ev.type === 'support') support();
       else if (ev.type === 'fans') { if (fans) fans = null; else openFans(); }
       else if (ev.type === 'fansBack') fans = null;
+      else if (ev.type === 'pinned' && ev.value === 'poll') pollOpen = !pollOpen;   // the poll card: folded or unfolded
+      else if (ev.type === 'vote') votePoll(+String(ev.value).split('.')[1]);   // a poll choice pressed: 'poll.<index>'
       else if (ev.type === 'scroll' && fans) fansScroll = Math.max(0, Math.min(host.style.maxScroll(), ev.value));
       else if (ev.type === 'scroll') {
         const max = host.style.maxScroll();

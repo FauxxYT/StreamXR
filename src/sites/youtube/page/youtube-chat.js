@@ -32,6 +32,7 @@
 //     list (fan: { rank ("1"), name, avatar, points ("30 XP"), badge, note (your row: YouTube's
 //     line under it) }; badge: { title ("#1"), bg, fg } | null)
 //   await ns.youtubeChat.react(reaction) -> true | false   send one (YouTube's feedback request)
+//   await ns.youtubeChat.vote(token) -> poll | true | false   vote in a live poll (a choice's `vote`)
 //   await ns.youtubeChat.send(input, segments) -> true | false   post a message: segments
 //     [{ text } | { emojiId }] (a channel emoji by its id)
 //     items: changes in order (in a replay, each with `at`: its time in the video, ms), each one of
@@ -40,6 +41,11 @@
 //       { op: 'removeAuthor', channelId }   every message by someone (banned / timed out)
 //       { op: 'banner', banner }  the pinned message: { id, header, msg }
 //       { op: 'unbanner', id }    the pinned message taken down
+//       { op: 'poll', poll, panelId }   a live poll put up or updated (pollOf: its question,
+//                                 choices and, once YouTube sends them, their shares)
+//       { op: 'unpoll', id }      the poll's panel taken down (id: the panel's, = the poll's id)
+//       { op: 'pollState', key, meta, choices: [{ percent, label }] }   a voted poll's results
+//                                 (for the poll whose stateKey is key)
 //     next: { token, timeoutMs } to poll with, or null when the chat has ended.
 //   msg: { id, kind ('text' | 'paid' | 'sticker' | 'member' | 'notice'), author, avatar,
 //     channelId, role ('owner' | 'moderator' | 'member' | null), verified, badge (a member
@@ -132,7 +138,14 @@
   async function open(token, replay) {
     const data = await page(`/live_chat${replay ? '_replay' : ''}?continuation=${encodeURIComponent(token)}`), lcc = chatIn(data);
     if (!lcc) throw new Error('live_chat: no chat data in the page');
-    return { items: changes(lcc.actions), next: nextOf(lcc), reactions: reactionsIn(lcc), input: inputIn(lcc), emojis: emojisIn(lcc), support: supportIn(lcc),
+    const items = changes(lcc.actions);
+    // (a poll running already but not among the page's actions: wherever else the page holds it)
+    if (!items.some(c => c.op === 'poll')) {
+      const p = pollOf(findKey({ panel: lcc.actionPanel, ticker: lcc.ticker, header: lcc.header, list: lcc.itemList }, 'pollRenderer'));
+      if (p) items.unshift({ op: 'poll', poll: p, panelId: p.id });
+    }
+    items.push(...pollStatesIn(data));                    // (a voted poll's results)
+    return { items, next: nextOf(lcc), reactions: reactionsIn(lcc), input: inputIn(lcc), emojis: emojisIn(lcc), support: supportIn(lcc),
       leaderboard: leaderboardIn(lcc, data) };
   }
 
@@ -203,6 +216,15 @@
     return !!(r && !r.errors && (r.actions || []).some(a => a.addChatItemAction));
   }
 
+  // Vote in a live poll (signed in): YouTube's own vote request with a choice's token (pollOf's
+  // `vote`), as its chat frame sends it. -> the poll as YouTube sends it back (pollOf), true
+  // when it took the vote without one, false when it didn't.
+  async function vote(token) {
+    const r = await D.innertube('live_chat/send_live_chat_vote', { params: token });
+    if (!r || r.errors || r.error) return false;
+    return pollOf(findKey(r, 'pollRenderer')) || true;
+  }
+
   // The reaction buttons in a chat's message box (reactionControlPanelViewModel's
   // expandedButtons): each one's emoji, label and feedback token.
   function reactionsIn(lcc) {
@@ -224,7 +246,7 @@
   async function poll(next, pointsKey) {
     const r = await D.innertube('live_chat/get_live_chat', { continuation: next.token });
     const lcc = dig(r, 'continuationContents', 'liveChatContinuation');
-    return { items: changes(lcc && lcc.actions), next: nextOf(lcc), xp: xpIn(r, pointsKey) };
+    return { items: [...changes(lcc && lcc.actions), ...pollStatesIn(r)], next: nextOf(lcc), xp: xpIn(r, pointsKey) };
   }
 
   // A replay's next chunk, the player at atMs (with the replay's first token: the chunk from
@@ -302,6 +324,40 @@
     }
   }
 
+  // A live chat poll (pollRenderer, in the chat's action panel; docs/youtube.md, "Live chat
+  // polls"): { id, question, meta ("@name • 21h ago • 16,775 votes"), image (the asker's
+  // picture), choices: [{ text, percent (0-100, or null before YouTube sends results), label
+  // ("30%"), on (your vote), vote (signed in: what votes for it, youtubeChat.vote) }] }. An emoji in a choice is its character (a channel's own: its
+  // shortcut).
+  const runText = t => (t && t.runs ? t.runs.map(r => (r.emoji ? (/^[\w-]{20,}\//.test(r.emoji.emojiId || '') ? (r.emoji.shortcuts || [''])[0] : r.emoji.emojiId || '') : r.text || '')).join('') : strOf(t));
+  function pollOf(p, panelId) {
+    if (!p) return null;
+    const h = dig(p, 'header', 'pollHeaderRenderer') || {};
+    return { id: p.liveChatPollId || panelId || '', question: runText(h.pollQuestion).trim(), meta: runText(h.metadataText),
+      image: dig(h, 'thumbnail', 'thumbnails', 0, 'url') || '',
+      choices: (p.choices || []).map(c => ({ text: runText(c.text).trim(), percent: typeof c.voteRatio === 'number' ? c.voteRatio * 100 : null,
+        label: strOf(c.votePercentage), on: !!c.selected, vote: dig(c, 'selectServiceEndpoint', 'sendLiveChatVoteEndpoint', 'params') || null })) };
+  }
+
+  // The poll once you've voted: the chat's views send it as liveChatBannerPollRenderer (its
+  // question and choices, no vote buttons), its results in an entity (liveChatPollStateEntity,
+  // its key: stateKey; pollStatesIn). As pollOf, plus stateKey and voted.
+  function votedPollOf(b, actionId) {
+    if (!b) return null;
+    return { id: actionId || '', question: runText(b.pollQuestion).trim(), meta: '', image: '', stateKey: b.liveChatPollStateEntityKey || '', voted: true,
+      choices: (b.pollChoices || []).map(c => ({ text: runText(c.text).trim(), percent: null, label: '', on: false, vote: null })) };
+  }
+  // A response's poll results (entity updates): [{ op: 'pollState', key, meta ("@name • 21h ago
+  // • 16,895 votes"), choices: [{ percent, label }] }].
+  function pollStatesIn(resp) {
+    return (dig(resp, 'frameworkUpdates', 'entityBatchUpdate', 'mutations') || []).filter(m => m && m.payload && m.payload.liveChatPollStateEntity).map(m => {
+      const s = m.payload.liveChatPollStateEntity;
+      return { op: 'pollState', key: s.key || m.entityKey || '', meta: runText(s.metadataText),
+        choices: (s.pollChoiceStates || []).sort((a, b) => (a.key || 0) - (b.key || 0)).map(x => ({ percent: typeof dig(x, 'value', 'voteRatio') === 'number' ? x.value.voteRatio * 100 : null,
+          label: runText(dig(x, 'value', 'votePercentage')) })) };
+    });
+  }
+
   // A chat update's actions -> the changes they make (see the top of the file), in order.
   function changes(actions) {
     const out = [];
@@ -325,16 +381,27 @@
         if (msg && msg.id) out.push({ op: 'remove', id: ra.targetItemId }, { op: 'add', msg });
       } else if (a.addBannerToLiveChatCommand) {
         const b = dig(a.addBannerToLiveChatCommand, 'bannerRenderer', 'liveChatBannerRenderer') || {};
+        const bannerPoll = pollOf(dig(b, 'contents', 'pollRenderer'), b.actionId) || votedPollOf(dig(b, 'contents', 'liveChatBannerPollRenderer'), b.actionId);   // (the chat's views send a running poll as a banner)
+        if (bannerPoll) { out.push({ op: 'poll', poll: bannerPoll, panelId: b.actionId || bannerPoll.id }); continue; }
         const msg = messageOf(b.contents);                   // a pinned message (a chat summary isn't a message: skipped)
         if (msg && b.bannerType !== 'LIVE_CHAT_BANNER_TYPE_CHAT_SUMMARY') {
           out.push({ op: 'banner', banner: { id: b.actionId || msg.id, header: strOf(dig(b, 'header', 'liveChatBannerHeaderRenderer', 'text')), msg } });
         }
       } else if (a.removeBannerForLiveChatCommand) {
         out.push({ op: 'unbanner', id: a.removeBannerForLiveChatCommand.targetActionId || '' });
+      } else if (a.showLiveChatActionPanelAction) {         // a poll put up (the action panel can hold other things: skipped)
+        const panel = dig(a.showLiveChatActionPanelAction, 'panelToShow', 'liveChatActionPanelRenderer') || {};
+        const poll = pollOf(dig(panel, 'contents', 'pollRenderer'), panel.id);
+        if (poll) out.push({ op: 'poll', poll, panelId: panel.id || poll.id });
+      } else if (a.updateLiveChatPollAction) {              // its results (every few seconds while it runs)
+        const poll = pollOf(dig(a.updateLiveChatPollAction, 'pollToUpdate', 'pollRenderer'));
+        if (poll) out.push({ op: 'poll', poll });
+      } else if (a.closeLiveChatActionPanelAction) {        // the panel (the poll) taken down
+        out.push({ op: 'unpoll', id: a.closeLiveChatActionPanelAction.targetPanelId || '' });
       }
     }
     return out;
   }
 
-  ns.youtubeChat = { info, views, open, poll, pollReplay, react, send, topFans, changes };
+  ns.youtubeChat = { info, views, open, poll, pollReplay, react, send, vote, topFans, changes };
 })(globalThis.__streamxr = globalThis.__streamxr || {});

@@ -26,8 +26,8 @@ and Settings cover, from least to most work. The plan is in [twitch.md](../twitc
 - [x] The Chat tab (Twitch's own page showing the saved values: not checked yet): Hide filtered messages and its four kinds, Replies (Expanded / Minimum),
       Timestamps, Readable name colors (StreamXR's own), GIFs in chat; Twitch's saved where
       Twitch keeps them, and the chat follows them at once.
-- [ ] Text size (Small / Default / Bigger / Biggest, Twitch's own setting; 1.0.45, to test), and a gear on the chat
-      that opens this tab (1.0.45, to test).
+- [x] Text size (Small / Default / Bigger / Biggest, Twitch's own setting; 1.0.45, works), and a gear on the chat
+      that opens this tab (1.0.45, works).
 - [ ] Still to come (they need more than a setting): animated emotes and GIFs (S8), message effects.
 - [x] Top supporters line (StreamXR's own, on by default; 1.0.35), shown or hidden at once.
 

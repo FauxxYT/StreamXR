@@ -29,6 +29,47 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   Frame's tips, for the Skip Helper, whose README steps now cover the PC and the Frame
   separately.
 
+## 1.0.49
+
+### Fixed
+- YouTube: voting in a live poll worked (YouTube counted it) but VR didn't show it: YouTube's
+  answer has the results without marking your choice, so VR kept them hidden. VR now marks the
+  choice you pressed and shows the results at once (no more voting in that poll).
+- YouTube: a poll you've already voted in disappeared from VR (after reloading, YouTube sends
+  it in another form, with its results apart). VR reads that form too: the question, the
+  choices and their shares, kept up to date. Which choice was yours isn't sent by YouTube, so
+  after a reload it isn't outlined.
+
+## 1.0.48
+
+### Changed
+- YouTube: signed in, a live poll's shares stay hidden until you've voted, as on YouTube
+  (signed out, where you can't vote, they show as before).
+
+## 1.0.47
+
+### Added
+- YouTube: **voting in a live chat poll** (signed in): press a choice on the poll card to vote
+  (YouTube's own vote request, as VR sends chat messages); your vote is outlined and the
+  results follow. If YouTube refuses, a line under the question says so. Pressing the card
+  outside the choices still folds it.
+- The chat style's pinned cards: `vote: true` makes a card's choices pressable
+  ('vote:<id>.<index>').
+
+### Fixed
+- YouTube: a poll already running when the chat opened didn't show until YouTube sent an
+  update (often not until you could chat): the chat's views send it as a "poll banner", which
+  VR skipped. It now shows at once.
+
+## 1.0.46
+
+### Added
+- YouTube: a **live chat poll** shows as a card above the live chat (the same cards as
+  Twitch's): its question, who asked, how long ago and the votes, each choice as a bar with
+  its share once YouTube sends results (every few seconds), your own vote outlined. Tap it to
+  fold it to a pill. It goes away when the streamer ends the poll. Voting stays on YouTube's
+  page for now. Checked on real polls (docs/youtube.md, "Live chat polls").
+
 ## 1.0.45
 
 ### Added

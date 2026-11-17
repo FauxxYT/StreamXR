@@ -24,7 +24,7 @@
 //     id, icon (symbols.js, optional, in `color`), title, meta (text at the header's right end,
 //     e.g. a countdown or "Level 2"), subtitle (a grey line), color (spec: the icon's and the
 //     bar's; default the brand colour), progress (0..1: a bar), choices (kit.choiceBars'
-//     choices), toggle (the card folds: clickable, 'pinned:<id>', with a chevron), open (a toggle
+//     choices; vote: true makes them pressable, 'vote:<id>.<index>'), toggle (the card folds: clickable, 'pinned:<id>', with a chevron), open (a toggle
 //     card unfolded; folded it's a pill in a row of them: its icon, pill (short text; default the
 //     title; pillShort, shorter still, when the row is crowded, e.g. only the time left;
 //     then none), a chevron, the progress as a thin line) }
@@ -390,7 +390,7 @@
         const h = pinnedCardHeight(c), accent = spec(c.color) || P.brand;
         const id = `pinned:${c.id}`, hot = c.toggle && hotOf(id);
         g.fillStyle = hot ? P.surfaceContainerHighest : P.surfaceContainerHigh; roundRect(g, x, y, width, h, T.shape.medium); g.fill();
-        if (c.toggle && region) region(id, x, y, width, h);
+        // (its own region is added after its choices', which win over it: regions are first-match)
         let tx = x + PIN.pad, right = x + width - PIN.pad, ty = y + PIN.pad;
         const mid = ty + PIN.head / 2;
         if (c.icon) { g.fillStyle = accent; S.draw(g, c.icon, tx + PIN.icon / 2, mid, PIN.icon, true); tx += PIN.icon + 10; }
@@ -417,8 +417,9 @@
         }
         if ((c.choices || []).length) {
           ns.vrKit.choiceBars(g, x + PIN.pad, ty + PIN.barGap, width - PIN.pad * 2, c.choices,
-            { h: PIN.choiceH, gap: PIN.choiceGap, size: 18, base: P.surfaceContainerHighest }, ui || {});
+            { h: PIN.choiceH, gap: PIN.choiceGap, size: 18, base: P.surfaceContainerHighest, region, idOf: c.vote ? k => `vote:${c.id}.${k}` : null }, ui || {});
         }
+        if (c.toggle && region) region(`pinned:${c.id}`, x, y, width, h);
         g.textAlign = 'left'; g.textBaseline = 'alphabetic';
         y += h + PIN.gap;
       }

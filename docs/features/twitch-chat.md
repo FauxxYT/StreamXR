@@ -72,6 +72,8 @@ they work in VR.
 
 ## Later
 
+- [ ] A fold animation for the cards above the chat (Twitch's and YouTube's poll card): they
+      fold and unfold at once today (the maintainer, 2026-11-16: not now).
 - [x] Chat settings in Settings → Chat (1.0.29: filters, replies, timestamps, readable colors, GIFs;
       1.0.35: the top supporters' line).
 - [ ] Animated emotes and GIFs (S8). (Timestamps: done in 1.0.29 as text before the name.)

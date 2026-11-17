@@ -203,6 +203,8 @@
     'yt.chat.supportTextWith': '{offers}: in YouTube’s own window. Take off your headset and use the $ button under the chat.',
     'yt.chat.supportOk': 'Got it',
     'yt.chat.topFans': 'Top fans',
+    'yt.chat.poll': 'Poll',                         // (a folded live poll's pill)
+    'yt.chat.voteFailed': "YouTube didn't take the vote",
     'yt.chat.you': 'You',
     'yt.chat.fansEmpty': 'No top fans yet.',
     'yt.chat.fansError': 'Couldn’t load the top fans.',
