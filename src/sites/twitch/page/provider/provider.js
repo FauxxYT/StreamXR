@@ -207,7 +207,7 @@
 
     // Follow: through Twitch's own button (signed in; it carries Twitch's integrity token,
     // which StreamXR never makes). Unfollowing asks first, in VR's dialog.
-    function clickFollow(shell, name) {
+    function clickFollow(shell, name, panel) {
       if (followBusy) return;
       const on = followUi().on;
       const change = () => {
@@ -215,7 +215,10 @@
         Promise.resolve(on ? page.unfollow() : page.follow()).then(ok => {
           if (!ok) ns.log.warn('[streamxr] Twitch’s Follow button didn’t answer');
           reloadInfo();
-        }, err => ns.log.warn('[streamxr] following failed:', err)).finally(() => { followBusy = false; followUi.reset(); });
+        }, err => ns.log.warn('[streamxr] following failed:', err)).finally(() => {
+          followBusy = false; followUi.reset();
+          D().sleep(1500).then(() => { const f = panel && panel('following'); if (f && f.refresh) f.refresh(); });   // (the Following panel's lists, a moment later)
+        });
       };
       if (!on) { change(); return; }
       // (not the danger color: Twitch's own asks in purple)
@@ -452,7 +455,7 @@
         text: tr('tw.points.redeemText', { cost: r.cost.toLocaleString(), unit }), confirm: tr('tw.points.redeem') }) : false).then(yes => {
         if (!yes) return;
         redeeming = true;
-        const say = (text, icon) => { redeemMsg = { text, icon, until: performance.now() + REDEEM_NOTE_MS }; };
+        const say = noteFor;
         page.redeemReward({ title: r.title, cost: r.cost }).then(res => {
           if (res === 'ok') say(tr('tw.points.redeemed', { title: r.title }), 'check_circle');
           else say(res === 'disabled' ? tr('tw.points.redeemNotNow', { title: r.title }) : tr('tw.points.redeemFailed'), 'info');
@@ -460,7 +463,9 @@
           .then(() => { redeeming = false; pts.at = -Infinity; });
       });
     }
-    const redeemNote = now => (redeemMsg && now < redeemMsg.until ? { id: 'redeem', icon: redeemMsg.icon, text: redeemMsg.text } : null);
+    // A short result note (a reward redeemed, a channel followed …): shown for REDEEM_NOTE_MS.
+    const noteFor = (text, icon) => { redeemMsg = { text, icon, until: performance.now() + REDEEM_NOTE_MS }; };
+    const redeemNote = now => (redeemMsg && now < redeemMsg.until ? { id: `result:${redeemMsg.until}`, icon: redeemMsg.icon, text: redeemMsg.text } : null);
 
     // The bonus chest coming up: a floating note for BONUS_NOTE_MS (the Points button stays
     // tonal while it waits); pressing it claims the bonus (Twitch's own button).
@@ -536,7 +541,7 @@
     // choices; the title opens the About panel's Stream tab, the channel name the Channel panel.
     function onControl(id, panel, shell) {
       const d = last.d, it = last.it || {};
-      if (id === 'action:follow') clickFollow(shell, it.channel ? it.channel.name : '');
+      if (id === 'action:follow') clickFollow(shell, it.channel ? it.channel.name : '', panel);
       else if (id === 'action:start') page.startWatching();
       else if (id === 'action:home') page.navigate('/');
       else if (id === 'action:latest' && d && d.latest) page.navigate(`/videos/${d.latest.id}`);
@@ -568,6 +573,12 @@
       navigate: path => page.navigate(path),
       follow: () => page.follow().finally(() => followUi.reset()),
       unfollow: () => page.unfollow().finally(() => followUi.reset()),
+      // Another channel (the Channel panel showing one not playing): its Videos page's button, in a hidden frame.
+      // (how it went shows as a floating note: the panels may have faded meanwhile)
+      followChannel: (login, name, on) => page.followChannel(login, name, on).then(ok => {
+        noteFor(ok ? tr(on ? 'tw.followedName' : 'tw.unfollowedName', { name }) : tr(on ? 'tw.followFailed' : 'tw.unfollowFailed', { name }), ok ? 'check_circle' : 'info');
+        return ok;
+      }, err => { noteFor(tr(on ? 'tw.followFailed' : 'tw.unfollowFailed', { name }), 'info'); throw err; }).finally(() => followUi.reset()),
       // Twitch's own panels (settings.js).
       // (through Twitch's own switch, so its menu and saved setting agree; if that fails, the player alone)
       // A chat setting changed in Settings' Chat tab: Twitch's own saved where Twitch keeps it,

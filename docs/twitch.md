@@ -778,6 +778,29 @@ for viewers: `polls`, `predictions-channel-v1`, `hype-train-events-v2`, `raid`,
   prompt image background_color }, user_input }`), `custom-reward-updated`.
 - `polls`: no poll ran on those 18 channels in 23 minutes; its messages are still unseen.
 
+**Following another channel** (checked 2026-11-16, signed in): a channel's Videos page
+(`/<login>/videos`) has that channel's Follow button in its header
+(`[data-a-target="follow-button"]`, `aria-label` "Follow Vinesauce"; `unfollow-button` once
+followed). Moving the page there works for an offline channel (the stream playing goes on in the
+mini player), but **a live channel's pages start its own stream** in a "LIVE NOW" player at the
+top, replacing yours (seen in the headset, 1.0.53). So VR loads that page in a hidden frame
+instead (Twitch serves `x-frame-options: SAMEORIGIN`, so its pages can frame its own): the Follow
+button shows in it within about 2.5 s, before any video starts; VR presses it there (unfollowing
+also answers Twitch's "Unfollow" question), mutes anything the frame plays, and removes the frame
+(1.0.54: `twitchPage.followChannel`). StreamXR's own scripts don't run in frames. **The button shows
+before the page is ready**: a press right away is ignored (no request); a press a few seconds
+later sends `FollowButton_FollowUser` (`input: { disableNotifications, targetID }`) and the
+button turns to Unfollow; unfollowing in the frame shows Twitch's question and works too (both
+checked 2026-11-16 on Vinesauce, followed and unfollowed again with the maintainer's OK). VR waits
+2.5 s, then presses up to 3 times while nothing changes (1.0.55); if that still doesn't take,
+it loads the page once more and tries again, and Twitch's own answer (`isFollowing`) decides
+whether it worked (1.0.56: the headset saw one follow in three not take). **Twitch flips its
+button as soon as it's pressed, before its request is done**: removing the frame at that moment
+cancels the request (an unfollow reported done never happened, 1.0.57). So the frame now stays
+until Twitch's own answer (`isFollowing`, asked each second for up to 6 s) shows the change,
+and that answer alone decides success (1.0.58).
+
+
 **Redeeming a reward** (checked 2026-11-16, signed in, read only; the maintainer opened the
 reward pages): the channel-points button (`[data-test-selector="community-points-summary"]
 button`, "Bits and Points Balances") opens the "Power-ups & Rewards" popup

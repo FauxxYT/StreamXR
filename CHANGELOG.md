@@ -29,6 +29,59 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   Frame's tips, for the Skip Helper, whose README steps now cover the PC and the Frame
   separately.
 
+## 1.0.58
+
+### Fixed
+- Twitch (development only): unfollowing another channel said "Unfollowed" but didn't happen
+  (and a follow could fail the same way): Twitch flips its button the moment it's pressed, and VR
+  closed its hidden copy of the page right then, cancelling Twitch's request. VR now keeps it
+  until Twitch itself confirms the change, and only Twitch's answer decides what the note says.
+
+## 1.0.57
+
+### Changed
+- Twitch (development only): while the Channel panel follows or unfollows another channel
+  (a few seconds), the panels don't fade away; and how it went shows as a floating note ("Now
+  following Vinesauce", "Unfollowed Vinesauce", or "Couldn't follow …: try again"), seen even if
+  the panels were hidden. Hiding the panels yourself never stopped a follow: it carries on in
+  the background.
+
+## 1.0.56
+
+### Fixed
+- Twitch (development only): following another channel still sometimes didn't take. If the
+  presses don't change Twitch's button, VR now loads that channel's page once more and tries
+  again, and asks Twitch afterwards whether it worked.
+- Twitch: the Following panel kept its old lists after a follow or unfollow until VR was
+  restarted. It now reads them again a moment after (from the Channel panel or the controls
+  panel's Follow).
+
+## 1.0.55
+
+### Fixed
+- Twitch (development only): following another channel from the Channel panel didn't happen
+  (the button stayed at Follow): VR pressed Twitch's Follow button as soon as it appeared, before
+  Twitch's page was ready to act on it. VR now gives it a moment and presses again if nothing
+  changed (up to three times).
+
+## 1.0.54
+
+### Fixed
+- Twitch (development only): following a **live** channel from the Channel panel switched the
+  stream to that channel (its page starts its own stream) while the controls panel kept the old
+  one's details, and following again from another stream didn't happen. VR now presses that
+  channel's Follow button in a hidden copy of its page, so the stream you're watching isn't
+  touched.
+
+## 1.0.53
+
+### Added
+- Twitch (development only): **follow or unfollow any channel** from the Channel panel, not
+  only the one playing (signed in): its Follow / Following button shows for any channel opened
+  there (from chat, a card, Following …). Twitch's page moves to that channel's Videos page,
+  where its own Follow button is pressed, while the stream you're watching plays on in Twitch's
+  mini player. Unfollowing asks first, as before.
+
 ## 1.0.52
 
 ### Fixed

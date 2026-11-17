@@ -1,6 +1,8 @@
 // Twitch's "Channel" panel (Profile style), left of the Safe Zone: a channel's banner, picture,
-// name (with the partner badge) and followers, Follow (the channel playing only: it presses
-// Twitch's own button, which only that page has; unfollowing asks first), and tabs:
+// name (with the partner badge) and followers, Follow (it presses
+// Twitch's own button: the playing channel's beside the stream, another's on its Videos page
+// loaded in a hidden frame (twitchPage.followChannel: the stream playing isn't touched);
+// unfollowing asks first), and tabs:
 //   Home: the stream when it's live (else its latest video) as the big featured card.
 //   Videos: pills Past broadcasts / Highlights / Uploads (newest first).
 //   Clips: pills 24 hours / 7 days / 30 days / All time (most viewed first); a clip plays as
@@ -16,7 +18,7 @@
 //   showCurrent()   the channel name was clicked: fold the panel if it shows the playing
 //                   channel, else open it on that channel
 //   frame.st used: details (the provider's: its channel), following.
-//   actions used: navigate(path), follow(), unfollow() (Promises of bool).
+//   actions used: navigate(path), follow(), unfollow(), followChannel(login, name, on) (Promises of bool).
 (function (ns) {
   'use strict';
 
@@ -47,6 +49,7 @@
     let latest;                                            // Home without a live stream: the newest video (undefined: not asked, null: loading, false: none)
     let schedule;                                          // the schedule (undefined: not asked)
     let followBusy = false, ver = 0, followedLogin = null; // followedLogin: the channel it follows while it shows the playing one
+    let otherFollow = null;                               // another channel shown: { login, on } (whether you follow it), once read
     const bump = () => { ver++; };
 
     // Show channel `l` (its details from `known` when the provider has them already).
@@ -54,6 +57,8 @@
       l = String(l || '').toLowerCase();
       if (!l || l === login) return;
       login = l; chan = known || null; error = ''; lists = new Map(); latest = undefined; schedule = undefined; page = 0; scroll = 0; bump();
+      otherFollow = null;                                // (another channel's follow state: read when it's shown)
+      if (ns.twitchData.signedIn()) ns.twitchPage.isFollowing(l).then(on => { if (login === l && on != null) { otherFollow = { login: l, on }; bump(); } }, () => {});
       if (!chan) C().channel(l).then(c => { if (login === l) { chan = c; if (!c) error = tr('tw.channel.notFound'); bump(); } },
         err => { if (login === l) { error = tr('tw.channel.error'); bump(); ns.log.warn('[streamxr] Twitch channel unavailable:', err && err.message || err); } });
     }
@@ -101,6 +106,9 @@
 
     let lastSt = {}, shownItems = [];
     function model(frame) {
+      // (while a follow is under way the panels don't fade: the button shows when it's done; this
+      // runs only while the panel shows, so hiding them yourself still works)
+      if (followBusy) host.reveal();
       const st = lastSt = frame.st, cur = currentChannel(st);
       if (!login && cur) openCurrent(st);
       // (showing the playing channel: follow it to the next one, e.g. after a raid)
@@ -139,14 +147,17 @@
       const pageCount = Math.max(1, Math.ceil(((tab === 'videos' || tab === 'clips') ? shownItems.length : 0) / perPage));
       page = Math.min(page, pageCount - 1);
       if (listNow && page >= pageCount - 1 && listNow.items.length) loadMore(listNow);   // (on the last page: the next batch)
-      // Follow: only for the channel playing (Twitch's own button is on its page).
-      const canFollow = !!(chan && cur && chan.login === cur.login && st.following != null);
+      // Follow: the channel playing through its own button beside the stream; another channel
+      // (signed in, once whether you follow it is known) through its Videos page's button.
+      const playing = !!(chan && cur && chan.login === cur.login);
+      const following = playing ? st.following : otherFollow && otherFollow.login === login ? otherFollow.on : null;
+      const canFollow = !!chan && following != null && (playing || ns.twitchData.signedIn());
       const m = {
         header: chan ? { title: chan.name, badge: chan.partner ? 'twitchPartner' : null, avatar: chan.avatar, banner: chan.banner || chan.offlineImage,
           stats: tr('tw.followers', { n: short(chan.followers) }) } : null,
         loadingTitle: tr('tw.loading'),
         action: canFollow ? (followBusy ? { id: 'follow', look: 'busy', label: '…' }
-          : st.following ? { id: 'follow', look: 'secondary', label: tr('tw.following') } : { id: 'follow', look: 'primary', label: tr('tw.follow') }) : null,
+          : following ? { id: 'follow', look: 'secondary', label: tr('tw.following') } : { id: 'follow', look: 'primary', label: tr('tw.follow') }) : null,
         iconAction: null,
         tabs: TABS.map(id => ({ id, label: tr(`tw.channel.${id}`) })), tab, pills, pill: pill[tab] || '',
         search: false, field: null,
@@ -154,18 +165,26 @@
         featured, body, scroll, now: frame.now / 1000,
       };
       const spinning = (body && body.loading) || (m.loading && !featured);
-      return { model: m, key: `${ver}|${login}|${tab}|${pill[tab] || ''}|${page}|${canFollow}|${st.following}|${followBusy}|${Math.round(scroll)}|${chan && chan.live ? chan.live.viewers : ''}|${spinning ? Math.floor(frame.now / 33) : ''}|${ns.i18n.version()}` };
+      return { model: m, key: `${ver}|${login}|${tab}|${pill[tab] || ''}|${page}|${canFollow}|${following}|${followBusy}|${Math.round(scroll)}|${chan && chan.live ? chan.live.viewers : ''}|${spinning ? Math.floor(frame.now / 33) : ''}|${ns.i18n.version()}` };
     }
 
     function afterDraw() { scroll = host.style.shownScroll(); }   // (a scrolling page: where the style clamped it)
 
     // Follow / Unfollow through the provider (Twitch's own button); unfollowing asks first.
+    // (another channel: through its Videos page, actions.followChannel; its state read again after)
     function clickFollow() {
-      if (followBusy) return;
-      const on = !!lastSt.following;
+      if (followBusy || !chan) return;
+      const cur = currentChannel(lastSt), playing = !!(cur && chan.login === cur.login), l = login, c = chan;
+      const on = playing ? !!lastSt.following : !!(otherFollow && otherFollow.on);
       const go = () => {
         followBusy = true; bump();
-        Promise.resolve(on ? actions.unfollow() : actions.follow()).catch(() => {}).then(() => { followBusy = false; bump(); });
+        const run = playing ? (on ? actions.unfollow() : actions.follow()) : actions.followChannel(c.login, c.name, !on);
+        Promise.resolve(run).catch(() => {}).then(() => {
+          followBusy = false; bump();
+          // (the Following panel's lists: read again once Twitch has it, a moment later)
+          ns.twitchData.sleep(1500).then(() => { const f = host.panel('following'); if (f && f.refresh) f.refresh(); });
+          if (!playing) ns.twitchPage.isFollowing(l).then(now => { if (login === l && now != null) { otherFollow = { login: l, on: now }; bump(); } }, () => {});
+        });
       };
       if (!on) { go(); return; }
       Promise.resolve(host.confirm({ title: tr('tw.unfollowName', { name: chan ? chan.name : '' }), confirm: tr('tw.unfollow') })).then(yes => { if (yes) go(); });

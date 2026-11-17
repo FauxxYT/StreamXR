@@ -43,7 +43,8 @@ What StreamXR's About panel (`src/sites/twitch/page/provider/about.js`) and Chan
       Following; 1.0.45, works).
 - [x] The extensions line in About's Stream tab: the extensions a live stream uses, named, "on Twitch's
       page only, not in VR" (1.0.36, works).
-- [ ] Following / unfollowing a channel other than the one playing (Twitch's button is only on
+- [x] Following / unfollowing a channel other than the one playing (1.0.54-1.0.58, works: that channel's
+      Videos page in a hidden frame, your stream untouched; Twitch's button is only on
       its own page).
 
 ## Deferred

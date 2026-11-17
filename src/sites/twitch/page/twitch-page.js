@@ -99,6 +99,68 @@
     press('[data-a-target="modal-unfollow-button"]');
     return until(canFollow);
   }
+
+  // Follow (on) or unfollow another channel, `login` (named `name` on its page), through its own
+  // button, without touching the stream playing: Twitch's page for that channel's videos is
+  // loaded in a hidden frame of its own (Twitch allows framing by itself: x-frame-options
+  // SAMEORIGIN), its Follow button (labelled with that channel's name) pressed there, and the
+  // frame removed. Moving this page there instead would start a live channel's stream in place
+  // of yours (checked 2026-11-16: docs/twitch.md, "Following another channel"). Anything the
+  // frame starts playing is muted and paused; if pressing doesn't take, the page is loaded once
+  // more and pressed again. Success is Twitch's own answer (isFollowing), not the button's.
+  // -> Promise of true when you follow (on) / don't follow it after.
+  const FOLLOW_SETTLE_MS = 2500, FOLLOW_TRIES = 3, FOLLOW_LOADS = 2;   // (followChannel: a moment for the frame's page; presses per load; loads)
+  async function followChannel(login, name, on) {
+    const names = [login, name].filter(Boolean).map(s => String(s).toLowerCase());
+    const frame = document.createElement('iframe');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.cssText = 'position:fixed;left:-20000px;top:0;width:1280px;height:800px;border:0;pointer-events:none;';
+    document.body.appendChild(frame);
+    const doc = () => { try { return frame.contentDocument; } catch (_) { return null; } };
+    const quiet = () => { const d = doc(); if (d) for (const v of d.querySelectorAll('video')) { v.muted = true; if (!v.paused) v.pause(); } };
+    const mine = sel => { const d = doc(); return d ? [...d.querySelectorAll(sel)].find(b => b.getClientRects().length > 0 && names.some(n => (b.getAttribute('aria-label') || '').toLowerCase().includes(n))) : null; };
+    const want = on ? '[data-a-target="follow-button"]' : '[data-a-target="unfollow-button"]';
+    const done = on ? '[data-a-target="unfollow-button"]' : '[data-a-target="follow-button"]';
+    // One load of the page: its button, a moment, then pressed (again while nothing changed:
+    // the button shows before Twitch's page is ready to act on it, seen 2026-11-16).
+    async function tryOnce() {
+      frame.src = `/${encodeURIComponent(login)}/videos?_=${Date.now()}`;
+      if (!(await until(() => { quiet(); return mine(want) || mine(done); }, 15000, 250))) return false;
+      for (let attempt = 0; attempt < FOLLOW_TRIES; attempt++) {
+        await D().sleep(attempt ? 1500 : FOLLOW_SETTLE_MS); quiet();
+        if (mine(done)) return true;                     // (as asked: already, or the last press took)
+        const b = mine(want);
+        if (!b) continue;
+        b.click();
+        if (!on) {                                       // (Twitch asks first: VR answers yes, as the viewer asked in VR)
+          const yes = () => { const d = doc(); return d && d.querySelector('[data-a-target="modal-unfollow-button"]'); };
+          if (!(await until(() => { quiet(); return !!yes(); }, 2500))) continue;
+          yes().click();
+        }
+        if (await until(() => { quiet(); return !!mine(done); }, 3000)) return true;
+      }
+      return false;
+    }
+    // Twitch's own answer: whether you now follow it as asked, asked a few times (the change
+    // takes a moment to reach it). The frame stays meanwhile: Twitch flips its button as soon as
+    // it's pressed, before its request is done, and removing the frame then cancels the request
+    // (seen 2026-11-16: an unfollow said done that never happened).
+    const settled = async () => {
+      for (let i = 0; i < 6; i++) { await D().sleep(1000); quiet(); if ((await isFollowing(login).catch(() => null)) === !!on) return true; }
+      return false;
+    };
+    try {
+      if ((await isFollowing(login).catch(() => null)) === !!on) return true;   // (already as asked)
+      for (let load = 0; load < FOLLOW_LOADS; load++) {
+        await tryOnce();
+        if (await settled()) return true;
+      }
+      return false;
+    } finally {
+      frame.remove();
+    }
+  }
+
   // Is the signed-in user following channel `login`? (null signed out)
   async function isFollowing(login) {
     if (!D().signedIn()) return null;
@@ -247,7 +309,7 @@
 
   ns.twitchPage = {
     route, onChannelPlayer, navigate, onNavigate, press, until, logo,
-    canFollow, canUnfollow, follow, unfollow, isFollowing, followedAt,
+    canFollow, canUnfollow, follow, unfollow, followChannel, isFollowing, followedAt,
     contentGate, startWatching, bonusReady, claimBonus, redeemReward, lowLatencySetting, setLowLatency, canLeaveRaid, leaveRaid,
   };
 })(globalThis.__streamxr = globalThis.__streamxr || {});

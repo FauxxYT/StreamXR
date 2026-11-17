@@ -99,7 +99,10 @@
       bump();
     }
 
-    return { model, event };
+    // Read every list again on its next showing (a follow or unfollow elsewhere changed them).
+    function refresh() { for (const x of lists.values()) if (!x.loading) x.at = -Infinity; bump(); }
+
+    return { model, event, refresh };
   }
 
   ns.twVr = ns.twVr || {};
