@@ -350,7 +350,7 @@
     // newest, the list stays scrolled to its end. Its pictures (avatars, emojis: many) have
     // their own kit, with room for more of them.
     const chatKit = ns.vrKit.createCardKit(g, onImageLoaded, 400);
-    const chat = ns.vrStyleChat.create(g, chatKit);
+    const chat = ns.vrStyleChat.create(g, chatKit, onImageLoaded);
     const NEWEST = { h: 52, pad: 28 };                     // the "jump to newest" button
     const REACT = { size: 64, gap: 16, bar: 92 };          // the reaction buttons; the row's height
     const INPUT = { h: 64, gap: 12, sendW: 132, btnH: 56 };   // the message field's row
@@ -506,6 +506,7 @@
 
     function drawChat(c, m, ui) {
       chat.setScale(c.textScale || 1);                       // (the chat's text size: a site option)
+      chat.setAnimation(c.animate || null);                  // (animated emotes: a site option, { fps })
       const reactions = c.reactions || [], labels = c.labels || {};
       if (c.xp) {                                            // your XP, opening Top fans
         const w = xpWidth(c);
@@ -611,6 +612,7 @@
     return {
       canvas, aspect: H / W, draw, hitTest, has, rectOf, scrollAt, perPage: PER_PAGE, animating: () => motion.moving() || kit.scrolling(),
       imagesReady: () => kit.imagesReady() + chatKit.imagesReady(),
+      frameTick: () => chat.frameTick(),     // (a chat's animated emotes: changes at their frame rate, '' when none move)
       maxScroll: () => maxScrollPx,          // how far the last drawn tab can scroll (px)
       shownScroll: () => scrollPx,           // where it actually is (after clamping / following)
       pxPerV: H,                             // canvas pixels per unit of v (for drag scrolling)

@@ -1383,7 +1383,8 @@
         const { model: pm, key: ck } = p === topPanel ? topModel : p.ctrl.model(frameInfo);
         const pui = { hover: localOf(hover, p), pressed: localOf(pressed && pressed.id, p) };
         const pKey = [ck, pui.hover, pui.pressed, p.style.imagesReady(), ns.i18n.version(), ns.vrTokens.glass.version,
-          p.style.animating && p.style.animating() ? now : ''].join('\u0001');   // every frame while a hover / press eases
+          p.style.animating && p.style.animating() ? now : '',   // every frame while a hover / press eases
+          p.style.frameTick ? p.style.frameTick() : ''].join('\u0001');   // (and at a capped rate while a style's pictures animate, e.g. a chat's emotes)
         if (pKey !== p.key) {
           p.style.draw(pm, pui);
           if (p.ctrl.afterDraw) p.ctrl.afterDraw();

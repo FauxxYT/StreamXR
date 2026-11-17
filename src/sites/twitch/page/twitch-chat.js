@@ -295,7 +295,8 @@
   // (gifsEnabled, emoteAnimationsEnabled, gifAnimationsEnabled). settings() reads them, with
   // Twitch's defaults; saveSetting(name, value) writes one back the same way, so Twitch's page
   // shows it the next time it loads. Names: filter, filterKinds ({ A, I, S, P }), replies, size
-  // ('small' | 'default' | 'bigger' | 'biggest'),
+  // ('small' | 'default' | 'bigger' | 'biggest'), animEmotes (emoteAnimationsEnabled: emotes and cheers
+  // move), animGifs (gifAnimationsEnabled),
   // timestamps, gifs.
   const SIZES = ['small', 'default', 'bigger', 'biggest'];   // Twitch's chat text sizes (fontSizePreference)
   const CHAT_DEFAULTS = { viewerChatFilterEnabled: false, viewerChatFilterSettings: { A: true, I: true, P: false, S: true }, repliesAppearancePreference: 'expanded', showTimestamps: false };
@@ -305,11 +306,14 @@
     const c = chatSettingsRaw();
     return { filter: !!c.viewerChatFilterEnabled, filterKinds: { ...CHAT_DEFAULTS.viewerChatFilterSettings, ...(c.viewerChatFilterSettings || {}) },
       replies: c.repliesAppearancePreference === 'minimum' ? 'minimum' : 'expanded', timestamps: !!c.showTimestamps, gifs: flagKey('gifsEnabled'),
-      size: SIZES.includes(c.fontSizePreference) ? c.fontSizePreference : 'default' };
+      size: SIZES.includes(c.fontSizePreference) ? c.fontSizePreference : 'default',
+      animEmotes: flagKey('emoteAnimationsEnabled'), animGifs: flagKey('gifAnimationsEnabled') };
   }
   function saveSetting(name, value) {
     try {
       if (name === 'gifs') { localStorage.setItem('gifsEnabled', String(!!value)); return; }
+      if (name === 'animEmotes') { localStorage.setItem('emoteAnimationsEnabled', String(!!value)); return; }
+      if (name === 'animGifs') { localStorage.setItem('gifAnimationsEnabled', String(!!value)); return; }
       const c = chatSettingsRaw();
       if (name === 'filter') c.viewerChatFilterEnabled = !!value;
       else if (name === 'filterKinds') c.viewerChatFilterSettings = { ...c.viewerChatFilterSettings, ...value };

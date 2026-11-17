@@ -295,6 +295,12 @@
     'tw.settings.leaderboard': 'Top supporters line',
     'tw.settings.leaderboardHint': 'The top gift givers and cheerers above the chat',
     'tw.settings.gifs': 'GIFs in chat',
+    'tw.settings.animEmotes': 'Animated emotes',
+    'tw.settings.animEmotesHint': 'Emotes and cheers move (as on Twitch)',
+    'tw.settings.animGifs': 'Animate GIFs',
+    'tw.settings.animFps': 'Animation frame rate',
+    'tw.settings.animFpsHint': 'Lower is easier on the headset',
+    'tw.settings.fps': '{n} fps',
     'tw.settings.lowLatencyHint': 'Live streams play closer to real time (Twitch’s own setting)',
 
     // Settings → Appearance → Colors.

@@ -29,6 +29,23 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   Frame's tips, for the Skip Helper, whose README steps now cover the PC and the Frame
   separately.
 
+## 1.0.59
+
+### Added
+- Twitch (development only): **animated emotes, cheers and GIFs** in the chat, at a capped
+  frame rate to spare the headset. Settings → Chat has **Animated emotes** and **Animate GIFs**
+  (Twitch's own switches, saved where Twitch keeps them) and **Animation frame rate** (5, 10,
+  15, 20 or 30 a second; 10 by default). The chat redraws at that rate only while a moving
+  picture is on screen; a still emote stays still.
+- The shell: `anim-images.js` decodes an animated GIF or WebP into its frames (the browser's
+  ImageDecoder; at most 90 frames a picture, 60 pictures kept); a chat run can carry `anim` (its
+  animated version), the chat content `animate: { fps }`, and a panel style `frameTick()` (a
+  capped redraw). YouTube's chat sets none of it (checked pixel-identical).
+
+### Changed
+- The screen card (S15) and the muted stream beside the screen during ads (S17) are deferred
+  (docs/twitch.md).
+
 ## 1.0.58
 
 ### Fixed

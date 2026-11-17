@@ -558,6 +558,9 @@ even where they look like something to "fix".
 - **Twitch's bonus note shows once (the maintainer, 2026-11-15, 1.0.42):** when the bonus
   chest comes up, the "Bonus ready" floating note shows for 12 seconds and doesn't come back;
   the Points button stays tonal until the bonus is claimed.
+- **Twitch's last shell items (the maintainer, 2026-11-16):** animated emotes, cheers and GIFs
+  are done in a limited form (a capped frame rate, settings to switch them off); the screen card
+  (S15) and the muted stream beside the screen during ads (S17) are deferred (docs/twitch.md).
 - **Barebones mode follows the video you picked (the maintainer, 2026-11-10; planned):** on a
   site without its own provider, StreamXR shows the video whose in-page **Watch in VR** button
   you clicked, and **never switches to another video by guessing** (bigger, or playing). It

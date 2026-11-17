@@ -6,7 +6,8 @@
 //   Chat:      Twitch's chat settings, the ones VR shows (docs/twitch.md, "Chat settings in
 //              VR"): hiding filtered messages (Twitch's chat filters, in every channel) and its
 //              four kinds (faded while it's off), replies (Expanded / Minimum), the text size
-//              (Small / Default / Bigger / Biggest), timestamps,
+//              (Small / Default / Bigger / Biggest), timestamps, animated emotes and GIFs (Twitch's
+//              own switches) and their frame rate (StreamXR's own: 5 to 30 a second),
 //              readable name colors (StreamXR's own), GIFs in chat, the top supporters' line
 //              (StreamXR's own). Twitch's are saved where
 //              Twitch keeps them (twitchChat.saveSetting), so its page shows them next time.
@@ -22,6 +23,7 @@
   // hostility / harassment (A), profanity (P).
   const KINDS = ['I', 'S', 'A', 'P'];
   const SIZES = ['small', 'default', 'bigger', 'biggest'];   // the chat's text sizes (Twitch's), smallest first
+  const FPS = [5, 10, 15, 20, 30];                  // animated emotes' frame rates (as the provider's ANIM_FPS)
 
   function create(host) {
     const tabs = [
@@ -51,6 +53,10 @@
             { label: tr('tw.settings.timestamps'), control: { type: 'switch', id: 'timestamps', on: c.timestamps } },
             { label: tr('tw.settings.readable'), hint: tr('tw.settings.readableHint'), control: { type: 'switch', id: 'readable', on: c.readable } },
             { label: tr('tw.settings.gifs'), control: { type: 'switch', id: 'gifs', on: c.gifs } },
+            { label: tr('tw.settings.animEmotes'), hint: tr('tw.settings.animEmotesHint'), control: { type: 'switch', id: 'animEmotes', on: c.animEmotes } },
+            { label: tr('tw.settings.animGifs'), dim: !c.gifs, control: { type: 'switch', id: 'animGifs', on: c.animGifs, enabled: c.gifs } },
+            { label: tr('tw.settings.animFps'), hint: tr('tw.settings.animFpsHint'), dim: !c.animEmotes && !(c.gifs && c.animGifs),
+              control: { type: 'stepper', id: 'animFps', text: tr('tw.settings.fps', { n: c.animFps || 10 }) } },
             { label: tr('tw.settings.leaderboard'), hint: tr('tw.settings.leaderboardHint'), control: { type: 'switch', id: 'leaderboard', on: c.leaderboard !== false } },
           ] };
         },
@@ -59,6 +65,11 @@
           if (ev.type === 'switch' && /^kind[ISAP]$/.test(v)) actions.setChatSetting('filterKinds', { [v.slice(4)]: !c.filterKinds[v.slice(4)] });
           else if (ev.type === 'switch' && ['filter', 'timestamps', 'readable', 'gifs'].includes(v)) actions.setChatSetting(v, !c[v]);
           else if (ev.type === 'switch' && v === 'leaderboard') actions.setChatSetting(v, c.leaderboard === false);
+          else if (ev.type === 'switch' && (v === 'animEmotes' || v === 'animGifs')) actions.setChatSetting(v, !c[v]);
+          else if ((ev.type === 'prev' || ev.type === 'next') && v === 'animFps') {   // (the frame rates, stopping at either end)
+            const i = FPS.indexOf(c.animFps || 10), j = Math.max(0, Math.min(FPS.length - 1, i + (ev.type === 'next' ? 1 : -1)));
+            if (j !== i) actions.setChatSetting('animFps', FPS[j]);
+          }
           else if ((ev.type === 'prev' || ev.type === 'next') && v === 'replies') actions.setChatSetting('replies', c.replies === 'minimum' ? 'expanded' : 'minimum');
           else if ((ev.type === 'prev' || ev.type === 'next') && v === 'size') {      // (Twitch's four sizes, stopping at either end)
             const i = SIZES.indexOf(c.size || 'default'), j = Math.max(0, Math.min(SIZES.length - 1, i + (ev.type === 'next' ? 1 : -1)));

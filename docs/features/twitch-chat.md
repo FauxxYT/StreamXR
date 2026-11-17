@@ -78,7 +78,8 @@ they work in VR.
       fold and unfold at once today (the maintainer, 2026-11-16: not now).
 - [x] Chat settings in Settings → Chat (1.0.29: filters, replies, timestamps, readable colors, GIFs;
       1.0.35: the top supporters' line).
-- [ ] Animated emotes and GIFs (S8). (Timestamps: done in 1.0.29 as text before the name.)
+- [x] Animated emotes, cheers and GIFs (S8; 1.0.59, works on PCVR; not yet checked on the Steam Frame itself): Settings → Chat → Animated emotes, Animate GIFs
+      (Twitch's own switches) and Animation frame rate (5-30 fps, 10 by default).
 - [ ] Shared chat (Stream Together): the partner channel's badge on its messages.
 
 ## Deferred

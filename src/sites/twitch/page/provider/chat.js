@@ -127,12 +127,12 @@
     function runsOf(msg, c) {
       const out = [];
       for (const p of C().pieces(msg)) {
-        if (p.emote) out.push({ image: D().emoteUrl(p.emote, 2), label: p.label });
-        else if (p.gif) out.push({ image: String(p.gif).replace(/giphy\.gif(\?|$)/, 'giphy_s.gif$1'), label: p.label, gif: true });   // (a still picture of it)
+        if (p.emote) out.push({ image: D().emoteUrl(p.emote, 2), anim: D().emoteUrl(p.emote, 2, true), label: p.label });   // (anim: Twitch's animated version; a still emote's is the same still)
+        else if (p.gif) out.push({ image: String(p.gif).replace(/giphy\.gif(\?|$)/, 'giphy_s.gif$1'), anim: String(p.gif), label: p.label, gif: true });   // (a still picture of it; anim: the GIF itself)
         else if (msg.bits && c.cheers) {
           for (const word of p.text.split(/(\s+)/)) {
-            const ch = word.trim() && C().cheerImage(c.cheers, word);
-            out.push(ch ? { image: ch.url, label: word } : { text: word });
+            const ch = word.trim() && C().cheerImage(c.cheers, word), moving = ch && C().cheerImage(c.cheers, word, true);
+            out.push(ch ? { image: ch.url, anim: moving && moving.url, label: word, cheer: true } : { text: word });
           }
         } else out.push({ text: p.text });
       }
@@ -168,14 +168,15 @@
     // readable name colors): left out when Twitch's chat filter is on and the message carries
     // one of the kinds chosen (its flags); with Replies at Minimum, the "Replying to" line only
     // on replies to you and yours; the time first (a grey pill) with Timestamps on; the name's
-    // own color with readable colors off; a GIF as its words with GIFs off. Made once per item
+    // own color with readable colors off; a GIF as its words with GIFs off; still emotes, cheers or
+    // GIFs where their animation is switched off. Made once per item
     // and settings (the style keeps each item's layout by its object). -> item | null.
     const presented = new WeakMap();
     function present(it, s) {
       if (!s || !it || it.kind === 'notice') return it;
       const me = chat && chat.me ? String(chat.me.name || '').toLowerCase() : '';
       if (s.filter && (it.flags || []).some(k => s.filterKinds[k])) return null;
-      const sig = `${s.replies}|${s.timestamps}|${s.readable}|${s.gifs}|${me}`;
+      const sig = `${s.replies}|${s.timestamps}|${s.readable}|${s.gifs}|${s.animEmotes}|${s.animGifs}|${me}`;
       const hit = presented.get(it);
       if (hit && hit.sig === sig) return hit.out;
       let out = it;
@@ -188,6 +189,9 @@
       }
       if (!s.readable && it.rawColor) change({ nameColor: it.rawColor });
       if (!s.gifs && (it.runs || []).some(r => r.gif)) change({ runs: it.runs.map(r => (r.gif ? { text: r.label } : r)) });
+      // (animated emotes and cheers, or GIFs, switched off: their still pictures only)
+      const still = r => r.anim && (r.gif ? !s.animGifs : !s.animEmotes);
+      if ((out.runs || []).some(still)) change({ runs: out.runs.map(r => (still(r) ? { ...r, anim: null } : r)) });
       presented.set(it, { sig, out });
       return out;
     }
@@ -643,7 +647,8 @@
         }));
         const raid = raidItem(frame.st);
         if (raid) items = [...items, raid];
-        content = { kind: 'chat', textScale: TEXT_SCALES[(frame.st.chatSettings && frame.st.chatSettings.size) || 'default'] || 1, strip: chat.mode === 'live' && frame.st.chatSettings && frame.st.chatSettings.leaderboard !== false ? stripOf(chat) : null, banner: chat.banner, pinned: chat.mode === 'live' ? pinnedCards(chat) : [], items, follow, reactions: [], support: false, input: inputModel(frame.st), xp: null, fans: null,
+        const cs = frame.st.chatSettings;
+        content = { kind: 'chat', animate: cs && (cs.animEmotes || cs.animGifs) ? { fps: cs.animFps || 10 } : null, textScale: TEXT_SCALES[(frame.st.chatSettings && frame.st.chatSettings.size) || 'default'] || 1, strip: chat.mode === 'live' && frame.st.chatSettings && frame.st.chatSettings.leaderboard !== false ? stripOf(chat) : null, banner: chat.banner, pinned: chat.mode === 'live' ? pinnedCards(chat) : [], items, follow, reactions: [], support: false, input: inputModel(frame.st), xp: null, fans: null,
           labels: { newest: unseen ? tr('tw.chat.newestCount', { n: unseen }) : tr('tw.chat.newest'), empty: replay ? tr('tw.chat.replayEmpty') : tr('tw.chat.empty'),
             send: tr('tw.chat.send'), support: '' } };
       }

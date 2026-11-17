@@ -6,7 +6,11 @@
 // above the list. Knows nothing about any site: colours come as token specs (tokens.js
 // resolve), pictures as URLs.
 //
-//   const chat = ns.vrStyleChat.create(g, kit);   kit: a card kit (kit.js) for the pictures
+//   const chat = ns.vrStyleChat.create(g, kit, onImageLoaded);   kit: a card kit (kit.js) for the pictures
+//   chat.setAnimation({ fps } | null), chat.animating()   animated pictures (a run's `anim`, an
+//     animated GIF / WebP: anim-images.js) drawn at their frame for now, or still; animating():
+//     the last draw showed one moving; chat.frameTick(): a number changing fps times a second while
+//     animating, '' otherwise (for a redraw key)
 //   chat.setScale(s)   the text's size (1: the usual; e.g. 1.2 bigger): names, messages,
 //     emojis, badges and the grey lines grow, pictures and gaps don't
 //   chat.layout(items, width) -> { rows: [{ item, y, h, lay }], height }   rows laid out
@@ -39,7 +43,7 @@
 //     at the row's left: a chat without pictures), nameColor (spec), nameFill
 //     (spec: a chip behind the name), rank (a pill first: { title, bg, fg }, e.g. a top fan's
 //     "#1"), badges: [{ icon (symbols.js), color (spec) } | { image }], runs:
-//     [{ text } | { image, label }], card (kind 'card'): { color, onColor (specs), title
+//     [{ text } | { image, anim (optional: its animated version's url), label }], card (kind 'card'): { color, onColor (specs), title
 //     (e.g. an amount), header (a line under it; a countdown is the site's text here), sticker
 //     (a picture URL), button: { id, label, enabled } (optional, at the card's right, e.g.
 //     "Leave Raid"), progress (optional 0..1: a thin bar along the card's bottom) },
@@ -63,7 +67,15 @@
   const PROGRESS = { h: 5 };
   const spec = s => (s ? T.resolve(s) : null);
 
-  function create(g, kit) {
+  function create(g, kit, onImageLoaded = () => {}) {
+    // Animated pictures (a run's `anim`: anim-images.js), while setAnimation turned them on:
+    // { fps } or null (still pictures). sawAnim: the last draw showed an animated one (the caller
+    // redraws at that frame rate while animating() says so).
+    let anim = null, sawAnim = false;
+    function setAnimation(a) { anim = a && a.fps > 0 && ns.vrAnimImages && ns.vrAnimImages.supported ? a : null; sawAnim = false; }
+    const animating = () => !!anim && sawAnim;
+    // (a number that changes anim.fps times a second while animating, '' otherwise: for a redraw key)
+    const frameTick = () => (animating() ? Math.floor(performance.now() / (1000 / anim.fps)) : '');
     // The text's sizes, scaled by setScale (1: as R0 and CONTEXT0 say; the pictures and gaps
     // keep their size).
     const R = { ...R0 }, CONTEXT = { ...CONTEXT0 };
@@ -99,7 +111,7 @@
       }
       g.font = `${R.size}px ${FONT}`;
       for (const r of it.runs || []) {
-        if (r.image) { put({ image: r.image, label: r.label }, R.emoji + 4); continue; }
+        if (r.image) { put({ image: r.image, anim: r.anim, label: r.label }, R.emoji + 4); continue; }
         for (const word of String(r.text).match(/\S+\s*|\s+/g) || []) {
           if (!word.trim() && x === 0) continue;             // no spaces at a line's start
           const w = g.measureText(word).width;
@@ -162,6 +174,9 @@
             g.fillStyle = spec(it.nameColor) || P.onSurface; g.fillText(p.name, x + p.x + 8, mid + 1);
           } else { g.fillStyle = spec(it.nameColor) || P.onSurfaceVariant; g.fillText(p.name, x + p.x, mid + 1); }
         } else if (p.image) {
+          // (animated, when that's on and its frames are decoded: the frame for now; else the still picture)
+          const f = anim && p.anim ? ns.vrAnimImages.frame(p.anim, performance.now(), onImageLoaded) : null;
+          if (f) { if (f.animated) sawAnim = true; kit.drawImageContain(f.image, x + p.x, mid - R.emoji / 2, R.emoji, R.emoji); continue; }
           const img = kit.image(p.image);
           if (img) kit.drawImageContain(img, x + p.x, mid - R.emoji / 2, R.emoji, R.emoji);
           else { g.fillStyle = T.m3Alpha('onSurface', 0.12); roundRect(g, x + p.x, mid - R.emoji / 2, R.emoji, R.emoji, 6); g.fill(); }
@@ -473,7 +488,7 @@
       return stripHeight(s);
     }
 
-    return { setScale, layout, draw, bannerHeight, drawBanner, drawInline, drawRank, pinnedHeight, drawPinned, stripHeight, drawStrip };
+    return { setScale, setAnimation, animating, frameTick, layout, draw, bannerHeight, drawBanner, drawInline, drawRank, pinnedHeight, drawPinned, stripHeight, drawStrip };
   }
 
   ns.vrStyleChat = { create };

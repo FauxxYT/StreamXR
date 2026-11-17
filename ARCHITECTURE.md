@@ -120,6 +120,7 @@ src/core/                      THE CORE (shell, part 1): the VR interface, site-
       language-options.js      the Language settings tab: the interface language (or the browser's)
       hover-card-ui.js         floating card (Previous / Next hover in a list)
       note-ui.js               floating note above the controls panel (a site's state.notes, e.g. "X is live")
+      anim-images.js           animated pictures (GIF / WebP) decoded into frames for the panels (a chat's emotes)
       keyboard.js              the in-VR keyboard: keys (layout from keyboard-options.js), Shift, symbols, grab bar
       panel-pass.js            draws a panel in the world; the glass: the video behind it, blurred (from the renderer's backdrop())
       laser-pass.js            draws laser beams + hit dot

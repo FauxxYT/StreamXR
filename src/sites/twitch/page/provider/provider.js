@@ -111,6 +111,10 @@
     return { current: name, currentLabel: now ? qualityLabel(now) : name || '', icons: qualityIcons(now), levels };
   }
 
+  // The frame rates animated emotes can play at (Settings → Chat → Animation frame rate: StreamXR's
+  // own, 10 by default): low, to spare the headset.
+  const ANIM_FPS = [5, 10, 15, 20, 30];
+
   // ---------------------------------------------------------------- the theme
   // Twitch's colors (design-choices.md, "Twitch's colors"): Twitch Purple as the accent and
   // the Material 3 seed, white on it; the "Twitch" theme adds its dark backgrounds
@@ -153,7 +157,8 @@
     // colors and the top supporters' line: each on unless switched off here), for the Chat panel
     // and Settings' Chat tab.
     const chatSettings = cached(() => ({ ...ns.twitchChat.settings(), readable: ns.storage.get('twReadableColors') !== 'false',
-      leaderboard: ns.storage.get('twLeaderboard') !== 'false' }), 500, null);
+      leaderboard: ns.storage.get('twLeaderboard') !== 'false',
+      animFps: ANIM_FPS.includes(+ns.storage.get('twAnimFps')) ? +ns.storage.get('twAnimFps') : 10 }), 500, null);
     const followUi = cached(() => ({ can: page.canFollow(), on: page.canUnfollow() }), 300, { can: false, on: false });
     let followBusy = false, lowLatency = null;          // (the Low latency switch: what was asked, while Twitch's switch is being pressed)
 
@@ -586,6 +591,7 @@
       setChatSetting: (name, value) => {
         if (name === 'readable') ns.storage.set('twReadableColors', String(!!value));
         else if (name === 'leaderboard') ns.storage.set('twLeaderboard', String(!!value));
+        else if (name === 'animFps') { if (ANIM_FPS.includes(+value)) ns.storage.set('twAnimFps', String(+value)); }
         else ns.twitchChat.saveSetting(name, value);
         chatSettings.reset();
       },
