@@ -39,7 +39,8 @@ What StreamXR's About panel (`src/sites/twitch/page/provider/about.js`) and Chan
       (as Browse's since 1.0.25; decided: twitch.md, "The big
       picture").
 - [x] Opening another channel's panel from a chat message: a person button beside Reply on a pointed-at
-      message, live or replay (1.0.39, works). From a card: still to do.
+      message, live or replay (1.0.39, works). From a card: its channel picture (Browse, More like this,
+      Following; 1.0.45, to test).
 - [x] The extensions line in About's Stream tab: the extensions a live stream uses, named, "on Twitch's
       page only, not in VR" (1.0.36, works).
 - [ ] Following / unfollowing a channel other than the one playing (Twitch's button is only on

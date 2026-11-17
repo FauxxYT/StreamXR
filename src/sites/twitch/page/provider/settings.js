@@ -5,7 +5,8 @@
 //              shown on live streams only (a VOD has no such setting on Twitch).
 //   Chat:      Twitch's chat settings, the ones VR shows (docs/twitch.md, "Chat settings in
 //              VR"): hiding filtered messages (Twitch's chat filters, in every channel) and its
-//              four kinds (faded while it's off), replies (Expanded / Minimum), timestamps,
+//              four kinds (faded while it's off), replies (Expanded / Minimum), the text size
+//              (Small / Default / Bigger / Biggest), timestamps,
 //              readable name colors (StreamXR's own), GIFs in chat, the top supporters' line
 //              (StreamXR's own). Twitch's are saved where
 //              Twitch keeps them (twitchChat.saveSetting), so its page shows them next time.
@@ -20,6 +21,7 @@
   // The chat filter's four kinds, in Twitch's order: discrimination (I), sexually explicit (S),
   // hostility / harassment (A), profanity (P).
   const KINDS = ['I', 'S', 'A', 'P'];
+  const SIZES = ['small', 'default', 'bigger', 'biggest'];   // the chat's text sizes (Twitch's), smallest first
 
   function create(host) {
     const tabs = [
@@ -45,6 +47,7 @@
             { label: tr('tw.settings.filter'), hint: tr('tw.settings.filterHint'), control: { type: 'switch', id: 'filter', on: c.filter } },
             ...KINDS.map(k => ({ label: tr(`tw.settings.filter.${k}`), dim: !c.filter, control: { type: 'switch', id: `kind${k}`, on: !!c.filterKinds[k], enabled: c.filter } })),
             { label: tr('tw.settings.replies'), hint: tr(`tw.settings.replies.${c.replies}Hint`), control: { type: 'stepper', id: 'replies', text: tr(`tw.settings.replies.${c.replies}`) } },
+            { label: tr('tw.settings.size'), control: { type: 'stepper', id: 'size', text: tr(`tw.settings.size.${c.size || 'default'}`) } },
             { label: tr('tw.settings.timestamps'), control: { type: 'switch', id: 'timestamps', on: c.timestamps } },
             { label: tr('tw.settings.readable'), hint: tr('tw.settings.readableHint'), control: { type: 'switch', id: 'readable', on: c.readable } },
             { label: tr('tw.settings.gifs'), control: { type: 'switch', id: 'gifs', on: c.gifs } },
@@ -57,6 +60,10 @@
           else if (ev.type === 'switch' && ['filter', 'timestamps', 'readable', 'gifs'].includes(v)) actions.setChatSetting(v, !c[v]);
           else if (ev.type === 'switch' && v === 'leaderboard') actions.setChatSetting(v, c.leaderboard === false);
           else if ((ev.type === 'prev' || ev.type === 'next') && v === 'replies') actions.setChatSetting('replies', c.replies === 'minimum' ? 'expanded' : 'minimum');
+          else if ((ev.type === 'prev' || ev.type === 'next') && v === 'size') {      // (Twitch's four sizes, stopping at either end)
+            const i = SIZES.indexOf(c.size || 'default'), j = Math.max(0, Math.min(SIZES.length - 1, i + (ev.type === 'next' ? 1 : -1)));
+            if (j !== i) actions.setChatSetting('size', SIZES[j]);
+          }
           else return false;
           return true;
         } },

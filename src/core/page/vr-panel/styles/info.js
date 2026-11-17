@@ -26,6 +26,8 @@
 //     area(id, x, y, w, h, r) (a region with the M3 look: state layer and the white ring) }.
 //   style.draw(model, ui)
 //     model: { tabs: [{ id, label }], tab, scroll (px from the top), now (seconds, spinner),
+//              headerButtons (optional: [{ id, icon }], round icon buttons at the tab row's
+//              right end, 'head:<id>', e.g. a gear opening settings),
 //              content: one of
 //       { kind: 'text', header, text, links: [{ start, length, clickable }], headings (optional: [{ start,
 //         length }] in bold, e.g. a section's title), emptyText, people (optional:
@@ -41,7 +43,8 @@
 //         null | { label } (a line over the field, e.g. "Replying to @name", with an x: 'unreply') }
 //         (the field under the list, as the chat's; its button's label: labels.send) }
 //       { kind: 'chat', strip (optional: chat.js's strip, one row above the banner, e.g. a channel's
-//         top supporters), banner: null | { header, item }, pinned (optional: [card], chat.js's pinned
+//         top supporters), textScale (optional: the text's size, 1 the usual: chat.js setScale),
+//         banner: null | { header, item }, pinned (optional: [card], chat.js's pinned
 //         cards under the banner, e.g. a live poll: 'pinned:<id>'), items: [item] (chat.js; keep each
 //         item object while it's shown: its layout is kept by id), follow, labels: { newest, empty,
 //         send, support }, reactions: [{ id, emoji (a character), on (just sent: shown selected) }],
@@ -58,7 +61,7 @@
 //         rows: [fan], you: fan | null } (a ranked list instead of the messages, with a back
 //         button; fan: { rank, name, avatar, points, badge ({ title, bg, fg } | null), note }) }
 //       { kind: 'message', text, spinner } }
-//   Control ids: 'tab:<id>', 'page:prev', 'page:next', 'row:<index>' (paged / rows),
+//   Control ids: 'tab:<id>', 'head:<id>', 'page:prev', 'page:next', 'row:<index>' (paged / rows),
 //   'link:<index in links>', 'person:<index>', 'pill:<id>', 'time:<seconds>', 'children:<thread>', 'fold:<at>' (thread.js),
 //   'more:<thread>', 'newest', 'react:<id>', 'field', 'send' (chat, and thread with an input), 'emojis', 'fieldbtn:<id>' (chat),
 //   'msg:<item id>', '<action id>:<item id>', '<card button id>:<item id>' (chat rows: chat.js), 'pinned:<id>' (chat), 'unreply' (thread and chat), 'support', 'fans', 'fansBack' (chat), 'text' (anywhere else in a scrolling area: a trigger
@@ -440,6 +443,8 @@
     // tabs clear of it).
     const XP = { h: 48, y: 18 };
     const xpLabel = xp => `👑 ${xp.label}`;
+    // How much of the tab row's right end the header buttons take (m.headerButtons; 0 for none).
+    const headWidth = m => ((m.headerButtons || []).length ? m.headerButtons.length * (XP.h + 10) + 6 : 0);
     function xpWidth(c) {
       if (!c || c.kind !== 'chat' || !c.xp) return 0;
       g.font = T.font('labelLarge', 22); return Math.ceil(g.measureText(xpLabel(c.xp)).width) + 40;
@@ -500,10 +505,11 @@
     }
 
     function drawChat(c, m, ui) {
+      chat.setScale(c.textScale || 1);                       // (the chat's text size: a site option)
       const reactions = c.reactions || [], labels = c.labels || {};
       if (c.xp) {                                            // your XP, opening Top fans
         const w = xpWidth(c);
-        ns.vrKit.button(g, regions, 'fans', W - PAD - w, XP.y, w, XP.h, { label: xpLabel(c.xp), kind: c.fans ? 'filled' : 'tonal' }, ui);
+        ns.vrKit.button(g, regions, 'fans', W - PAD - headWidth(m) - w, XP.y, w, XP.h, { label: xpLabel(c.xp), kind: c.fans ? 'filled' : 'tonal' }, ui);
       }
       if (c.fans) { drawFans(c.fans, labels, m, ui); return; }
       let bottom = H - 20;                                   // where the list ends: above the bottom rows
@@ -579,9 +585,13 @@
       // The tabs end before the page count and arrows when the content is paged.
       const pc = m.content && m.content.kind === 'paged' && m.content.pageCount > 1 ? m.content : null;
       g.font = `22px ${FONT}`;
+      // (header buttons: round icon buttons at the tab row's right end, 'head:<id>'; the tabs
+      // and a chat's XP pill stop before them)
+      const heads = m.headerButtons || [], headW = headWidth(m);
+      heads.forEach((b, i) => ns.vrKit.button(g, regions, `head:${b.id}`, W - PAD - (heads.length - i) * (XP.h + 10) + 10, XP.y, XP.h, XP.h, { icon: b.icon, kind: 'tonal' }, ui));
       const xpW = xpWidth(m.content);                      // (a chat's XP pill at the right of the tabs)
       g.font = `22px ${FONT}`;
-      headerTabs(g, m.tabs, m.tab, ui, regions, PAD, { maxX: pc ? ARROWS.prev.x - 32 - g.measureText(`${pc.page + 1} / ${pc.pageCount}`).width : W - PAD - (xpW ? xpW + 16 : 0) });
+      headerTabs(g, m.tabs, m.tab, ui, regions, PAD, { maxX: pc ? ARROWS.prev.x - 32 - g.measureText(`${pc.page + 1} / ${pc.pageCount}`).width : W - PAD - headW - (xpW ? xpW + 16 : 0) });
       const c = m.content || { kind: 'message', text: '' };
       if (c.kind === 'paged') drawPaged(c, ui);
       else if (c.kind === 'text') drawText(c, m, ui);

@@ -4,7 +4,8 @@
 //     similar()) and "More in <category>" (the category's live streams, the most viewed first,
 //     this one left out);
 //   a VOD or a clip: "More from <channel>" (the channel's other videos, newest first).
-// Picking a card opens it in Twitch's page (VR follows). Lists are read again when what's
+// Picking a card opens it in Twitch's page (VR follows); a stream card's channel picture opens
+// that channel in the Channel panel instead. Lists are read again when what's
 // playing changes, and every 2 minutes. A panel controller: see panels.js.
 //   frame.st used: watched, details (the provider's).
 //   actions used: navigate(path).
@@ -21,7 +22,7 @@
 
   // Cards: a live stream and a video.
   const streamCard = s => ({ title: s.title, thumb: s.preview, flags: [LIVE_FLAG()], corner: tr('tw.browse.viewers', { n: short(s.viewers) }),
-    avatar: s.channel ? s.channel.avatar : '', avatarName: s.channel ? s.channel.name : '',
+    avatar: s.channel ? s.channel.avatar : '', avatarName: s.channel ? s.channel.name : '', avatarAction: !!s.channel,   // (the picture: the channel, in the Channel panel)
     lines: [{ text: [s.channel && s.channel.name, s.game && s.game.name].filter(Boolean).join('  ·  ') }, ...(s.tags && s.tags.length ? [{ pills: s.tags }] : [])] });
   const videoCard = v => ({ title: v.title, thumb: D().sized(v.thumb, 440, 248), corner: clock(v.length), flags: [],
     lines: [{ text: [ns.vrKit.viewsText(short(v.views)), ago(v.publishedAt)].filter(Boolean).join('  ·  ') }] });
@@ -84,7 +85,10 @@
       const v = ev.value;
       if (ev.type === 'tab') { tab = v; page = 0; }
       else if (ev.type === 'page') page = v === 'next' ? page + 1 : Math.max(0, page - 1);
-      else if (ev.type === 'item') {
+      else if (ev.type === 'avatar') {                   // a card's channel picture: that channel in the Channel panel
+        const it = lastShown.items[page * host.perPage + +v], c = host.panel('channel');
+        if (it && it.channel && c && c.openChannel) c.openChannel(it.channel.login);
+      } else if (ev.type === 'item') {
         const it = lastShown.items[page * host.perPage + +v];
         if (!it) return;
         if (lastShown.tab === 'videos') actions.navigate(`/videos/${it.id}`);

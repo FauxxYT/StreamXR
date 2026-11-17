@@ -29,6 +29,20 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   Frame's tips, for the Skip Helper, whose README steps now cover the PC and the Frame
   separately.
 
+## 1.0.45
+
+### Added
+- Twitch (development only): **chat text size**: Settings → Chat → **Text size** (Small,
+  Default, Bigger, Biggest: Twitch's own setting, saved where Twitch keeps it). Names, messages,
+  emotes, badges and the grey lines grow or shrink; the chat lays itself out again at once.
+- Twitch: a **gear** at the chat's tab row opens Settings on its Chat tab.
+- Twitch: a stream or video card's **channel picture** is a button of its own (Browse, More
+  like this, Following): it opens that channel in the Channel panel instead of playing the
+  stream.
+- The shell: the chat content's `textScale` (chat.js `setScale`), Info's `headerButtons`
+  (S9, 'head:<id>'), cards' `avatarAction` ('avatar:<n>'), and the Settings panel's
+  `showTab(id)`. YouTube sets none of them (its chat and cards checked pixel-identical).
+
 ## 1.0.44
 
 ### Fixed

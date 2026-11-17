@@ -25,6 +25,8 @@
 //     quick: { icon, on } (a round button on the thumbnail's bottom-left while the card is
 //            pointed at, e.g. Add to queue; region 'quick:<n>' for a card 'item:<n>'; on: done,
 //            a check),
+//     avatarAction (with avatar: the small picture is a button of its own, 'avatar:<n>' for a
+//                   card 'item:<n>', e.g. opening the channel rather than the stream),
 //     inert (just to look at: not clickable, no hover highlight) }
 // Badges: a site registers its own (registerBadge); drawBadge(name) draws one if registered.
 (function (ns) {
@@ -223,6 +225,10 @@
       const quickId = card.quick && !card.inert ? `quick:${String(id).slice(String(id).indexOf(':') + 1)}` : null, QS = 48;
       const quickR = quickId ? { x: x + 8, y: y + TH - QS - (card.progress > 0 ? 14 : 8), w: QS, h: QS } : null;
       if (quickR) regions.push({ id: quickId, ...quickR });
+      // Its small picture's own button (card.avatarAction, e.g. the channel): 'avatar:<n>', also
+      // pushed before the card's own region.
+      const avId = card.avatar && card.avatarAction && !card.inert ? `avatar:${String(id).slice(String(id).indexOf(':') + 1)}` : null;
+      if (avId) regions.push({ id: avId, x: x - 6, y: y + TH + 4, w: 48, h: 48 });
       if (!card.inert) regions.push({ id, x, y, w: W_, h: box.h });
       // How far it's pointed at / pressed (motion.js: eased; 0 for a card just to look at).
       const own = card.inert ? { h: 0, p: 0 } : ns.vrMotion.of(ui, id), qm = quickId ? ns.vrMotion.of(ui, quickId) : { h: 0, p: 0 };
@@ -304,6 +310,7 @@
       // and the lines then start after it.
       const AV = 36, ax = card.avatar ? AV + 12 : 0, X = x + ax, TW = W_ - ax;
       if (card.avatar) avatar(card.avatar, card.avatarName || card.title, x, y + TH + 10, AV);
+      if (avId) hoverRing(g, x, y + TH + 10, AV, AV, AV / 2, ns.vrMotion.of(ui, avId).h);   // (its button pointed at: ringed)
       // Title (2 lines), then the grey lines (each with an optional badge after its text, or
       // a row of small pills: line.pills)
       g.textAlign = 'left'; g.textBaseline = 'top';

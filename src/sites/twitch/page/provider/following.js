@@ -1,6 +1,7 @@
 // Twitch's "Following" panel (Catalog style), right of the Safe Zone, while you're signed in
 // (its registration's `available`). Tabs:
-//   Live: your followed channels streaming now (stream cards; opens the stream).
+//   Live: your followed channels streaming now (stream cards; opens the stream; a card's
+//     channel picture opens the channel in the Channel panel, as on Videos).
 //   Videos: the newest videos of the channels you follow (opens the video).
 //   Categories: the categories you follow that are live (box art; opens it in Browse).
 //   Channels: the channels you follow, the most recent first (round pictures; opens the
@@ -25,9 +26,9 @@
   // Cards for each list.
   const CARDS = {
     live: s => ({ title: s.title, thumb: s.preview, flags: [LIVE_FLAG()], corner: tr('tw.browse.viewers', { n: short(s.viewers) }),
-      avatar: s.channel ? s.channel.avatar : '', avatarName: s.channel ? s.channel.name : '',
+      avatar: s.channel ? s.channel.avatar : '', avatarName: s.channel ? s.channel.name : '', avatarAction: !!s.channel,   // (the picture: the channel, in the Channel panel)
       lines: [{ text: [s.channel && s.channel.name, s.game && s.game.name].filter(Boolean).join('  ·  ') }, ...(s.tags.length ? [{ pills: s.tags }] : [])] }),
-    videos: v => ({ title: v.title, thumb: D().sized(v.thumb, 440, 248), corner: clock(v.length), flags: [], avatar: v.channel ? v.channel.avatar : '', avatarName: v.channel ? v.channel.name : '',
+    videos: v => ({ title: v.title, thumb: D().sized(v.thumb, 440, 248), corner: clock(v.length), flags: [], avatar: v.channel ? v.channel.avatar : '', avatarName: v.channel ? v.channel.name : '', avatarAction: !!(v.channel && v.channel.login),
       lines: [{ text: [v.channel && v.channel.name, ns.vrKit.viewsText(short(v.views)), ago(v.publishedAt)].filter(Boolean).join('  ·  ') }] }),
     categories: g => ({ title: g.name, thumb: g.boxArt, flags: [], lines: [{ text: ns.vrKit.viewsText(short(g.viewers), true) }] }),
     channels: c => ({ title: c.name, thumb: c.avatar, fit: 'round', flags: [], lines: [{ text: c.followedAt ? tr('tw.following.since', { ago: ago(c.followedAt) }) : '' }] }),
@@ -82,7 +83,10 @@
       const v = ev.value;
       if (ev.type === 'tab') { tab = v; page = 0; }
       else if (ev.type === 'page') page = v === 'next' ? page + 1 : Math.max(0, page - 1);
-      else if (ev.type === 'item') {
+      else if (ev.type === 'avatar') {                   // a card's channel picture: that channel in the Channel panel
+        const it = lastItems[page * host.perPage + +v], login = it && it.channel && it.channel.login, c = host.panel('channel');
+        if (login && c && c.openChannel) c.openChannel(login);
+      } else if (ev.type === 'item') {
         const cats = tab === 'categories', perPage = host.style.perPageFor ? host.style.perPageFor(cats ? 'portrait' : null) : host.perPage;
         const it = lastItems[page * perPage + +v];
         if (!it) return;

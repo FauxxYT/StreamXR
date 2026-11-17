@@ -10,6 +10,7 @@
 //       track), content(st) -> the Options style's content, event(ev, st, actions) -> true if
 //       it was this tab's }]
 //     opts.first: the tab shown before one is remembered (default: the first one)
+//   controller.showTab(id): open the panel on that tab (e.g. from a site panel's gear)
 // frame.st used: viewSettings (the shell's: the cinema screen) and whatever the site's tabs read.
 (function (ns) {
   'use strict';
@@ -61,7 +62,13 @@
       ns.vrCinemaOptions.event(ev, vs, host.actions);
     }
 
-    return { model, event };
+    // Open the panel on one of its tabs (e.g. a site's panel's gear: its own tab).
+    function showTab(id) {
+      if (all.includes(id)) { tab = id; ns.storage.set(TAB_KEY, tab); }
+      host.open();
+    }
+
+    return { model, event, showTab };
   }
 
   ns.vrSettingsPanel = { create };

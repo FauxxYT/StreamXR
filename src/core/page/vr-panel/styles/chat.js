@@ -7,6 +7,8 @@
 // resolve), pictures as URLs.
 //
 //   const chat = ns.vrStyleChat.create(g, kit);   kit: a card kit (kit.js) for the pictures
+//   chat.setScale(s)   the text's size (1: the usual; e.g. 1.2 bigger): names, messages,
+//     emojis, badges and the grey lines grow, pictures and gaps don't
 //   chat.layout(items, width) -> { rows: [{ item, y, h, lay }], height }   rows laid out
 //     for a list `width` px wide (each item's layout is kept, by id and width)
 //   chat.draw(lay, x0, top, view, ui, region)   the rows, the list's top at `top`, left edge
@@ -52,16 +54,28 @@
 
   const T = ns.vrTokens, P = T.m3, S = ns.vrSymbols;      // design tokens (tokens.js), icons
   const { roundRect, FONT } = ns.vrKit;
-  const R = { avatar: 36, gap: 14, size: 21, line: 29, pad: 7, emoji: 26, badge: 22, nameGap: 10 };
+  const R0 = { avatar: 36, gap: 14, size: 21, line: 29, pad: 7, emoji: 26, badge: 22, nameGap: 10 };
   const CARD = { pad: 14, head: 58, sticker: 76, radius: 14, margin: 6 };
   const BANNER = { pad: 14, avatar: 28, lines: 3, header: 26 };
-  const CONTEXT = { h: 24, size: 17 };                   // the grey line over a message ("Replying to …")
+  const CONTEXT0 = { h: 24, size: 17 };                   // the grey line over a message ("Replying to …")
   const ACT = { h: 40, gap: 6, pad: 4 };                 // a pointed-at row's action buttons
   const CARD_BTN = { h: 40, minW: 96 };                  // a card's button; PROGRESS: its bar
   const PROGRESS = { h: 5 };
   const spec = s => (s ? T.resolve(s) : null);
 
   function create(g, kit) {
+    // The text's sizes, scaled by setScale (1: as R0 and CONTEXT0 say; the pictures and gaps
+    // keep their size).
+    const R = { ...R0 }, CONTEXT = { ...CONTEXT0 };
+    let scale = 1;
+    function setScale(s) {
+      s = s > 0 ? s : 1;
+      if (s === scale) return;
+      scale = s;
+      for (const k of ['size', 'line', 'emoji', 'badge']) R[k] = Math.round(R0[k] * s);
+      CONTEXT.size = Math.round(CONTEXT0.size * s); CONTEXT.h = Math.round(CONTEXT0.h * s);
+      cache.clear();                                     // (every layout again, at the new size)
+    }
     const cache = new Map();                             // `${width}:${id}` -> an item's layout
 
     // Lay the name, badges and message of `it` out in lines `maxW` wide: [[{ x, w, text |
@@ -458,7 +472,7 @@
       return stripHeight(s);
     }
 
-    return { layout, draw, bannerHeight, drawBanner, drawInline, drawRank, pinnedHeight, drawPinned, stripHeight, drawStrip };
+    return { setScale, layout, draw, bannerHeight, drawBanner, drawInline, drawRank, pinnedHeight, drawPinned, stripHeight, drawStrip };
   }
 
   ns.vrStyleChat = { create };

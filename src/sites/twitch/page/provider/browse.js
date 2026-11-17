@@ -15,7 +15,8 @@
 //     tag picked shows beside it); the tab reads its name and how many watch ("Just Chatting ·
 //     1.2M watching").
 // A stream card: its preview, LIVE and the viewers on it, the channel's picture beside the
-// title, the channel's name and the stream's tags as small pills; picking one opens it in
+// title (a button of its own: that channel in the Channel panel),
+// the channel's name and the stream's tags as small pills; picking one opens it in
 // Twitch's page (VR follows). Each list starts with its first 30; on its last page, more come
 // through Twitch's own page (twitchBrowse.moreFromPage: the page moves to that list while the
 // stream plays on in Twitch's mini player); a language filter or a category tag (which
@@ -44,7 +45,7 @@
   // The shell's cards: a live stream (16:9) and a category (box art, 3:4).
   function streamCard(s, withGame = true) {
     return { title: s.title, thumb: s.preview, flags: [LIVE_FLAG()], corner: tr('tw.browse.viewers', { n: short(s.viewers) }),
-      avatar: s.channel ? s.channel.avatar : '', avatarName: s.channel ? s.channel.name : '',
+      avatar: s.channel ? s.channel.avatar : '', avatarName: s.channel ? s.channel.name : '', avatarAction: !!s.channel,   // (the picture: the channel, in the Channel panel)
       lines: [{ text: [s.channel && s.channel.name, withGame && s.game && s.game.name].filter(Boolean).join('  ·  ') }, ...(s.tags.length ? [{ pills: s.tags }] : [])] };
   }
   const categoryCard = g => ({ title: g.name, thumb: g.boxArt, flags: [], lines: [{ text: ns.vrKit.viewsText(short(g.viewers), true) }] });
@@ -265,7 +266,10 @@
       else if (tagSearch && ev.type === 'submit') pickTag(tagSearch.text);
       else if (tagSearch && ev.type === 'suggest') pickTag(tagSearch.suggestions[+v]);
       else if (ev.type === 'page') page = v === 'next' ? page + 1 : Math.max(0, page - 1);
-      else if (ev.type === 'item') {
+      else if (ev.type === 'avatar') {                   // a stream card's channel picture: that channel in the Channel panel
+        const it = lastItems[page * host.perPage + +v], c = host.panel('channel');
+        if (it && it.channel && c && c.openChannel) c.openChannel(it.channel.login);
+      } else if (ev.type === 'item') {
         const cats = categoriesNow(lastList), perPage = host.style.perPageFor ? host.style.perPageFor(cats ? 'portrait' : null) : host.perPage;
         const it = lastItems[page * perPage + +v];
         if (!it) return;

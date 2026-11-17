@@ -27,7 +27,8 @@
 //   in batches (twitchChat.replay, by time), each message shown when the video reaches it, so
 //   a pause stops the chat; a jump back, or ahead past SEEK_AHEAD_S, starts it again there.
 //   Pointing at a message shows its time in the video, a button that jumps there.
-// Pointing at someone's message (live or replay) also shows a person button: the Channel panel
+// A gear at the tab row's end opens Settings on its Chat tab. Pointing at someone's message
+// (live or replay) also shows a person button: the Channel panel
 // opens on their channel.
 // The list follows the newest message; scrolling back pauses it (new ones are counted) until
 // you scroll to the end or press "jump to newest". A panel controller: see panels.js.
@@ -44,6 +45,8 @@
   const READY_MS = 2500;            // live: wait at most this long for the badges before showing messages
   const REPLAY_AHEAD_S = 20;        // a replay: fetch more while less than this waits ahead of the video
   const SEEK_BACK_S = 3, SEEK_AHEAD_S = 30;   // the video jumping back / ahead more than this is a seek
+  // The chat's text at Twitch's four sizes (Settings → Chat → Text size), as a scale of the usual.
+  const TEXT_SCALES = { small: 0.86, default: 1, bigger: 1.18, biggest: 1.36 };
   // The cards above a live chat (poll, prediction, hype train, goals): Twitch's live topics
   // about them, how long after an update to read them again (updates come in bursts), how
   // often to read them anyway, and how long a prediction's result stays.
@@ -640,11 +643,12 @@
         }));
         const raid = raidItem(frame.st);
         if (raid) items = [...items, raid];
-        content = { kind: 'chat', strip: chat.mode === 'live' && frame.st.chatSettings && frame.st.chatSettings.leaderboard !== false ? stripOf(chat) : null, banner: chat.banner, pinned: chat.mode === 'live' ? pinnedCards(chat) : [], items, follow, reactions: [], support: false, input: inputModel(frame.st), xp: null, fans: null,
+        content = { kind: 'chat', textScale: TEXT_SCALES[(frame.st.chatSettings && frame.st.chatSettings.size) || 'default'] || 1, strip: chat.mode === 'live' && frame.st.chatSettings && frame.st.chatSettings.leaderboard !== false ? stripOf(chat) : null, banner: chat.banner, pinned: chat.mode === 'live' ? pinnedCards(chat) : [], items, follow, reactions: [], support: false, input: inputModel(frame.st), xp: null, fans: null,
           labels: { newest: unseen ? tr('tw.chat.newestCount', { n: unseen }) : tr('tw.chat.newest'), empty: replay ? tr('tw.chat.replayEmpty') : tr('tw.chat.empty'),
             send: tr('tw.chat.send'), support: '' } };
       }
-      const m = { tabs, tab: 'chat', content, scroll, now: frame.now / 1000 };
+      // (a gear at the tab row's end: Settings, on its Chat tab)
+      const m = { tabs, tab: 'chat', content, scroll, now: frame.now / 1000, headerButtons: host.panel('settings') ? [{ id: 'settings', icon: 'settings' }] : [] };
       const loading = !chat || chat.status === 'loading';
       const raid = frame.st.raid ? Math.ceil((frame.st.raid.endsAt - Date.now()) / 1000) : '';
       const key = [tabs[0].label, chat ? `${chat.key}:${chat.status}:${follow ? chat.version : 'paused'}` : '', follow, unseen, Math.round(scroll),
@@ -696,6 +700,9 @@
       } else if (ev.type === 'channel') {               // a message's person: the Channel panel on their channel
         const it = chat && chat.items.find(x => x.id === ev.value), c = host.panel('channel');
         if (it && it.login && c && c.openChannel) c.openChannel(it.login);
+      } else if (ev.type === 'head' && ev.value === 'settings') {   // the gear: Settings on its Chat tab
+        const s = host.panel('settings');
+        if (s && s.showTab) s.showTab('twchat');
       } else if (ev.type === 'unreply') replyTo = null;
       else if (ev.type === 'fieldbtn' && ev.value === 'commands') host.openMenu('fieldbtn:commands');   // (the keyboard can stay up: the menu rises from this panel)
       else if (ev.type === 'menu' && ev.menu === 'fieldbtn:commands') pickCommand(ev.value);
