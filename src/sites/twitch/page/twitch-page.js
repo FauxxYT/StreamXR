@@ -202,9 +202,52 @@
     });
   }
 
+  // Redeem one of the channel's own rewards (one that asks for no text) through Twitch's own
+  // rewards popup, as a click would (checked 2026-11-16: docs/twitch.md, "Redeeming a reward"):
+  // the channel-points button opens it (Twitch's one-time intro is passed with its "Get
+  // Started!"), the reward's tile (`rewardListItem`, found by its title) opens its page, and
+  // that page's button (the component with the reward's `cost`) redeems; the popup is closed
+  // after. -> Promise of 'ok' | 'disabled' (Twitch's button is greyed: too few points, a
+  // cooldown …) | 'missing' (the popup or the reward wasn't found).
+  const rewardPopup = () => document.querySelector('.reward-center__content');
+  const fiberProps = el => { const k = el && Object.keys(el).find(x => x.startsWith('__reactFiber')); return k ? el[k] : null; };
+  // The reward page's redeem button: the button under a component whose props hold `cost` and `text`.
+  function redeemButton(cost) {
+    const pop = rewardPopup();
+    for (const b of pop ? pop.querySelectorAll('button') : []) {
+      for (let f = fiberProps(b), i = 0; f && i < 14; f = f.return, i++) {
+        const p = f.memoizedProps;
+        if (p && typeof p === 'object' && 'cost' in p && 'text' in p) { if (+p.cost === +cost) return b; break; }
+      }
+    }
+    return null;
+  }
+  async function redeemReward({ title, cost }) {
+    const close = () => { const pop = rewardPopup(), x = pop && [...pop.querySelectorAll('button[aria-label="Close"]')][0]; if (x) x.click(); };
+    if (!rewardPopup()) { if (!press('[data-test-selector="community-points-summary"] button')) return 'missing'; }
+    if (!(await until(rewardPopup, 4000))) return 'missing';
+    const intro = [...rewardPopup().querySelectorAll('button')].find(b => /^Get Started/i.test(b.innerText.trim()));
+    if (intro) { intro.click(); await D().sleep(800); }
+    const want = String(title).trim().toLowerCase();
+    let tile = null;
+    await until(() => (tile = [...rewardPopup().querySelectorAll('[class*="rewardListItem"]')].find(t => t.innerText.toLowerCase().includes(want))), 4000);
+    const open = tile && tile.querySelector('button');
+    if (!open) { close(); return 'missing'; }
+    open.click();
+    let btn = null;
+    if (!(await until(() => (btn = redeemButton(cost)), 4000))) { close(); return 'missing'; }
+    if (btn.disabled) { close(); return 'disabled'; }
+    btn.click();
+    // (done when the reward's button is gone: Twitch shows its "redeemed" page, or goes back)
+    const done = await until(() => !redeemButton(cost) || redeemButton(cost) !== btn, 6000);
+    await D().sleep(600);
+    close();
+    return done ? 'ok' : 'missing';
+  }
+
   ns.twitchPage = {
     route, onChannelPlayer, navigate, onNavigate, press, until, logo,
     canFollow, canUnfollow, follow, unfollow, isFollowing, followedAt,
-    contentGate, startWatching, bonusReady, claimBonus, lowLatencySetting, setLowLatency, canLeaveRaid, leaveRaid,
+    contentGate, startWatching, bonusReady, claimBonus, redeemReward, lowLatencySetting, setLowLatency, canLeaveRaid, leaveRaid,
   };
 })(globalThis.__streamxr = globalThis.__streamxr || {});

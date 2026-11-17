@@ -25,6 +25,10 @@ permissions, Firefox) are in [ARCHITECTURE.md](../ARCHITECTURE.md#known-limits).
   - The cards above the chat (1.0.32) need a channel running a **poll** (none was seen in the
     audit, nor its live messages), a **prediction** or a **hype train**: busy channels often
     have a prediction; goals are common.
+  - **Redeeming a reward** from the Points menu (1.0.50): needs a channel with a reward that's on,
+    asks for no text and costs no more than your points there; the maintainer has too few points
+    so far (2026-11-16). The rest is checked: greyed rewards say why (1.0.51), Bits rewards are
+    never offered (1.0.52).
   - The Points menu's **drops** rows: need a stream in a game with a drop campaign you're
     progressing (1.0.31). Deferred by the maintainer, 2026-11-10: to test later.
   Tick them in `docs/features/twitch-chat.md` (or move them out of here) as they're seen.

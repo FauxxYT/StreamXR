@@ -54,7 +54,9 @@ they work in VR.
       pressing it claims the bonus) (1.0.42, works: shows with the panels hidden, pressing claims it).
       Fades after 12 seconds (works). Over the Settings popup it clipped into it: since 1.0.44 it rises above
       the popup while that's open and fades out while a controls-panel menu is (works).
-- [ ] Redeeming a reward in VR (later: some ask for text; Twitch's own reward buttons).
+- [ ] Redeeming a reward in VR: one that asks for no text, from the Points menu after a confirm, through
+      Twitch's own rewards popup (1.0.50, to test). One that asks for text (typed in Twitch's chat box,
+      like Highlight My Message) stays Twitch's page's for now.
 
 ## Cards above the chat (1.0.32; works in the headset, 2026-11-10)
 

@@ -108,7 +108,7 @@ published; what matters from them is in this file and docs/youtube.md).
   opens the VR keyboard straight on its emoji page (the channel's member emojis first, as
   now). A generic option of the Info style's chat field (`input.emojiButton`), shared with
   Twitch.
-- [ ] **Live chat polls** (1.0.46 shown, works; 1.0.47 shown at once, works; voting signed in (1.0.49: your vote marked, results shown, the poll kept after voting), to test; the maintainer, 2026-11-10, with the Twitch shell work,
+- [x] **Live chat polls** (1.0.46-1.0.49, works: shown at once, voting signed in, your vote marked, a voted poll kept; the maintainer, 2026-11-10, with the Twitch shell work,
   docs/twitch.md S4): a poll a streamer runs in YouTube's live chat, shown as live bars above
   the chat (the generic pinned-cards area, the same bars as community posts). **Audit
   YouTube's live chat polls first** (how they arrive in the chat data, their updates and

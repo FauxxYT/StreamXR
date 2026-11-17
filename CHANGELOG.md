@@ -29,6 +29,29 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   Frame's tips, for the Skip Helper, whose README steps now cover the PC and the Frame
   separately.
 
+## 1.0.52
+
+### Fixed
+- Twitch (development only): a reward paid with **Bits** (Twitch's paid currency) showed in
+  the Points menu as costing 0 points and could be pressed. It now shows its Bits price ("1,000
+  Bits", "Paid with Bits: on Twitch only") and VR never redeems one.
+
+## 1.0.51
+
+### Changed
+- Twitch (development only): the Points menu lists the channel's rewards as Twitch's popup
+  does: switched-off ones are left out, and a greyed one says why under its title ("Paused
+  right now", "Sold out", "Asks for text: redeem it on Twitch", "Not enough Goldwig").
+
+## 1.0.50
+
+### Added
+- Twitch (development only): **redeeming a channel's reward** from the Points menu. A reward
+  you can afford that asks for no text can be pressed: VR asks first ("Redeem Hydrate? It
+  costs 5,000 Channel Points."), then presses Twitch's own buttons in its rewards popup, and a
+  floating note says how it went ("Redeemed: Hydrate", or why not). A reward that asks for text
+  says so and stays Twitch's page's for now (it's typed in Twitch's chat box).
+
 ## 1.0.49
 
 ### Fixed

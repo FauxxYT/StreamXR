@@ -382,11 +382,12 @@
     // Channel points (signed in, on a live stream): a Points button on the controls panel (the
     // balance as its label, tonal while the bonus chest waits) and its menu: the balance, Claim
     // bonus (Twitch's own button), the watch streak here, the drops in progress for the
-    // stream's game, and the channel's rewards with their costs (to read: redeeming stays on
-    // Twitch's page, where some ask for text). Read again every POINTS_MS, when the menu opens
+    // stream's game, and the channel's rewards with their costs (one you can afford that asks for
+    // no text redeems from here, after a confirm: redeem(); one that asks for text stays Twitch's page's). Read again every POINTS_MS, when the menu opens
     // and after a claim.
     const POINTS_MS = 60000;
     const pts = { login: null, data: null, streak: null, drops: [], at: -Infinity, busy: false, note: '' };
+    let redeeming = false;                               // (a reward being redeemed through Twitch's page: the rest wait)
     function followPoints(now, login) {
       if (login !== pts.login) Object.assign(pts, { login, data: null, streak: null, drops: [], at: -Infinity, note: '' });
       if (!login || pts.busy || now - pts.at < POINTS_MS) return;
@@ -413,8 +414,19 @@
             trailing: done ? tr('tw.points.dropDone') : tr('tw.points.minutes', { watched: x.watched, required: x.required }) });
         }
       }
-      if (p.rewards.length) items.push({ id: 'rewards', kind: 'header', text: tr('tw.points.rewards') });
-      for (const r of p.rewards) items.push({ id: `r:${r.id}`, inert: true, disabled: !r.enabled || r.cost > p.points, thumb: r.image, text: r.title, trailing: r.cost.toLocaleString() });
+      // The channel's rewards, as Twitch's popup lists them (switched-off ones left out). One you
+      // can redeem here (on, affordable, asking for no text) is pressable; the others are greyed
+      // with why under the title (paused, sold out, asks for text, not enough points).
+      const rewards = p.rewards.filter(r => r.on);
+      if (rewards.length) items.push({ id: 'rewards', kind: 'header', text: tr('tw.points.rewards') });
+      for (const r of rewards) {
+        const why = r.bits ? tr('tw.points.bits') : r.paused ? tr('tw.points.paused') : !r.inStock ? tr('tw.points.soldOut') : r.input ? tr('tw.points.onTwitch')
+          : r.cost > p.points ? tr('tw.points.notEnough', { unit }) : '';
+        const can = !why && !redeeming;
+        items.push({ id: `r:${r.id}`, inert: !can, disabled: !!why && !r.input && !r.bits, thumb: r.image,
+          trailing: r.bits ? tr('tw.points.bitsCost', { n: r.bits.toLocaleString() }) : r.cost.toLocaleString(),
+          text: why ? `${r.title}\n${why}` : r.title });
+      }
       return { id: 'points', icon: 'toll', label: short(p.points), on: ready,
         menu: { items, note: pts.note || null, scroll: items.length > 8, width: 520, stay: true } };
     }
@@ -427,6 +439,29 @@
         bonusOnPage.reset(); pts.at = -Infinity;
       });
     }
+    // Redeem one of the channel's rewards from the Points menu (one that asks for no text):
+    // asked first (it spends points), then Twitch's own rewards popup does it
+    // (twitchPage.redeemReward); how it went shows as a floating note for REDEEM_NOTE_MS.
+    const REDEEM_NOTE_MS = 6000;
+    let redeemMsg = null;                                // { text, icon, until } while its note shows
+    function redeem(rid, shell) {
+      const p = pts.data, r = p && p.rewards.find(x => x.id === rid);
+      if (!r || redeeming || !r.enabled || r.input || r.bits || r.cost > p.points) return;   // (never one paid with Bits)
+      const unit = p.name || tr('tw.points.name');
+      Promise.resolve(shell && shell.confirm ? shell.confirm({ title: tr('tw.points.redeemTitle', { title: r.title }),
+        text: tr('tw.points.redeemText', { cost: r.cost.toLocaleString(), unit }), confirm: tr('tw.points.redeem') }) : false).then(yes => {
+        if (!yes) return;
+        redeeming = true;
+        const say = (text, icon) => { redeemMsg = { text, icon, until: performance.now() + REDEEM_NOTE_MS }; };
+        page.redeemReward({ title: r.title, cost: r.cost }).then(res => {
+          if (res === 'ok') say(tr('tw.points.redeemed', { title: r.title }), 'check_circle');
+          else say(res === 'disabled' ? tr('tw.points.redeemNotNow', { title: r.title }) : tr('tw.points.redeemFailed'), 'info');
+        }, err => { say(tr('tw.points.redeemFailed'), 'info'); ns.log.warn('[streamxr] Twitch reward failed:', err && err.message || err); })
+          .then(() => { redeeming = false; pts.at = -Infinity; });
+      });
+    }
+    const redeemNote = now => (redeemMsg && now < redeemMsg.until ? { id: 'redeem', icon: redeemMsg.icon, text: redeemMsg.text } : null);
+
     // The bonus chest coming up: a floating note for BONUS_NOTE_MS (the Points button stays
     // tonal while it waits); pressing it claims the bonus (Twitch's own button).
     const BONUS_NOTE_MS = 12000;
@@ -470,7 +505,7 @@
         nowPlaying: nowPlaying(it, ad),
         // (Points; the "is live" note floats above the panel while it shows)
         extras: { left: [], right: points ? [points] : [], seek: null },
-        notes: [note ? liveNote(note) : null, bonusUp].filter(Boolean),   // (the first shows: a channel going live before the bonus)
+        notes: [redeemNote(performance.now()), note ? liveNote(note) : null, bonusUp].filter(Boolean),   // (the first shows: a reward's result, a channel going live, the bonus)
         // For Twitch's panels (Settings):
         playback: { lowLatency: lowLatency == null ? page.lowLatencySetting() : lowLatency },
         watched: w, details: d,
@@ -508,6 +543,7 @@
       else if (id === 'action:clipvideo' && d && d.clip && d.clip.vod) playClip(d.clip);
       else if (id === 'title' && panel('about')) panel('about').showStream();          // (the About panel's Stream tab)
       else if (id === 'creator' && panel('channel')) panel('channel').showCurrent();    // (the Channel panel on this channel)
+      else if (id.startsWith('xi:points:r:')) redeem(id.slice(12), shell);              // (a reward in the Points menu)
       else return false;
       return true;
     }

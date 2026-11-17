@@ -778,6 +778,21 @@ for viewers: `polls`, `predictions-channel-v1`, `hype-train-events-v2`, `raid`,
   prompt image background_color }, user_input }`), `custom-reward-updated`.
 - `polls`: no poll ran on those 18 channels in 23 minutes; its messages are still unseen.
 
+**Redeeming a reward** (checked 2026-11-16, signed in, read only; the maintainer opened the
+reward pages): the channel-points button (`[data-test-selector="community-points-summary"]
+button`, "Bits and Points Balances") opens the "Power-ups & Rewards" popup
+(`.reward-center__content`). A one-time intro ("Get Started!") comes first. Tabs All /
+Power-Ups / Rewards; the channel's prediction shows as a tile there too ("Prediction ended …").
+Each reward is a `rewardListItem--*` tile (its cost, its title) holding a button; pressing it
+opens the reward's page (title, description, Back / More options / Close) with one button, a
+component whose props are `{ text, cost, disabled, fullWidth, balance }`: "10,000 Required"
+and greyed while you can't afford it, the redeem button otherwise. A reward that asks for text
+(`isUserInputRequired`) and Highlight My Message are redeemed by writing in the chat box, which
+switches to that reward ("Highlight My Message 100 … Send a message"). VR redeems the others
+through this popup (1.0.50: `twitchPage.redeemReward`); the redeemed page's own words are still
+to see. **Rewards paid with Bits** (`pricingType: BITS`, `bitsCost`, e.g. 1,000 Bits) read
+`cost: 0`: VR shows their Bits price and never redeems one (1.0.52).
+
 **Channel points** (signed in, `ChannelPointsContext`): the channel's points name and icon
 (null = Twitch's default), `customRewards` (title, cost, prompt, `isUserInputRequired`,
 enabled / paused) and `automaticRewards` (Highlight My Message, Unlock a Random Sub Emote …

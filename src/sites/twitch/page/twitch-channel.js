@@ -191,18 +191,21 @@
 
   // The signed-in viewer here: { points, bonusReady, name (the channel's name for its points,
   // '' for Twitch's default), image (their icon, or ''), rewards: [{ id, title, cost, image,
-  // color, enabled }] (the channel's own rewards, cheapest first; enabled: on, not paused, in
+  // color, on (switched on), paused, inStock, enabled (all three), input (asks for text), bits (paid
+  // with Bits, not points: its price in Bits; 0 for a points reward) }] (the channel's own rewards, cheapest first; enabled: on, not paused, in
   // stock) } (twitchPage claims the bonus), or null signed out.
   async function points(login) {
     if (!D().signedIn()) return null;
     const d = await D().gql(`query($l: String!) { channel(name: $l) { self { communityPoints { balance availableClaim { id } } }
-      communityPointsSettings { name image { url url2x } customRewards { id title cost isEnabled isPaused isInStock image { url url2x } defaultImage { url url2x } backgroundColor } } } }`, { l: login });
+      communityPointsSettings { name image { url url2x } customRewards { id title cost pricingType bitsCost isEnabled isPaused isInStock isUserInputRequired image { url url2x } defaultImage { url url2x } backgroundColor } } } }`, { l: login });
     const c = D().dig(d, 'channel', 'self', 'communityPoints');
     if (!c) return null;
     const s = D().dig(d, 'channel', 'communityPointsSettings') || {};
     const pic = i => (i && (i.url2x || i.url)) || '';
     const rewards = (s.customRewards || []).map(r => ({ id: r.id, title: r.title || '', cost: r.cost || 0, image: pic(r.image) || pic(r.defaultImage),
-      color: r.backgroundColor || '', enabled: !!r.isEnabled && !r.isPaused && r.isInStock !== false })).sort((a, b) => a.cost - b.cost);
+      color: r.backgroundColor || '', on: !!r.isEnabled, paused: !!r.isPaused, inStock: r.isInStock !== false,
+      bits: r.pricingType === 'BITS' ? (r.bitsCost || 0) : 0,   // (a reward paid with Bits: its cost in points reads 0)
+      enabled: !!r.isEnabled && !r.isPaused && r.isInStock !== false, input: !!r.isUserInputRequired })).sort((a, b) => a.cost - b.cost);
     return { points: c.balance || 0, bonusReady: !!c.availableClaim, name: s.name || '', image: pic(s.image), rewards };
   }
   // The viewer's watch streaks: [{ login, name, value, state }] (signed out: []).
