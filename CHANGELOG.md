@@ -56,6 +56,12 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   (`site/images/preview-2-0.jpg`; a new name, so the sites fetch it fresh), and the lower glows
   match the top: **red from the left, purple from the right** behind Quick troubleshooting and
   the closing call (which rises from the bottom).
+- **Known issue, PC (SteamVR beta 2.19.5):** streaming to the Steam Frame from a PC, VR appears
+  about 5 to 7 seconds after Enter VR (nearly instant on stable SteamVR 2.18.4 and in the Frame's
+  own browser). It's SteamVR's session start, not StreamXR's: the README's known issues and the
+  website's troubleshooting say so, with how to go back to stable SteamVR (docs/hardware.md).
+- Everything tested on PCVR also works in the Steam Frame's own browser (SteamOS 0.5.11),
+  animated emotes included (2026-11-28).
 
 ## 1.0.62
 

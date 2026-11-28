@@ -286,7 +286,7 @@ desktop Chrome. To do:
   button, the red LIVE chip (1.0.39), floating notes and the bonus note, the live viewer count
   (1.0.40-1.0.44); chat text size, the chat's gear, a card's avatar button (1.0.45, set 1);
   following another channel from its card (1.0.53-1.0.58, set 4); animated emotes, cheers and
-  GIFs at a capped frame rate (1.0.59, S8; PCVR, the Frame itself not yet).
+  GIFs at a capped frame rate (1.0.59, S8; PCVR and the Frame itself, 2026-11-28).
   Built, waiting on a stream or points to test: redeeming a reward (1.0.50-1.0.52, set 3),
   voting in a Twitch poll or prediction, the drops rows, the "X is live" note, a raid,
   deletions, timeouts, a cleared chat, sub-only and blocked users (`known-issues.md`).

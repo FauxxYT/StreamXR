@@ -28,7 +28,7 @@ and Settings cover, from least to most work. The plan is in [twitch.md](../twitc
       Twitch keeps them, and the chat follows them at once.
 - [x] Text size (Small / Default / Bigger / Biggest, Twitch's own setting; 1.0.45, works), and a gear on the chat
       that opens this tab (1.0.45, works).
-- [x] Animated emotes, Animate GIFs, Animation frame rate (1.0.59, works on PCVR; Steam Frame itself to check). Still to come: message effects.
+- [x] Animated emotes, Animate GIFs, Animation frame rate (1.0.59, works on PCVR and on the Steam Frame itself, 2026-11-28). Still to come: message effects.
 - [x] Top supporters line (StreamXR's own, on by default; 1.0.35), shown or hidden at once.
 
 ## Deferred

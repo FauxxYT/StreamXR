@@ -376,6 +376,11 @@ what bugs you most):
 - **B, X and Y act as one button.** Chrome reports the Steam Frame controllers as Oculus
   Touch controllers, so those three arrive as the same button
   ([more](#-controls)).
+- **VR takes 5 to 7 seconds to appear from a PC on the SteamVR beta (2.19.5).** Streaming to
+  the Steam Frame from a PC, VR shows up a few seconds after **Enter VR** on SteamVR's beta;
+  on the stable SteamVR (2.18.4), and in the Frame's own browser, it's nearly instant. It's on
+  SteamVR's side, not StreamXR's: just wait a moment, or go back to the stable SteamVR (Steam →
+  Library → right-click **SteamVR** → **Properties** → **Betas** → **None**).
 - **No controller vibration.** Chrome doesn't give the Steam Frame controllers a way to
   vibrate yet, so Settings → Appearance → Vibration is greyed out.
 - **Only Steam Frame controller models.** Other controllers are drawn as Steam Frame

@@ -6,9 +6,6 @@ permissions, Firefox) are in [ARCHITECTURE.md](../ARCHITECTURE.md#known-limits).
 
 ## Not verified yet
 
-- **Twitch animated emotes on the Steam Frame itself** (1.0.59): they work in PCVR (desktop
-  Chrome, 2026-11-16). Still to check in the Frame's own Chromium: that its ImageDecoder plays
-  them, and that a busy chat at 30 fps stays smooth.
 - **Twitch (development only): still to see in the headset** (steps 2-3 work otherwise,
   2026-11-10). These need something to happen on a stream, so they wait for it:
   - Chat: a **raid** by the channel you watch (the raid card, its countdown, and **Leave
