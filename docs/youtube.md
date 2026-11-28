@@ -430,6 +430,37 @@ snippets); read by `youtube-chat.js` since 0.79.0:
     `buttonViewModel` (`iconName` CROWN_FILLED, `title` "#1", `customBackgroundColor` /
     `customFontColor`, ARGB; tapping opens the same panel): on the top three's messages.
 
+- **Live chat polls** (checked 2026-11-16 on two live streams, signed out; shown since 1.0.46):
+  a creator's poll arrives as `showLiveChatActionPanelAction.panelToShow.liveChatActionPanelRenderer`
+  (`id` = the poll's `liveChatPollId`, `targetId: "live-chat-action-panel"`) whose
+  `contents.pollRenderer` holds `choices` (`text.runs`, emojis as `emoji` runs with their
+  character as `emojiId`, a channel's own as `UC…/…` with a shortcut; `selected`) and
+  `header.pollHeaderRenderer` (`pollQuestion`, the asker's `thumbnail`, `metadataText` runs:
+  "@name • 21h ago • 16,775 votes", `liveChatPollType: LIVE_CHAT_POLL_TYPE_CREATOR`). The chat
+  page's own `actions` include it when one is running. Results come in each poll's answer as
+  `updateLiveChatPollAction.pollToUpdate.pollRenderer`: every choice then carries `voteRatio`
+  (0..1) and `votePercentage` ("30%"), signed out too. Taken down with
+  `closeLiveChatActionPanelAction.targetPanelId` (the panel's id). Signed out, each choice has a
+  sign-in link. **Signed in** (checked 2026-11-16): each choice carries
+  `selectServiceEndpoint.sendLiveChatVoteEndpoint.params`, posted to
+  `youtubei/v1/live_chat/send_live_chat_vote` `{ params }` (VR votes this way since 1.0.47,
+  as it sends chat messages). **The chat views' pages** (`/live_chat?continuation=<a view's
+  token>`, what VR opens) send a running poll differently: as a banner,
+  `addBannerToLiveChatCommand.bannerRenderer.liveChatBannerRenderer` with
+  `bannerType: LIVE_CHAT_BANNER_TYPE_ACTIVE_POLL`, header "Poll" (icon POLL), `actionId` = the
+  poll's id and `contents.pollRenderer`; taken down with `removeBannerForLiveChatCommand`
+  (`targetActionId`). Until 1.0.47 VR skipped that banner, so a running poll only showed once
+  an update came. **After voting** (checked 2026-11-16, a vote cast with the maintainer's OK):
+  `send_live_chat_vote` answers 200 with `replaceLiveChatRendererAction` (`toReplace:
+  REPLACE_LIVE_CHAT_ACTION_PANEL_RENDERER`) holding the `pollRenderer` with every choice's
+  results, but no choice `selected`. From then on the chat no longer has the `pollRenderer` at
+  all: the views' banner holds `liveChatBannerPollRenderer` instead (`pollQuestion`,
+  `pollChoices` with `pollOptionId` and `text`, no vote buttons, `liveChatPollStateEntityKey`),
+  and the results come as an entity in `frameworkUpdates.entityBatchUpdate.mutations`:
+  `liveChatPollStateEntity` (`metadataText` "@name • 21h ago • 16,895 votes",
+  `pollChoiceStates: [{ key (the option id), value: { voteRatio, votePercentage } }]`,
+  `totalVoteCount`). Which choice was yours isn't sent; VR remembers it for the session.
+
 ## Playlists
 
 - The player (getPlaylist / getPlaylistIndex) and the page's sidebar hold only a WINDOW of

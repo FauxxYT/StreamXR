@@ -1,6 +1,7 @@
 // StreamXR's toolbar popup (action-popup.html; docs/Home-Page.md): the headset's status,
 // Open StreamXR Home, the sites (each opens in a new tab), a plain "More sites coming", and
-// Quick troubleshooting folded, opened by itself when something's wrong. The pieces are
+// Quick troubleshooting folded, opened by itself when something's wrong; opening it clears the
+// toolbar's NEW badge. The pieces are
 // home-ui.js's, shared with Home, so both behave the same.
 (function (ns) {
   'use strict';
@@ -34,6 +35,7 @@
   const homeVr = pop.querySelector('.streamxr-home-vr');               // (hidden for now: home-ui.js CROSS_PAGE_VR)
   if (homeVr) homeVr.addEventListener('click', openHome('?vr=1'));
   ui.wireSites(pop, true);
+  try { chrome.action.setBadgeText({ text: '' }); } catch (_) { /* the NEW badge (background.js), seen */ }
   ui.renderEnterNote(pop.querySelector('.streamxr-enter-note'));   // (what opening a site will do; the switch is on Home)
   ui.watch(pop);
 })(globalThis.__streamxr = globalThis.__streamxr || {});

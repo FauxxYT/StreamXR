@@ -44,7 +44,7 @@
       Promise.resolve(actions.suggest(t)).then(list => {
         if (text.trim() !== t) return;                                   // typed on since
         suggestions = list || []; suggestFor = t; bump();
-      }, err => console.warn('[streamxr] search suggestions unavailable:', err && err.message || err));
+      }, err => ns.log.warn('[streamxr] search suggestions unavailable:', err && err.message || err));
     }
 
     const items = () => (pager ? pager.items : []);

@@ -137,6 +137,14 @@ Steam Frame with SteamVR, desktop Chrome). For supporting other hardware, see th
   projection layers including the eye-to-head offset (stereo depth should look the same or
   better), a fix for one cause of Error 17, and per-application refresh rate overrides (StreamXR
   doesn't depend on the refresh rate).
+- **Slow start on the SteamVR beta, PC path (2.19.5, seen 2026-11-28):** streaming to the Frame
+  from a PC, VR appears about 5 to 7 seconds after Enter VR; on stable SteamVR 2.18.4 and in the
+  Frame's own browser (SteamOS 0.5.11, SteamVR 2.19.5 on the Frame) it's nearly instant. Same
+  StreamXR code on all three: one `requestSession('immersive-vr', { optionalFeatures:
+  ['local-floor', 'layers'] })` (no see-through request on the PC, where it isn't offered), so the
+  wait is in SteamVR's session start over the stream. Nothing to fix on StreamXR's side; the
+  README's known issues and the website's troubleshooting say so, with how to go back to stable.
+  Re-check when the beta moves on (drop the notes once it's fast again).
 - The controllers reach Chrome as **`oculus-touch`** (7 buttons, 4 axes), not as a Steam
   Frame profile:
   - Right controller: A reports as **button 4** (play / pause); B, X and Y all report as

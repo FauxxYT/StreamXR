@@ -8,7 +8,7 @@
 
   const { bridge, diagnostics, xrSession, formats } = ns;
   const site = ns.sites.current();
-  if (!site) { console.warn(`[streamxr] no site registered for ${location.hostname}`); return; }
+  if (!site) { ns.log.warn(`[streamxr] no site registered for ${location.hostname}`); return; }
   const provider = site.provider;
   const E = bridge.EVENTS;
 

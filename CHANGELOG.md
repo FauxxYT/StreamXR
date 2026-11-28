@@ -9,6 +9,10 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
 ## Unreleased
 
 ### Added
+- **Twitch's site files** (`src/sites/twitch/page/`, step 1 of the Twitch work: docs/twitch.md,
+  "The site modules"): Twitch's data (GraphQL, saved queries, live updates), its player, its
+  page and own buttons, its chat (IRC, history, badges, emotes, cheers, VOD replay), browsing
+  and channels. Checked live against Twitch; loaded from 1.0.7 (development only, above).
 - **StreamXR's website** (https://fauxxyt.github.io/StreamXR/): one page in `site/` that
   introduces StreamXR, with the store screenshots and links to the Chrome Web Store, the Steam
   Frame install and the repository; link previews, structured data and a sitemap so search
@@ -24,6 +28,756 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   "Right on the Steam Frame"; updates are automatic). The one-line download moved to the
   Frame's tips, for the Skip Helper, whose README steps now cover the PC and the Frame
   separately.
+
+## 2.0.0
+
+### Changed
+- **The Twitch launch is StreamXR 2.0** (the maintainer, 2026-11-28): the version is now 2.0.0,
+  and every text that said 1.1 says 2.0 (the README's "What's new in v2.0.0" and its "Jump to"
+  link, the banner, the roadmap, PRIVACY.md, the store listing notes, the website). The
+  toolbar's NEW badge is for updates from before 2.0.0 (`access.since`).
+- The website has **Latest updates** (`#latest`, first in the top bar), right after the hero: the newest
+  release's picture (`site/images/update-2-0.jpg`, the "StreamXR 2.0" art) beside its title,
+  a few words, **See Twitch in VR** (a Twitch-purple button) and **What's new** (the README).
+  A later release adds its own card above it.
+- The website's top glow is **YouTube's red from the left and Twitch's purple from the right**,
+  behind Latest updates and the hero (one glow instead of the red one in the middle). The
+  Twitch section's label says "New in 2.0".
+- The website's screenshots are **two sideways carousels**: "YouTube in VR" (its four), then
+  "Twitch in VR" (its six) in the Twitch section. Swipe or scroll them sideways, or use the round
+  arrow buttons beside each title (greyed out at either end); each card snaps into place.
+- The website's top half is **reorganized to flow**: the hero, opened by a one-line **NEW pill** ("StreamXR 2.0:
+  Twitch is here →", leading to Latest updates), then Latest updates (a small label over the
+  release card), **Made for VR** (three cards in one row: Watch, Browse, Comfortable;
+  the Twitch card's points moved to Twitch's row), then **See it in the headset** with one row
+  per site: its name with a dot of its color, a line on what it does, and its carousel (YouTube,
+  then Twitch with "New in 2.0"). `#twitch` now points to Twitch's row.
+- The website's **link preview** (X, Reddit, Discord...) is the 2.0 art, cropped to 1200×630
+  (`site/images/preview-2-0.jpg`; a new name, so the sites fetch it fresh), and the lower glows
+  match the top: **red from the left, purple from the right** behind Quick troubleshooting and
+  the closing call (which rises from the bottom).
+- **Known issue, PC (SteamVR beta 2.19.5):** streaming to the Steam Frame from a PC, VR appears
+  about 5 to 7 seconds after Enter VR (nearly instant on stable SteamVR 2.18.4 and in the Frame's
+  own browser). It's SteamVR's session start, not StreamXR's: the README's known issues and the
+  website's troubleshooting say so, with how to go back to stable SteamVR (docs/hardware.md).
+- Everything tested on PCVR also works in the Steam Frame's own browser (SteamOS 0.5.11),
+  animated emotes included (2026-11-28).
+- **Docs say Twitch is built:** AGENTS.md and ARCHITECTURE.md list YouTube and Twitch (optional)
+  as the supported sites, and docs/twitch.md no longer says "not built yet". "No VR button" (the
+  README's troubleshooting and the website's) covers Twitch: turn it on first, then reload its
+  tabs. The store listing lists a Twitch screenshot (`Store 6 - Twitch.png`, 1280×800).
+- The Twitch screenshots' swear words are pixelated (the website's chat, typing, search and
+  points pictures, and the store screenshot), so the store and the website stay family-friendly.
+
+## 1.0.62
+
+### Changed
+- The public texts now say YouTube **and Twitch**, ready for the Twitch release (1.1.0): the
+  extension's description ("YouTube and Twitch in VR: …", 131 characters), the README (intro,
+  "What's new in v1.1.0", a Twitch section under "What you get", turning Twitch on in the
+  install steps, the Sites row, privacy, known issues, the roadmap's Twitch item done, the
+  developer sections), PRIVACY.md (Twitch only once you turn it on), the store listing
+  (`docs/store-listing.md`: summary, description, single purpose, the twitch.tv and
+  `scripting` justifications) and the website (`site/index.html`: title, link previews, a
+  Twitch card, the install steps). The feature request form's example site is no longer
+  Twitch.
+- The website has a **Twitch section** ("New in 1.1", linked from the top bar): six headset
+  screenshots (the chat, typing, channel points, Browse, Search, a channel; `site/images/twitch-*.jpg`,
+  1280×720, re-encoded without the camera's metadata), and **Twitch's purple** (#9147FF) for
+  that section's glow, label and frames and for the Twitch feature card.
+
+## 1.0.61
+
+### Changed
+- **Turn off** under a turned-on site (Twitch) shows on the Dashboard only; the toolbar popup's
+  row is just "Open Twitch" (the maintainer's choice: the popup is for opening sites quickly).
+
+## 1.0.60
+
+### Changed
+- **Twitch is turned on by each user** (docs/design-choices.md, "Turning a site on"): twitch.tv
+  is now an *optional* host permission, and StreamXR asks for `scripting`, so the update that
+  brings Twitch installs quietly and nobody loses StreamXR while it waits for an OK. The Sites
+  rows (toolbar popup, Dashboard) show **Turn on Twitch**, with a **New** chip the first time
+  and a line saying Chrome will ask; Chrome's own question turns it on, then **Open Twitch**, a
+  reminder to reload Twitch tabs already open, and **Turn off** under the row. The toolbar
+  button shows **NEW** after the update that brings Twitch (set to 1.1.0), until the popup is
+  opened.
+- The background loads Twitch's scripts while it's allowed (`chrome.scripting`), built from
+  manifest.json's own lists and Twitch's files (`src/sites/twitch/home/site.js`, `access`;
+  checked identical to the old entries), and again after each update. manifest.json no longer
+  lists twitch.tv or Twitch's scripts (the development-only entries since 1.0.7 are gone).
+  New: `src/sites/home-sites.js` (the sites' entries for the background).
+
+## 1.0.59
+
+### Added
+- Twitch (development only): **animated emotes, cheers and GIFs** in the chat, at a capped
+  frame rate to spare the headset. Settings → Chat has **Animated emotes** and **Animate GIFs**
+  (Twitch's own switches, saved where Twitch keeps them) and **Animation frame rate** (5, 10,
+  15, 20 or 30 a second; 10 by default). The chat redraws at that rate only while a moving
+  picture is on screen; a still emote stays still.
+- The shell: `anim-images.js` decodes an animated GIF or WebP into its frames (the browser's
+  ImageDecoder; at most 90 frames a picture, 60 pictures kept); a chat run can carry `anim` (its
+  animated version), the chat content `animate: { fps }`, and a panel style `frameTick()` (a
+  capped redraw). YouTube's chat sets none of it (checked pixel-identical).
+
+### Changed
+- The screen card (S15) and the muted stream beside the screen during ads (S17) are deferred
+  (docs/twitch.md).
+
+## 1.0.58
+
+### Fixed
+- Twitch (development only): unfollowing another channel said "Unfollowed" but didn't happen
+  (and a follow could fail the same way): Twitch flips its button the moment it's pressed, and VR
+  closed its hidden copy of the page right then, cancelling Twitch's request. VR now keeps it
+  until Twitch itself confirms the change, and only Twitch's answer decides what the note says.
+
+## 1.0.57
+
+### Changed
+- Twitch (development only): while the Channel panel follows or unfollows another channel
+  (a few seconds), the panels don't fade away; and how it went shows as a floating note ("Now
+  following Vinesauce", "Unfollowed Vinesauce", or "Couldn't follow …: try again"), seen even if
+  the panels were hidden. Hiding the panels yourself never stopped a follow: it carries on in
+  the background.
+
+## 1.0.56
+
+### Fixed
+- Twitch (development only): following another channel still sometimes didn't take. If the
+  presses don't change Twitch's button, VR now loads that channel's page once more and tries
+  again, and asks Twitch afterwards whether it worked.
+- Twitch: the Following panel kept its old lists after a follow or unfollow until VR was
+  restarted. It now reads them again a moment after (from the Channel panel or the controls
+  panel's Follow).
+
+## 1.0.55
+
+### Fixed
+- Twitch (development only): following another channel from the Channel panel didn't happen
+  (the button stayed at Follow): VR pressed Twitch's Follow button as soon as it appeared, before
+  Twitch's page was ready to act on it. VR now gives it a moment and presses again if nothing
+  changed (up to three times).
+
+## 1.0.54
+
+### Fixed
+- Twitch (development only): following a **live** channel from the Channel panel switched the
+  stream to that channel (its page starts its own stream) while the controls panel kept the old
+  one's details, and following again from another stream didn't happen. VR now presses that
+  channel's Follow button in a hidden copy of its page, so the stream you're watching isn't
+  touched.
+
+## 1.0.53
+
+### Added
+- Twitch (development only): **follow or unfollow any channel** from the Channel panel, not
+  only the one playing (signed in): its Follow / Following button shows for any channel opened
+  there (from chat, a card, Following …). Twitch's page moves to that channel's Videos page,
+  where its own Follow button is pressed, while the stream you're watching plays on in Twitch's
+  mini player. Unfollowing asks first, as before.
+
+## 1.0.52
+
+### Fixed
+- Twitch (development only): a reward paid with **Bits** (Twitch's paid currency) showed in
+  the Points menu as costing 0 points and could be pressed. It now shows its Bits price ("1,000
+  Bits", "Paid with Bits: on Twitch only") and VR never redeems one.
+
+## 1.0.51
+
+### Changed
+- Twitch (development only): the Points menu lists the channel's rewards as Twitch's popup
+  does: switched-off ones are left out, and a greyed one says why under its title ("Paused
+  right now", "Sold out", "Asks for text: redeem it on Twitch", "Not enough Goldwig").
+
+## 1.0.50
+
+### Added
+- Twitch (development only): **redeeming a channel's reward** from the Points menu. A reward
+  you can afford that asks for no text can be pressed: VR asks first ("Redeem Hydrate? It
+  costs 5,000 Channel Points."), then presses Twitch's own buttons in its rewards popup, and a
+  floating note says how it went ("Redeemed: Hydrate", or why not). A reward that asks for text
+  says so and stays Twitch's page's for now (it's typed in Twitch's chat box).
+
+## 1.0.49
+
+### Fixed
+- YouTube: voting in a live poll worked (YouTube counted it) but VR didn't show it: YouTube's
+  answer has the results without marking your choice, so VR kept them hidden. VR now marks the
+  choice you pressed and shows the results at once (no more voting in that poll).
+- YouTube: a poll you've already voted in disappeared from VR (after reloading, YouTube sends
+  it in another form, with its results apart). VR reads that form too: the question, the
+  choices and their shares, kept up to date. Which choice was yours isn't sent by YouTube, so
+  after a reload it isn't outlined.
+
+## 1.0.48
+
+### Changed
+- YouTube: signed in, a live poll's shares stay hidden until you've voted, as on YouTube
+  (signed out, where you can't vote, they show as before).
+
+## 1.0.47
+
+### Added
+- YouTube: **voting in a live chat poll** (signed in): press a choice on the poll card to vote
+  (YouTube's own vote request, as VR sends chat messages); your vote is outlined and the
+  results follow. If YouTube refuses, a line under the question says so. Pressing the card
+  outside the choices still folds it.
+- The chat style's pinned cards: `vote: true` makes a card's choices pressable
+  ('vote:<id>.<index>').
+
+### Fixed
+- YouTube: a poll already running when the chat opened didn't show until YouTube sent an
+  update (often not until you could chat): the chat's views send it as a "poll banner", which
+  VR skipped. It now shows at once.
+
+## 1.0.46
+
+### Added
+- YouTube: a **live chat poll** shows as a card above the live chat (the same cards as
+  Twitch's): its question, who asked, how long ago and the votes, each choice as a bar with
+  its share once YouTube sends results (every few seconds), your own vote outlined. Tap it to
+  fold it to a pill. It goes away when the streamer ends the poll. Voting stays on YouTube's
+  page for now. Checked on real polls (docs/youtube.md, "Live chat polls").
+
+## 1.0.45
+
+### Added
+- Twitch (development only): **chat text size**: Settings → Chat → **Text size** (Small,
+  Default, Bigger, Biggest: Twitch's own setting, saved where Twitch keeps it). Names, messages,
+  emotes, badges and the grey lines grow or shrink; the chat lays itself out again at once.
+- Twitch: a **gear** at the chat's tab row opens Settings on its Chat tab.
+- Twitch: a stream or video card's **channel picture** is a button of its own (Browse, More
+  like this, Following): it opens that channel in the Channel panel instead of playing the
+  stream.
+- The shell: the chat content's `textScale` (chat.js `setScale`), Info's `headerButtons`
+  (S9, 'head:<id>'), cards' `avatarAction` ('avatar:<n>'), and the Settings panel's
+  `showTab(id)`. YouTube sets none of them (its chat and cards checked pixel-identical).
+
+## 1.0.44
+
+### Fixed
+- A floating note clipped into the pill's popup (e.g. Settings) when that was open, both at
+  the same depth in the same place. The note now rises above the popup while it's open (gliding
+  as it opens and closes), and fades out while a controls-panel menu (Quality, Speed …) covers
+  its place.
+
+## 1.0.43
+
+### Fixed
+- Twitch (development only): the controls panel's viewer count ("12K watching") could stay
+  the same for a whole stream. It now follows Twitch's own live updates for the stream (the
+  ones Twitch's page uses, about every 30 seconds), with the 30-second re-read as before
+  underneath.
+
+## 1.0.42
+
+### Added
+- Twitch (development only): when the **bonus chest** comes up (signed in, on a live stream),
+  a floating note says "Bonus ready: press to claim" for 12 seconds; pressing it claims the
+  bonus (Twitch's own button). The Points button stays tonal until it's claimed. A channel
+  going live takes the note's place first.
+
+## 1.0.41
+
+### Added
+- **Floating notes** (S16): a site can raise a short note (`notes` in its state: a picture or
+  icon, a line of text, a grey line, pressable or not) that floats above the controls panel,
+  fading in and out. It shows while the panels are hidden and during ads too (not over the
+  keyboard or behind a dialog) and keeps nothing from hiding; once the panels are up, pressing
+  it calls the site's `note(id)`. New file `src/core/page/vr-panel/note-ui.js`. YouTube raises
+  none (unchanged).
+
+### Changed
+- Twitch (development only): **"<channel> is live"** is now a floating note (the channel's
+  picture, the stream's title and category; press it to open the stream) instead of the
+  Live now button and its card.
+
+## 1.0.40
+
+### Fixed
+- Twitch (development only): the Channel panel's Home tab kept its loading spinner forever on
+  a channel with no videos (e.g. a chatter's, opened from the chat), under "No videos yet".
+
+## 1.0.39
+
+### Added
+- Twitch (development only): pointing at someone's chat message (live or a replay) shows a
+  **person button** beside Reply (or the replay's time): it opens the Channel panel on their
+  channel.
+- A theme can give the LIVE chip its own colour (`live` / `onLive`, tokens.js; default the
+  brand colour, so YouTube's is unchanged: checked pixel-identical).
+
+### Changed
+- Twitch: the controls panel's **LIVE chip is Twitch's red** (`#E91916`) instead of Twitch
+  Purple, as on Twitch's own badges.
+
+## 1.0.38
+
+### Changed
+- Twitch (development only): an opened category in Browse shows an **All** pill (and the tag
+  picked beside it), as Live Channels does, instead of its viewers and followers in grey by the
+  chips; its tab now reads its name and how many watch ("Just Chatting · 1.2M watching").
+
+## 1.0.37
+
+### Fixed
+- A card's title with a very long word (or none at all: titles written without spaces, like
+  some Twitch streams' "🦑LIVE🦑DRAMA🦑…", or Japanese and Chinese titles) ran past its card into
+  the next one. Such a word now breaks between its characters (`kit.wrap`, which every card,
+  the hover card and Profile's featured card use; Info's rows too). Other titles draw as before
+  (checked pixel-identical).
+
+### Changed
+- Twitch (development only): Browse's **Tags** chip shows a search icon instead of the
+  dropdown chevron (it opens a search, not a menu). Dropdown chips can take an `icon`
+  (catalog.js `choices`).
+
+## 1.0.36
+
+### Added
+- Twitch (development only): **more of a channel's Videos and Clips**. The Channel panel's
+  lists no longer stop at 30: on the last page, the next batch comes through Twitch's own page
+  (as Browse's lists do: the page moves to the channel's Videos or Clips while the stream plays
+  on in Twitch's mini player).
+- Twitch: the About panel's Stream tab names the **extensions** a live stream uses, saying
+  they work on Twitch's page only, not in VR.
+- Twitch: **every category tag** in Browse: an **All tags** menu at the Categories pills row's
+  right end lists them all (the pills show the first 16, plus the one picked from the menu).
+- Twitch: a **tag search** on Live Channels and inside a category: the **Tags** chip turns the
+  pills row into a field (the VR keyboard types into it) with Twitch's matching stream tags
+  under it; picking one (or Filter) filters the list, shown as a pill (All clears it). A
+  category filtered by a tag stays at its first 30.
+
+## 1.0.35
+
+### Added
+- Twitch (development only): **the top supporters' line** at the top of the chat, as on
+  Twitch: the channel's top 3 gift givers, then its top 3 cheerers (Bits), taking turns every
+  10 seconds, each with their picture ringed in gold, silver or bronze and their score; long
+  names are cut evenly so all three fit on one line. Read again every 5 minutes. **Settings →
+  Chat → Top supporters line** hides it (StreamXR's own setting, on by default).
+- The chat content can show a strip of ranked people above the banner (S5: `strip` in info.js,
+  drawn by chat.js); YouTube's chat is unchanged (checked pixel-identical).
+
+## 1.0.34
+
+### Changed
+- Twitch (development only): **a folded card above the chat is now a pill**: its icon, a
+  short label ("Prediction · 1:42", "Level 2 · 2:15", "782K / 1M") and a chevron. The pills
+  share one row above the open cards; when they don't fit, the labels shorten to the time left
+  or the percentage (then icons only) before wrapping. A goal's or hype train's progress stays
+  as a thin line along its pill; tapping a pill opens its card again.
+- The chat style's pinned cards: a folded card draws as a pill (`pill`, `pillShort`) in a
+  shared row instead of a one-line tile.
+
+## 1.0.33
+
+### Changed
+- Twitch (development only): **every card above the chat folds** (poll, prediction, hype
+  train, goals): tap one to fold it to its header line (its title, time left or numbers, a
+  chevron) and again to unfold it, so more of the chat shows. A folded goal or hype train
+  keeps its progress as a thin line along the card's bottom. Your choice is remembered for
+  each kind of card on every channel (`streamxr.twPinnedFolded`); goals start folded.
+- The chat style's pinned cards: `open: false` on a `toggle` card now folds it to its header
+  line (it hid only the choices before).
+
+## 1.0.32
+
+### Added
+- Twitch (development only): **cards above the live chat** for what's happening on the
+  channel:
+  - the **poll**: its time left, votes, and each choice as a bar with its share;
+  - the **prediction**: its time left, "Locked" while waiting, or its result for two minutes
+    (the winner ticked and outlined), with the outcomes as blue and pink bars and their points;
+  - the **hype train**: its level, time left, and a bar to the next level;
+  - the channel's **goals** (followers, subs): how far along, with a bar.
+  Tapping a poll or prediction shows or hides its choices. Voting and predicting stay on
+  Twitch's page. The cards are read again a moment after each of Twitch's live updates about
+  them, and every 30 seconds anyway.
+- The chat content can show pinned cards under the banner (S4: `pinned` in info.js, drawn by
+  chat.js), and the poll bars are now shared (`kit.choiceBars`); YouTube's Profile posts and
+  chat are unchanged (checked pixel-identical). Three icons added: Emoji Events, Train, Ballot.
+
+## 1.0.31
+
+### Added
+- Twitch (development only): **Points** on the controls panel (signed in, on a live stream):
+  your channel points as the button's label, tonal while the bonus chest waits. Its menu shows
+  the balance (in the channel's own name for its points), **Claim bonus** (pressing Twitch's own
+  button), your watch streak on this channel, drops in progress for the stream's game (minutes
+  watched, with a progress bar) and the channel's rewards with their costs, dimmed when you
+  can't afford them. Rewards are only listed: redeeming them stays on Twitch's page. Read again
+  every minute, when the menu opens and after a claim.
+- Menus can have header rows, rows only to read, text at a row's right end, a progress bar and
+  a small picture per row (S13, `popups-ui.js`); YouTube's menus are unchanged (checked
+  pixel-identical). Two icons added: Toll and Redeem (Material Symbols).
+
+## 1.0.30
+
+### Added
+- Twitch (development only): **"<channel> is live"**. While you're signed in, VR checks every
+  minute which followed channels are live; one that has just gone live gets a **Live now**
+  button on the controls panel for 12 seconds, with its stream's card floating above it ("X is
+  live"); pressing either opens the stream. The first check is only the starting point (no
+  notes for channels already live when VR starts); several queue up; the channel playing
+  gets none. It uses a site button's teaser until the shell has notes of its own (S16).
+
+## 1.0.29
+
+### Added
+- Twitch (development only): **Settings → Chat**: Hide filtered messages (Twitch's chat
+  filters) and its four kinds (Discrimination, Sexually explicit language, Hostility,
+  Profanity; faded while it's off), Replies in chat (Expanded / Minimum), Timestamps,
+  Readable name colors, GIFs in chat. VR starts from Twitch's own settings and saves changes
+  back where Twitch keeps them (`localStorage` `chatSettings`, `gifsEnabled`), so Twitch's page
+  shows them next time; readable name colors are StreamXR's own (Twitch's is an account
+  setting). The chat follows them at once: filtered messages left out (by Twitch's own
+  `flags`), "Replying to" only on replies to you and yours at Minimum, the time before each
+  name, names in their own color, a GIF shown as its words.
+- Not yet (each needs more than a setting): the chat text size, animated emotes and GIFs,
+  message effects, the leaderboard line.
+
+## 1.0.28
+
+### Added
+- Twitch (development only): **Following** (signed in), right of the video: **Live** (your
+  followed channels streaming now), **Videos** (their newest videos), **Categories** (the ones
+  you follow that are live), **Channels** (the channels you follow, the newest first: opens one
+  in the Channel panel) and **Notifications** (the bell's list, unread ones marked "New"; one
+  leading to a Twitch page opens it). Read with Twitch's own saved queries (checked signed in;
+  `ChannelFollows` added to the table) and refreshed after a minute.
+- The Channel panel can show another channel picked elsewhere (`openChannel`).
+
+## 1.0.27
+
+### Added
+- Twitch (development only): **More like this** (step 6, first part), right of the video:
+  on a live stream, "Viewers also watch" (Twitch's own recommendations for the channel, read
+  from its side menu, which the page fetches anyway) and "More in <category>" (the category's
+  live streams by viewers); on a VOD or a clip, "More from <channel>" (its other videos). A card
+  opens it. Backlog: `docs/features/twitch-more-following.md`.
+
+## 1.0.26
+
+### Added
+- Twitch (development only): **the vertical pages in Browse**: Games, IRL, Music & DJs,
+  Creative and Esports as tabs, each with its shelves as pills ("Recommended IRL Categories",
+  "Just Chatting", "ASMR" …): box art for a shelf of categories (opening one), stream cards for
+  the others. Only Twitch's own page gets them, so it opens the vertical through its own link
+  (the stream playing on in its mini player) and VR reads what the page shows; read again after
+  5 minutes. The page now does one thing at a time for VR (a vertical, a "load more").
+
+## 1.0.25
+
+### Added
+- Twitch (development only): **"load more" in Browse.** On a list's last page, the next
+  batch comes through Twitch's own page (as decided: pages after the first need Twitch's token,
+  which StreamXR never makes or copies): the page moves to that list (the stream keeps playing
+  in Twitch's mini player) and its list's own "load more" runs, so Twitch makes the request;
+  VR adds what's new. Works for Categories, Live Channels (with a tag too) and a category,
+  with any sort; with a language chosen, or a category tag, the list stays at its first 30.
+  StreamXR's watch on the page's answers now starts when the page loads.
+
+## 1.0.24
+
+### Changed
+- A card's pills that don't all fit **show the last one cut at the edge** at rest (like a long
+  line of text), instead of leaving it out until the card is pointed at (shell, `kit.js`).
+  YouTube's cards are unchanged (same pixels).
+
+## 1.0.23
+
+### Changed
+- **A card's small pills scroll while it's pointed at** (shell, `kit.js`), as a long grey line
+  does, instead of the ones that don't fit staying hidden: Twitch's stream tags on Browse's
+  cards. Cards not pointed at draw as before (same pixels; YouTube's cards have no pills).
+
+## 1.0.22
+
+### Added
+- Twitch (development only): **Browse and Search** (step 5).
+  - **Browse** (right of the video): **Categories** as box-art cards with Twitch's category tags
+    as pills; opening one adds a tab with its name and its live streams (its viewers and
+    followers in the note); **Live Channels** across Twitch. Both stream lists have **Sort**
+    (Recommended, Viewers high / low, Recently started) and **Language** dropdowns. Stream
+    cards: preview, LIVE, viewers, the channel's picture, the tags as small pills.
+  - **Search** (the bar above the video): Twitch's suggestions while typing (a live channel
+    marked ●; a channel opens it, a category opens it in Browse), then results as Channels /
+    Categories / Videos tabs.
+  - The About panel's **category and tags are links**: the category opens in Browse, a tag
+    opens Live Channels filtered by it.
+  - Each list shows its first 30; "load more" through Twitch's page and the vertical pages
+    (Games, IRL …) come next. Backlog: `docs/features/twitch-browse-search.md`.
+
+## 1.0.21
+
+### Changed
+- Twitch (development only): About → Channel reads the **channel panels' Markdown** as text:
+  headings in bold, list items as bullets, links as their words, bold and italics without
+  their marks, blank text skipped. A panel without a title takes its text's first heading as
+  its title ("Follow us on Twitter!"), else its link's name ("Subscribe" for Twitch's
+  subscribe page, "Shop (Mega64)" for a shop site, "Donate (Streamlabs)", "Patreon"); a
+  panel's link shows short under it ("patreon.com/mega64").
+
+## 1.0.20
+
+### Changed
+- Twitch (development only): About → Channel: a panel whose title is only in its picture is
+  captioned by its link's site in words ("Discord", "X") instead of its address, and donation
+  sites (Streamlabs, StreamElements, PayPal, Ko-fi …) as "Donate (Streamlabs)"; a panel with
+  only text shows it without a made-up "Panel 3" title.
+
+## 1.0.19
+
+### Changed
+- Twitch (development only): the About panel's **Channel tab is in titled sections** ("About
+  <name>", Goals, Coming up, Links, and each of the channel's panels) with **bold titles**; a
+  panel whose title is only in its picture (which VR can't draw) is captioned by its link's
+  site, else "Panel 3".
+
+### Added
+- **Bold headings in a text page** (shell): Info's `text` content takes optional `headings`
+  (`[{ start, length }]`). YouTube's Description is unchanged (same pixels).
+
+## 1.0.18
+
+### Added
+- Twitch (development only): **the About and Channel panels** (step 4), left of the video.
+  - **About**: a **Stream** tab (viewers, uptime, title, category, tags, content labels, start
+    time; an offline channel's last stream; a VOD's views, date, length and kind) with the
+    channels **streaming together** as tiles you can open; **Chapters** on a VOD (rows that jump
+    there); a **Channel** tab (description, followers, team, goals, the schedule, links, its
+    panels' text). The title on the controls panel opens it.
+  - **Channel**: banner, picture, name, partner badge, followers, **Follow** (the channel
+    playing), and tabs Home (live now or the latest video), Videos (Past broadcasts /
+    Highlights / Uploads), Clips (24 hours … All time; a clip plays as just the clip),
+    Schedule and About. The channel name on the controls panel opens it.
+  - Backlog: `docs/features/twitch-about-channel.md`.
+- **People tiles in a text page** (shell, S12): Info's `text` content takes optional `people`
+  (small round-picture tiles after the text, `person:<i>`). YouTube's Description is unchanged
+  (same pixels).
+- The open test items for Twitch are listed in `docs/known-issues.md` ("Not verified yet").
+
+## 1.0.17
+
+### Fixed
+- **A side panel's menu while the keyboard is up** (shell): every floating menu was hidden, and
+  couldn't be pointed at, while the VR keyboard was up, so Twitch chat's "!" Commands list
+  never showed while typing (1.0.16's workaround only helped when the keyboard had come up by
+  itself). Now only the controls panel's menus (Quality, Speed …), which sit where the keyboard
+  goes, are hidden; a side panel's menu rises from its panel as usual, and the keyboard stays
+  up. YouTube's panel menus can show with the keyboard up too (showing the keyboard still
+  closes any open menu, as before).
+
+## 1.0.16
+
+### Fixed
+- Twitch (development only): the chat's **"!" button did nothing while the keyboard was up**
+  (menus don't show over the keyboard): it now puts the keyboard away and opens the list.
+- Twitch: **slow mode wasn't shown.** The chat's rules (followers-only, emote-only, slow mode)
+  now sit on a line over the field instead of in its placeholder (which disappears while you
+  type), all of them at once; after you send in slow mode the line counts down ("you can send
+  again in 0:24") and Send waits.
+
+### Added
+- Shell: the line over a chat or comment field can be **informative only** (`context.close:
+  false`: no x). YouTube's reply line is unchanged (same pixels).
+
+## 1.0.15
+
+### Fixed
+- Twitch (development only): **the chat's rules.** A followers-only chat you can't write in
+  yet showed the field anyway, and sending just failed. Now the chat follows Twitch's room
+  state: **followers-only** says to follow (Follow is under the video) and, when the channel
+  asks for a follow of some minutes, counts down from when you followed; **subscribers-only**
+  says to subscribe on Twitch; **emote-only** and **slow mode** show as the field's hint.
+  Moderators, VIPs and the broadcaster aren't held by them.
+
+## 1.0.14
+
+### Added
+- Twitch (development only): **writing in the Chat panel** (signed in; the rest of step 3).
+  - The **message field**: a tap brings up the VR keyboard, Enter or Send posts. Your message
+    shows in the list right away (Twitch doesn't send it back). "/me" posts an action; other
+    "/" commands say "Not in VR". If Twitch refuses a message, the field says "Not sent" and
+    Twitch's reason shows in the chat.
+  - The **😀 button** opens the keyboard on your emotes (the channel's first); an emote goes in
+    as its word and shows as its picture.
+  - **Reply** on a pointed-at message: "Replying to @name" over the field, with an x.
+  - The **"!" button**: the channel's chat commands, from the stream title, the ones chat uses
+    (those a bot answered first) and the About panels, each saying where it came from. A tap
+    sends it, or puts it in the field when people usually write more after it.
+  - **Leave Raid** on the raid card presses Twitch's own button (greyed when it can't be found).
+  - Signed out, a line under the chat says to sign in to Twitch to chat.
+- **A site's own buttons beside the chat field** (shell, S19): `input.buttons`. YouTube's chat
+  is unchanged (same pixels).
+
+## 1.0.13
+
+### Added
+- Twitch (development only): **the Chat panel, reading** (step 3 of the Twitch work; sending
+  comes next). On the right, staying up while you watch:
+  - **Live chat** (a channel's, live or offline) over Twitch's chat socket, with the last 50
+    messages first when you're signed in; names in their colors (too-dark ones lightened),
+    badges, emotes, GIFs (still), cheer pictures; "Replying to @name: …" and "First message"
+    lines; subs, gifts, raids, announcements, watch streaks and Highlighted messages as
+    cards; deleted, timed-out and banned messages say so; Twitch's notices (slow mode …);
+    your blocked users' messages left out; the **pinned message** on top, kept up to date;
+    a raid this channel makes as a card with its countdown. Scrolling back pauses the list.
+  - A VOD's **chat replay** (past broadcasts, highlights) following the video; pointing at a
+    message shows its time, a button that jumps the video there.
+  - Backlog: `docs/features/twitch-chat.md`.
+- **Chat rows without a picture** (shell, S18): a chat item with `avatar: false` has no
+  picture column. YouTube's chat is unchanged (same pixels).
+
+## 1.0.12
+
+### Changed
+- Twitch (development only): **a clip plays as just the clip.** It still comes from the clip's
+  VOD (a clip's own video can't be drawn), but the controls panel now shows only the clip: its
+  title, "A clip from: <VOD title>", a seek bar of the clip's length (seeking and the stick
+  stay inside it), a pause at its end, and Play there plays it again. If the VOD opens
+  somewhere else, VR moves it to the clip's start. "Play the clip" on a clip page opened again.
+- Twitch: Settings' **Playback** tab (Low latency) shows on live streams only: Twitch has no
+  such setting for a VOD (switching it there only saved it for the next stream).
+
+## 1.0.11
+
+### Changed
+- Twitch (development only): **a clip plays in VR by itself**: opening a clip page in VR
+  moves to the clip's VOD at the clip's moment (a clip's own video can't be drawn), the info
+  line starts with "Clip: <title>", and VR pauses where the clip ends ("End of the clip: Play
+  keeps watching the video"). "Watch in the video" stays for a clip page opened again.
+
+## 1.0.10
+
+### Changed
+- **A long info line scrolls** on the controls panel (the line under the title), the way a
+  long title does, instead of being cut off with "…": e.g. Twitch's content warning, or a long
+  reason YouTube gives for not playing a video. A line that fits draws exactly as before
+  (checked against 1.0.9: same pixels).
+
+### Fixed
+- Twitch (development only): **Unfollow's question** confirms in Twitch Purple instead of red.
+- Twitch: VR's **Low latency** switch now matches Twitch's own: it reads Twitch's saved
+  setting and changes it by pressing the switch in Twitch's player menu (it used to change only
+  the player, so Twitch's menu still showed the old value).
+
+## 1.0.9
+
+### Changed
+- **StreamXR no longer wraps the page's console.** Its own warnings go through a small
+  logger (`src/core/page/log.js`, `ns.log.warn` / `ns.log.error`, loaded first), which keeps
+  the recent ones for the popup's Details as before. So Chrome's Errors page for the extension
+  stops listing the site's own warnings (Twitch's player logs many; YouTube's some) as
+  StreamXR's, and DevTools links each warning to its real source. About 90 warnings in 27
+  files moved over; nothing changes on screen.
+
+## 1.0.8
+
+### Fixed
+- **The "Watch in VR" popup from Twitch's player button** (development only) was covered by
+  Twitch's own layers inside the player: it now floats over the button instead. The popup
+  gained a generic `above` option for that (`src/streamxr/ui/panel.js`); YouTube's popups are
+  unchanged.
+
+## 1.0.7
+
+### Added
+- **Twitch in VR, first step** (step 2 of the Twitch work: docs/twitch.md, "Build order";
+  **development only, not for release**: `manifest.json` lists `www.twitch.tv` as a plain host
+  permission so it can be tested, until the permission decision in docs/whats-left.md).
+  - Twitch's provider (`src/sites/twitch/page/provider/`): live streams and VODs on the cinema
+    screen with the controls panel: Play / Pause, the seek bar with chapters and seek previews,
+    -10 s / +10 s on VODs (greyed on live streams, which can't be rewound), Quality with Auto,
+    Speed on VODs (greyed on live), Volume, the LIVE chip, the title, the info line (category,
+    viewers and uptime; on a VOD views, date and category), the channel with its partner badge
+    and followers, and **Follow** through Twitch's own button (Unfollow asks first).
+  - Ads: Twitch's countdown and label in place of the seek bar ("Ad 1 of 2 · 0:27"); a display
+    ad on the page is mentioned in the info line.
+  - Screens Twitch won't play past: a **content warning** (its labels, Start watching / Go
+    home), a stream or video for **subscribers only**, an **offline** channel (its offline
+    banner, the last stream, Watch the latest video), and a **clip** (its picture; Watch in the
+    video plays its VOD from that moment, since a clip's own video can't be drawn).
+  - **Raids:** the countdown in the info line; VR follows when Twitch's page moves on.
+  - Settings with Twitch's Playback tab (**Low latency**), the "Twitch" and "Material 3" color
+    themes, Twitch's logo while nothing plays.
+  - The VR button in Twitch's player and its top bar; Twitch on StreamXR Home and the
+    toolbar popup.
+  - Twitch's site files gained a VOD's seek previews, a clip's details, restrictions and the logo.
+
+## 1.0.6
+
+### Added
+- **Box-art cards, dropdown chips and richer cards in the shell** (generic options, steps
+  S10 and S11 of the Twitch work: docs/twitch.md). Nothing changes on YouTube (it uses none
+  of them). The Catalog style gets a **portrait card layout** (3:4 pictures, e.g. a game's
+  box art: `shape: 'portrait'`, 4 × 2 cards on a wide panel) and **dropdown chips** at the
+  right end of its pills row (`choices`: e.g. a sort and a language, each opening a menu
+  under it), with the filter pills sliding to their left. Any card can show a **small
+  avatar** left of its title (`avatar`, e.g. the channel) and a grey line of **small tag
+  pills** (`lines: [{ pills }]`).
+
+## 1.0.5
+
+### Added
+- **Chat replies and card buttons in the shell** (generic options, steps S2 and S3 of the
+  Twitch work: docs/twitch.md). Nothing changes on YouTube (it uses none of them); Twitch's
+  chat will. A chat message can carry a **context line** above it ("Replying to @name: …"),
+  and **actions** (e.g. Reply) shown as small buttons while the message is pointed at; the
+  chat's message field gets the **"Replying to" row with an ×** that the comments field has
+  (one shared drawing). A highlighted card can carry a **button** (e.g. "Leave Raid") and a
+  **progress bar** along its bottom (e.g. a countdown). The rows' buttons never take clicks
+  from "jump to newest".
+
+## 1.0.4
+
+### Added
+- **The stick turns the keyboard's emoji pages**: pointing at the VR keyboard while it shows
+  emojis, stick left / right goes to the page before / after (as its ‹ / › keys; the stick's
+  icon changes to the pages one), as it does on panels with page arrows.
+
+### Fixed
+- **Tapping the live chat's field goes back to the letters** when the keyboard was on its
+  emoji page (from the 😀 button); before, the tap did nothing visible (YouTube).
+
+## 1.0.3
+
+### Added
+- **An emoji button beside the live chat field** (YouTube; a shell option, the third step of
+  the Twitch work: docs/twitch.md, S7). A round 😀 button between the message field and Send
+  starts typing with the VR keyboard open on its emoji page (the channel's member emojis
+  first, then the standard ones), so an emoji is two presses away. Any panel's chat field can
+  have it (the Info style's `input.emojiButton`); the keyboard can now be opened on a given
+  page (`host.typeInto(true, { page: 'emoji' })`).
+
+## 1.0.2
+
+### Fixed
+- **A chat message that changes is redrawn as it is now** (a shell change, the second step
+  of the Twitch work: docs/twitch.md, S1). The chat list kept each message's layout by its
+  id and never noticed a change, so a message replaced in place (e.g. by "message deleted")
+  kept its old text and height. The layout is now made again when the message's words and
+  pictures (`runs`), kind or sticker change, or when the site bumps an optional `rev`.
+  YouTube's live chat draws exactly as before (checked: same pixels, first draw and
+  redraws; works in the headset).
+
+## 1.0.1
+
+### Changed
+- **The controls panel greys out what the site can't offer now** (a shell change for every
+  site, the first step of the Twitch work: docs/twitch.md, S14). On a live stream that can't
+  be rewound, **-10 s / +10 s are greyed** and **the stick no longer seeks** (they looked
+  active but couldn't seek; the seek bar was already disabled). A site can also grey Speed
+  (by listing one speed or none), Quality or Volume (a `null` state); YouTube offers all
+  three, so they look as before. A menu whose button goes grey closes. Works in the headset
+  on YouTube (videos, live streams with and without rewinding).
+- The controls panel's site actions (seeking, quality, speed, volume, mute, skip ad,
+  previous / next) are optional for a site: a missing one does nothing instead of failing.
 
 ## 1.0.0
 

@@ -280,7 +280,7 @@
         if (!it || !it.short || (it.title && it.channel && it.views) || asked.has(it.id)) continue;
         asked.add(it.id);
         D.innertube('player', { videoId: it.id }).then(r => { detail(it, r && r.videoDetails); ver++; },
-          err => console.warn('[streamxr] Short details unavailable:', err && err.message || err));
+          err => ns.log.warn('[streamxr] Short details unavailable:', err && err.message || err));
       }
     };
     p.version = () => ver;
@@ -325,7 +325,7 @@
         const id = dig(l, 'navigationEndpoint', 'browseEndpoint', 'browseId');
         if (isChannel(id)) return (mine = id);
       }
-    } catch (err) { console.warn('[streamxr] account menu unavailable:', err && err.message || err); }
+    } catch (err) { ns.log.warn('[streamxr] account menu unavailable:', err && err.message || err); }
     return null;
   }
 
@@ -342,7 +342,7 @@
       const json = JSON.parse(body.slice(body.indexOf('(') + 1, body.lastIndexOf(')')));
       return (json[1] || []).map(s => s[0]).filter(Boolean);
     } catch (err) {
-      console.warn('[streamxr] search suggestions failed:', err && err.message || err);
+      ns.log.warn('[streamxr] search suggestions failed:', err && err.message || err);
       return [];
     }
   }

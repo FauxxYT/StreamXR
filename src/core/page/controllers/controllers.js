@@ -46,9 +46,9 @@
   // (VR still works without controller models; the session just doesn't draw them).
   function create(gl) {
     const models = ns.controllerModels, config = ns.controllerConfig;
-    if (!models) { console.warn('[streamxr] controller models missing'); return null; }
+    if (!models) { ns.log.warn('[streamxr] controller models missing'); return null; }
     const vaos = G.vertexArrays(gl);
-    if (!vaos) { console.warn('[streamxr] no vertex array objects; controllers off'); return null; }
+    if (!vaos) { ns.log.warn('[streamxr] no vertex array objects; controllers off'); return null; }
 
     const modelPass = ns.controllerModelPass.createModelPass(gl, models, vaos, config);
     // One floating icon per binding that has a part and an icon drawer (what each button

@@ -81,7 +81,7 @@
       if (right - left > 10 && up - down > 10) {
         fov.h = Math.round(right - left); fov.v = Math.round(up - down); fov.measured = true; zone.version++;
       }
-    } catch (err) { console.warn('[streamxr] could not measure the field of view:', err); }
+    } catch (err) { ns.log.warn('[streamxr] could not measure the field of view:', err); }
   }
 
   // The zone's edges and its middle height in degrees from straight ahead at eye level (right

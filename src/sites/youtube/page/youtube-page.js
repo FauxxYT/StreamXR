@@ -90,7 +90,7 @@
       // Each playlist with how many videos came before it in YouTube's order.
       let videosBefore = 0;
       for (const it of all) { if (it.type === 'video') videosBefore++; else if (it.playlistId) lists.push({ it, at: videosBefore }); }
-    } catch (err) { console.warn('[streamxr] reading Up next data failed:', err); }
+    } catch (err) { ns.log.warn('[streamxr] reading Up next data failed:', err); }
     if (moreFor === current) data = data.concat(more);
     let dom = [];
     try { dom = scrapeRecommendations(); } catch (_) {}
@@ -154,8 +154,8 @@
   function openVideo(id, playlistId, index, params) {
     if (!id && !playlistId) return false;
     if (!id) {
-      const go = first => { if (!openNow(first || '', playlistId)) console.warn('[streamxr] could not open playlist', playlistId); };
-      firstVideoOf(playlistId).then(go, err => { console.warn('[streamxr] playlist lookup failed:', err); go(''); });
+      const go = first => { if (!openNow(first || '', playlistId)) ns.log.warn('[streamxr] could not open playlist', playlistId); };
+      firstVideoOf(playlistId).then(go, err => { ns.log.warn('[streamxr] playlist lookup failed:', err); go(''); });
       return true;
     }
     return openNow(id, playlistId, index, params);
@@ -329,7 +329,7 @@
     const app = document.querySelector('ytd-app');
     if (!cmd || !app || typeof app.handleCommandWithCommandHandler !== 'function') return false;
     try { app.handleCommandWithCommandHandler(cmd); return true; }
-    catch (err) { console.warn('[streamxr] YouTube\'s command failed:', err); return false; }
+    catch (err) { ns.log.warn('[streamxr] YouTube\'s command failed:', err); return false; }
   }
 
   // ---------------------------------------------------------------- playlist shuffle
@@ -361,7 +361,7 @@
       const tryNow = () => {
         const list = D.dig(D.watchData(), 'contents', 'twoColumnWatchNextResults', 'playlist', 'playlist', 'playlistId');
         if (list === id && setPlaylistShuffle(true)) { resolve(true); return; }
-        if (performance.now() > until) { console.warn('[streamxr] no shuffle toggle found for playlist', id); resolve(false); return; }
+        if (performance.now() > until) { ns.log.warn('[streamxr] no shuffle toggle found for playlist', id); resolve(false); return; }
         setTimeout(tryNow, 250);
       };
       setTimeout(tryNow, 500);

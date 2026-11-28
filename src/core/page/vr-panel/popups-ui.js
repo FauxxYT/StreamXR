@@ -14,7 +14,10 @@
 //     { name, color } for one in its own colour (symbols.js drawIcon), drawn
 //     on the row's left, e.g. ['4k', '60fps']; the tick then moves to the right end), image (a
 //     picture's url: a 16:9 thumbnail on the row's left, the row taller, e.g. a video), corner
-//     (text on the picture's bottom-right, e.g. its length) }],
+//     (text on the picture's bottom-right, e.g. its length), kind ('header': a bold title row,
+//     not clickable), inert (a row only to read), trailing (text at the right end, e.g. a
+//     cost), progress (0..1: a thin bar under the text), thumb (a small picture's url in the
+//     icon column; thumbShape 'round' for a circle) }],
 //     note (a grey line above the items), scroll
 //     (a long list scrolls: see drawList), key, width }
 //     or { volume: { level (0-100), muted } }; ids: the items', or 'vol:mute' / 'vol:slider'
@@ -84,9 +87,13 @@
     // default LIST_W).
     // Items with `icons` get them on the left, in a column as wide as the most icons in any
     // row (so the names line up); the card grows by that much, and the tick goes to the right.
+    // Optional row fields (a menu without them draws as before): kind 'header' (a title row:
+    // bold, not clickable), inert (a row just to read: not clickable, not dimmed), trailing
+    // (text at the row's right end, e.g. a cost), progress (0..1: a thin bar along the row's
+    // bottom), thumb (a small picture in the icon column; thumbShape 'round' or 'square').
     function drawList(m, ui) {
       const items = m.items || [];
-      const lead = Math.max(0, ...items.map(it => (it.icons || []).length));
+      const lead = Math.max(0, ...items.map(it => (it.icons || []).length + (it.thumb != null ? 1 : 0)));
       const pics = items.some(it => it.image != null);              // rows with pictures (taller)
       const textX = pics ? 12 + THUMB.w + 16 : lead ? ICON_LEFT + lead * ICON_STEP + 12 : 64;    // where the names start in a row
       const listW = Math.min(W, (m.width || LIST_W) + (lead || pics ? textX - 64 + 40 : 0));
@@ -116,8 +123,9 @@
         if (r.y + r.h < list.y || r.y > list.y + list.h) return;          // scrolled out of view
         // (its region cut to what shows of it)
         const ry0 = Math.max(r.y, list.y), ry1 = Math.min(r.y + r.h, list.y + list.h);
-        if (!it.disabled && ry1 - ry0 > 8) regions.push({ id: it.id, x: r.x, y: ry0, w: r.w, h: ry1 - ry0 });
-        const { h: hv, p: pv } = it.disabled ? { h: 0, p: 0 } : ns.vrMotion.of(ui, it.id);
+        const clickable = !it.disabled && !it.inert && it.kind !== 'header';
+        if (clickable && ry1 - ry0 > 8) regions.push({ id: it.id, x: r.x, y: ry0, w: r.w, h: ry1 - ry0 });
+        const { h: hv, p: pv } = clickable ? ns.vrMotion.of(ui, it.id) : { h: 0, p: 0 };
         const rad = T.shape.medium;
         if (it.on) { g.fillStyle = P.secondaryContainer; roundRect(g, r.x, r.y, r.w, r.h, rad); g.fill(); }
         if (hv > 0.01 || pv > 0.01) { g.fillStyle = PA('onSurface', 0.08 * hv + 0.04 * Math.min(1, pv)); roundRect(g, r.x, r.y, r.w, r.h, rad); g.fill(); }
@@ -138,11 +146,29 @@
           }
         }
         (it.icons || []).forEach((icon, k) => S.drawIcon(g, icon, r.x + ICON_LEFT + ICON_STEP * k + ICON_STEP / 2, r.y + r.h / 2, ICON, false));
-        const lines = String(it.text).split('\n'), textW = r.w - textX - (lead || pics ? 52 : 12);
+        if (it.thumb != null) {                              // a small picture, after its icons (a grey shape until it loads)
+          const cx = r.x + ICON_LEFT + ICON_STEP * (it.icons || []).length + ICON_STEP / 2, cy = r.y + r.h / 2, s = ICON + 4;
+          const img = it.thumb && kit.image(it.thumb), round = it.thumbShape === 'round';
+          g.save(); roundRect(g, cx - s / 2, cy - s / 2, s, s, round ? s / 2 : 6); g.clip();
+          if (img) kit.drawImageContain(img, cx - s / 2, cy - s / 2, s, s); else { g.fillStyle = P.surfaceContainerHighest; g.fillRect(cx - s / 2, cy - s / 2, s, s); }
+          g.restore(); g.fillStyle = fg;
+        }
+        let trailW = 0;
+        if (it.trailing) {                                    // text at the right end (e.g. a cost)
+          g.font = T.font('labelLarge', 20); g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillStyle = it.on ? fg : P.onSurfaceVariant;
+          g.fillText(it.trailing, r.x + r.w - 16, r.y + r.h / 2 + 1);
+          trailW = g.measureText(it.trailing).width + 20; g.fillStyle = fg;
+        }
+        const lines = String(it.text).split('\n'), textW = r.w - textX - (lead || pics ? 52 : 12) - trailW;
         g.textAlign = 'left'; g.textBaseline = 'middle';
-        g.font = T.font('labelLarge', 24);
+        g.font = it.kind === 'header' ? T.font('titleLargeEmphasized', 24) : T.font('labelLarge', 24);   // (a header: heavier)
         g.fillText(clip(lines[0], textW), r.x + textX, r.y + r.h / 2 + (lines.length > 1 ? -11 : 1));
         if (lines.length > 1) { g.font = T.font('labelMedium', 17); g.fillStyle = it.on ? fg : P.onSurfaceVariant; g.fillText(clip(lines.slice(1).join(' '), textW), r.x + textX, r.y + r.h / 2 + 15); }
+        if (it.progress != null) {                            // a thin bar along the bottom (e.g. a drop's minutes watched)
+          const bx = r.x + textX, bw = r.w - textX - 16, by = r.y + r.h - 6, f = Math.max(0, Math.min(1, +it.progress || 0));
+          g.fillStyle = PA('onSurface', 0.16); roundRect(g, bx, by, bw, 3, 1.5); g.fill();
+          g.fillStyle = P.brand; roundRect(g, bx, by, Math.max(3, bw * f), 3, 1.5); g.fill();
+        }
         g.globalAlpha = 1;
         if (hv > 0.01) rings.push([r, rad, hv]);
       });

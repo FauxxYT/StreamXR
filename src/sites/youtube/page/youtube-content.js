@@ -187,7 +187,7 @@
       heatmaps.set(id, null);
       if (heatmaps.size > 20) heatmaps.delete(heatmaps.keys().next().value);   // keep a few
       D.innertube('next', { videoId: id }).then(r => heatmaps.set(id, heatmap(r)),
-        err => { heatmaps.set(id, []); console.warn('[streamxr] most replayed unavailable:', err && err.message || err); });
+        err => { heatmaps.set(id, []); ns.log.warn('[streamxr] most replayed unavailable:', err && err.message || err); });
     }
     return heatmaps.get(id) || [];
   }
@@ -324,7 +324,7 @@
         ? (r.onResponseReceivedActions || []).map(a => dig(a, 'appendContinuationItemsAction', 'continuationItems') || []).flat()
         : (dig(D.findKey(r.contents, 'sectionListRenderer'), 'contents') || []).map(s => dig(s, 'itemSectionRenderer', 'contents') || [s]).flat();
       const items = D.collectItems(list);
-      if (!token && !items.length) console.warn(`[streamxr] no videos found on playlist page VL${playlistId}:`, r);
+      if (!token && !items.length) ns.log.warn(`[streamxr] no videos found on playlist page VL${playlistId}:`, r);
       // A first row whose views or age couldn't be read: logged once, for fixing the reader.
       if (!token && items[0] && (!items[0].views || !items[0].age))
         console.info(`[streamxr] playlist VL${playlistId}: first row without views or age:`, D.findKey(list, 'playlistVideoRenderer') || list[0]);

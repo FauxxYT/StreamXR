@@ -6,15 +6,15 @@
   Published from the site/ folder by .github/workflows/pages.yml whenever main changes.
   Plain HTML and CSS plus one small inline script (opens a question linked to from the page);
   no trackers, no outside fonts or scripts: it loads nothing from anywhere else.
-  Images: site/images/ (the store screenshots as JPEGs, preview.jpg for link previews).
+  Images: site/images/ (the store screenshots as JPEGs, preview-2-0.jpg, the 2.0 art, for link previews).
   The install steps follow the README's "Get started" and "Skipping ads": keep them in step.
 -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>StreamXR: Watch YouTube in VR on the Steam Frame and SteamVR headsets</title>
-  <meta name="description" content="StreamXR is a free, open-source browser extension that plays YouTube in VR: 360° and VR180 videos around you, everything else on a giant cinema screen. Browse, search, like and comment without taking your headset off. For the Valve Steam Frame and SteamVR headsets.">
+  <title>StreamXR: Watch YouTube and Twitch in VR on the Steam Frame and SteamVR headsets</title>
+  <meta name="description" content="StreamXR is a free, open-source browser extension that plays YouTube and Twitch in VR: 360° and VR180 videos around you, everything else on a giant cinema screen. Browse, search, chat, like and comment without taking your headset off. For the Valve Steam Frame and SteamVR headsets.">
   <link rel="canonical" href="https://fauxxyt.github.io/StreamXR/">
   <!-- Google Search Console ownership check: keep it, or the site loses its verification -->
   <meta name="google-site-verification" content="L8NMOb0ZMqHj8XytYj3ajQnj7mnGnIXdlb8T4hDntos">
@@ -25,13 +25,13 @@
   <!-- Link previews (X, Reddit, Discord, ...). -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="StreamXR">
-  <meta property="og:title" content="StreamXR: YouTube, all around you">
-  <meta property="og:description" content="Watch YouTube in VR: 360° and VR180 videos around you, everything else on a giant cinema screen. Free and open source, for the Steam Frame and SteamVR headsets.">
+  <meta property="og:title" content="StreamXR: YouTube and Twitch, all around you">
+  <meta property="og:description" content="Watch YouTube and Twitch in VR: 360° and VR180 videos around you, everything else on a giant cinema screen. Free and open source, for the Steam Frame and SteamVR headsets.">
   <meta property="og:url" content="https://fauxxyt.github.io/StreamXR/">
-  <meta property="og:image" content="https://fauxxyt.github.io/StreamXR/images/preview.jpg">
+  <meta property="og:image" content="https://fauxxyt.github.io/StreamXR/images/preview-2-0.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="StreamXR in a VR headset: a YouTube video on a cinema screen, with a channel page on the left and Explore on the right">
+  <meta property="og:image:alt" content="StreamXR 2.0, in big white letters on a purple background">
   <meta name="twitter:card" content="summary_large_image">
 
   <!-- What search engines show about the app (structured data). -->
@@ -40,12 +40,12 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "StreamXR",
-    "description": "A browser extension that plays YouTube in VR: 360° and VR180 videos around you, everything else on a giant cinema screen.",
+    "description": "A browser extension that plays YouTube and Twitch in VR: 360° and VR180 videos around you, everything else on a giant cinema screen.",
     "applicationCategory": "MultimediaApplication",
     "operatingSystem": "Chrome, Chromium",
     "url": "https://fauxxyt.github.io/StreamXR/",
     "downloadUrl": "https://chromewebstore.google.com/detail/streamxr/oddgidbdfeehaldomogopedpogcdomnd",
-    "image": "https://fauxxyt.github.io/StreamXR/images/preview.jpg",
+    "image": "https://fauxxyt.github.io/StreamXR/images/preview-2-0.jpg",
     "license": "https://github.com/FauxxYT/StreamXR/blob/main/LICENSE",
     "isAccessibleForFree": true,
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
@@ -53,7 +53,8 @@
   </script>
 
   <style>
-    /* Colors: a dark room, like the VR panels' dark theme, with StreamXR's red. */
+    /* Colors: a dark room, like the VR panels' dark theme, with StreamXR's red, and Twitch's
+       purple (#9147FF, its brand color) wherever the page talks about Twitch. */
     :root {
       --bg: #0e0d10;
       --surface: #1a181d;
@@ -63,6 +64,8 @@
       --muted: #b9b4c0;
       --red: #f2163e;
       --red-hover: #ff3557;
+      --twitch: #9147ff;
+      --twitch-line: #4b2f7a;
       --radius: 20px;
       --max: 1120px;
     }
@@ -107,13 +110,44 @@
     .btn.primary:hover { background: var(--red-hover); }
     .btn.ghost { border: 1px solid var(--line); background: var(--surface); }
     .btn.ghost:hover { border-color: #4a4452; }
+    .btn.twitch-btn { background: var(--twitch); }
+    .btn.twitch-btn:hover { background: #a970ff; }
+
+    /* The top of the page (the hero): YouTube's red glowing from the left
+       and Twitch's purple from the right. */
+    .top-glow {
+      background:
+        radial-gradient(55vw 640px at 12% 0%, rgba(242, 22, 62, .24), transparent 70%),
+        radial-gradient(55vw 640px at 88% 0%, rgba(145, 71, 255, .26), transparent 70%);
+    }
+
+    /* Latest updates, right after the hero (which announces it in one line: .announce): the
+       newest release first, its picture beside its words (stacked on a phone); a new release
+       adds an .update above the others. */
+    .latest { padding: 16px 0 8px; }
+    /* The one-line announcement above the headline: a pill with a NEW label, leading to
+       Latest updates. */
+    .announce { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 22px; padding: 6px 16px 6px 6px;
+      border: 1px solid var(--twitch-line); border-radius: 999px; background: rgba(26, 24, 29, .7);
+      font-size: 15px; font-weight: 600; text-decoration: none; transition: border-color .15s, background .15s; }
+    .announce:hover { border-color: var(--twitch); background: rgba(145, 71, 255, .14); }
+    .announce span[aria-hidden] { color: #bf94ff; }
+    .latest h2 { font-size: 14px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+    .update { display: grid; gap: 28px; align-items: center; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      background: rgba(26, 24, 29, .72); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+    .update img { border-radius: 14px; }
+    .update h3 { font-size: clamp(24px, 3.2vw, 32px); line-height: 1.15; margin: 8px 0 10px; }
+    .update p { color: var(--muted); margin: 0 0 18px; }
+    .update .actions { justify-content: flex-start; }
+    .update time { color: var(--muted); font-size: 14px; margin-left: 8px; }
+    @media (max-width: 760px) { .update { grid-template-columns: 1fr; gap: 18px; padding: 16px; } }
 
     /* Hero */
-    .hero { text-align: center; padding: 72px 0 40px;
-      background: radial-gradient(60% 50% at 50% 0%, rgba(242, 22, 62, .22), transparent 70%); }
-    /* The same red glow from the top, for the section after the gray band (a fixed size, so it
-       stays the same when its answers open). */
-    .glow { background: radial-gradient(60vw 560px at 50% 0%, rgba(242, 22, 62, .22), transparent 70%); }
+    .hero { text-align: center; padding: 56px 0 40px; }
+    /* The same glow as the top (red from the left, purple from the right), for the section after
+       the gray band (a fixed size, so it stays the same when its answers open). */
+    .glow { background: radial-gradient(55vw 560px at 12% 0%, rgba(242, 22, 62, .24), transparent 70%),
+      radial-gradient(55vw 560px at 88% 0%, rgba(145, 71, 255, .26), transparent 70%); }
     .hero h1 { font-size: clamp(38px, 7vw, 68px); line-height: 1.05; margin: 0 0 18px; letter-spacing: -.02em; }
     .hero p.lead { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 720px; margin: 0 auto 30px; }
     .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
@@ -136,12 +170,39 @@
     .card .actions { justify-content: flex-start; }
     .emoji { font-size: 28px; line-height: 1; margin-bottom: 12px; }
 
-    /* Gallery: two screenshots a row, one on a phone. */
-    .gallery { display: grid; gap: 18px; grid-template-columns: repeat(2, 1fr); }
-    @media (max-width: 720px) { .gallery { grid-template-columns: 1fr; } }
+    /* Carousels (YouTube's screenshots, then Twitch's): one row of cards scrolled sideways
+       (swipe, the trackpad, Shift + wheel, the arrow keys once it's focused, or the round
+       buttons), each card snapping to the left edge; about two cards show on a wide screen, one
+       and the start of the next on a phone. The buttons grey out at either end (script below). */
+    .carousel-head { display: flex; align-items: flex-end; gap: 16px; margin: 0 0 16px; }
+
+    .carousel-nav { margin-left: auto; display: flex; gap: 10px; }
+    .carousel-nav button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line);
+      background: var(--surface); color: var(--text); font-size: 22px; line-height: 1; cursor: pointer;
+      display: grid; place-items: center; transition: border-color .15s, opacity .15s; }
+    .carousel-nav button:hover:not(:disabled) { border-color: #4a4452; }
+    .carousel-nav button:disabled { opacity: .35; cursor: default; }
+    .carousel-track { display: flex; gap: 18px; overflow-x: auto; scroll-snap-type: x mandatory;
+      overscroll-behavior-x: contain; padding: 0 0 14px; scrollbar-width: thin; scrollbar-color: #3a3541 transparent; }
+    .carousel-track:focus-visible { outline: 3px solid var(--muted); outline-offset: 4px; border-radius: var(--radius); }
+    .carousel-track > figure { flex: 0 0 min(470px, 84%); scroll-snap-align: start; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
     figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
     figcaption { padding: 14px 18px 16px; font-size: 15px; color: var(--muted); }
     figcaption strong { color: var(--text); }
+    /* The sites' screenshots ("See it in the headset"): one row per site, each its name with a
+       dot of its color, a line on what it does, and its carousel. Twitch's row has a purple
+       label, and its screenshots edged in purple. */
+    .site-row + .site-row { margin-top: 48px; }
+    .site-title h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0 0 4px; font-size: 24px; }
+    .site-title p { margin: 0; color: var(--muted); font-size: 15px; max-width: 640px; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+    .dot.yt { background: var(--red); box-shadow: 0 0 14px rgba(242, 22, 62, .7); }
+    .dot.tw { background: var(--twitch); box-shadow: 0 0 14px rgba(145, 71, 255, .8); }
+    .tag { display: inline-block; padding: 3px 10px; border-radius: 999px;
+      background: var(--twitch); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+    .update .tag { margin-bottom: 0; }
+    .twitch figure { border-color: var(--twitch-line); box-shadow: 0 0 40px rgba(145, 71, 255, .10); }
 
     /* Get started: a darker band with the two ways in, then the PC steps. */
     .band { background: var(--surface-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -164,9 +225,10 @@
     details li { margin: 8px 0; }
     details li strong, details p strong { color: var(--text); }
 
-    /* Closing call and footer */
+    /* Closing call and footer: the top's glow again, rising from the bottom (red left, purple right). */
     .cta { text-align: center; padding-bottom: 96px;
-      background: radial-gradient(60vw 420px at 50% 100%, rgba(242, 22, 62, .22), transparent 70%); }
+      background: radial-gradient(55vw 460px at 12% 100%, rgba(242, 22, 62, .24), transparent 70%),
+        radial-gradient(55vw 460px at 88% 100%, rgba(145, 71, 255, .26), transparent 70%); }
     footer { border-top: 1px solid var(--line); padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
     footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; }
     footer nav { display: flex; flex-wrap: wrap; gap: 18px; }
@@ -185,7 +247,9 @@
   <div class="wrap">
     <a class="brand" href="#top"><img src="images/icon-32.png" alt="" width="32" height="32">StreamXR</a>
     <nav class="links" aria-label="Sections">
+      <a href="#latest">Latest</a>
       <a href="#features">Features</a>
+      <a href="#twitch">Twitch</a>
       <a href="#install">Install</a>
       <a href="#troubleshooting">Troubleshooting</a>
       <a href="#questions">Questions</a>
@@ -196,11 +260,13 @@
 
 <main id="top">
 
+  <div class="top-glow">
   <div class="hero">
     <div class="wrap">
-      <h1>YouTube, all around you.</h1>
-      <p class="lead">StreamXR is a free browser extension that plays YouTube in VR. 360° and VR180
-        videos wrap around you, everything else plays on a giant cinema screen, and you can browse,
+      <a class="announce" href="#latest"><span class="tag">New</span>StreamXR 2.0: Twitch is here<span aria-hidden="true">→</span></a>
+      <h1>YouTube and Twitch, all around you.</h1>
+      <p class="lead">StreamXR is a free browser extension that plays YouTube and Twitch in VR. 360° and VR180
+        videos wrap around you, everything else plays on a giant cinema screen, and you can browse, chat,
         search, subscribe, like and comment without taking your headset off.</p>
       <div class="actions">
         <a class="btn primary" href="https://chromewebstore.google.com/detail/streamxr/oddgidbdfeehaldomogopedpogcdomnd">Add to Chrome</a>
@@ -211,11 +277,33 @@
         alt="StreamXR in a VR headset: a YouTube video on the cinema screen with its controls below, a channel page on the left, Explore on the right and the search bar above">
     </div>
   </div>
+  </div><!-- .top-glow -->
+
+  <section id="latest" class="latest">
+    <div class="wrap">
+      <h2>Latest updates</h2>
+      <article class="update">
+        <a href="#twitch"><img src="images/update-2-0.jpg" width="1600" height="900"
+          alt="StreamXR 2.0, in big white letters on a purple background"></a>
+        <div>
+          <span class="tag">New</span><time datetime="2026-11">November 2026</time>
+          <h3>StreamXR 2.0: Twitch is here</h3>
+          <p>Live streams on the cinema screen with the chat right beside them, channel points,
+            polls and predictions, Browse, Search and your Following list, all in VR. Turn Twitch on
+            once from StreamXR's toolbar button.</p>
+          <div class="actions">
+            <a class="btn primary twitch-btn" href="#twitch">See Twitch in VR</a>
+            <a class="btn ghost" href="https://github.com/FauxxYT/StreamXR#-whats-new-in-v200">What's new</a>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
 
   <section id="features">
     <div class="wrap">
-      <h2>Everything YouTube, made for VR</h2>
-      <p class="sub">StreamXR draws YouTube's own player in your headset, and builds panels around it for
+      <h2>Made for VR</h2>
+      <p class="sub">StreamXR draws the site's own player in your headset, and builds panels around it for
         everything else you'd do on the site.</p>
       <div class="grid">
         <div class="card">
@@ -223,9 +311,8 @@
           <h3>Watch</h3>
           <ul>
             <li><strong>360° and VR180</strong> videos around you, detected automatically</li>
-            <li>Regular videos on a <strong>cinema screen</strong> you can curve, resize and move</li>
-            <li><strong>3D</strong> side-by-side and top-and-bottom videos in real 3D</li>
-            <li>Every aspect ratio, ultrawide and IMAX included</li>
+            <li>Everything else on a <strong>cinema screen</strong> you can curve, resize and move</li>
+            <li><strong>3D</strong> videos in real 3D, and every aspect ratio, IMAX included</li>
             <li>Quality up to <strong>8K</strong>, captions, chapters and a seek preview</li>
           </ul>
         </div>
@@ -233,11 +320,10 @@
           <div class="emoji" aria-hidden="true">🗂️</div>
           <h3>Browse without taking it off</h3>
           <ul>
-            <li>Panels <strong>around the video, never on top of it</strong>: Description, Comments,
-              Channel, Up Next, Explore and your library</li>
-            <li><strong>Search</strong> with suggestions on a VR keyboard</li>
-            <li>Comment, reply, <strong>subscribe, like</strong> and save to your playlists</li>
-            <li>Live streams with <strong>live chat</strong>, Shorts, playlists and your queue</li>
+            <li>Panels <strong>around the video, never on top of it</strong></li>
+            <li><strong>Search</strong> and type on a VR keyboard</li>
+            <li><strong>Chat</strong>, comment, subscribe or follow, and like</li>
+            <li>Your feeds, channels, playlists and queue</li>
           </ul>
         </div>
         <div class="card">
@@ -245,19 +331,32 @@
           <h3>Comfortable in a headset</h3>
           <ul>
             <li>Designed after <strong>Material 3</strong> and Android XR's guidelines</li>
-            <li>A safe zone that keeps the video clear, and smooth motion</li>
-            <li><strong>Passthrough</strong> on the Steam Frame: watch with your room around you</li>
-            <li>Glass panels, themes, adjustable size and text sharpness</li>
-            <li>In <strong>English and Spanish</strong></li>
+            <li>A safe zone that keeps the video clear</li>
+            <li><strong>Passthrough</strong> on the Steam Frame: your room around you</li>
+            <li>Glass panels, themes, and <strong>English and Spanish</strong></li>
           </ul>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="gallery" style="padding-top: 0">
+  <section id="sites" class="sites">
     <div class="wrap">
-      <div class="gallery">
+      <h2>See it in the headset</h2>
+      <p class="sub">Two sites, one VR interface. Swipe through each, or use the arrows.</p>
+
+      <div class="site-row carousel" id="youtube">
+        <div class="carousel-head">
+          <div class="site-title">
+            <h3><span class="dot yt" aria-hidden="true"></span>YouTube</h3>
+            <p>360° and VR180, the cinema screen, comments, live chat, Explore and your library.</p>
+          </div>
+          <div class="carousel-nav">
+            <button type="button" class="prev" aria-label="Previous YouTube screenshots">‹</button>
+            <button type="button" class="next" aria-label="Next YouTube screenshots">›</button>
+          </div>
+        </div>
+        <div class="carousel-track" tabindex="0" role="region" aria-label="YouTube screenshots">
         <figure>
           <img src="images/cinema.jpg" width="1280" height="800" loading="lazy"
             alt="A YouTube video on StreamXR's cinema screen, with the controls panel below it">
@@ -279,6 +378,57 @@
             alt="StreamXR's Settings panel above the controls">
           <figcaption><strong>Settings.</strong> Make it look and feel the way you like.</figcaption>
         </figure>
+        </div>
+      </div>
+
+      <div class="site-row carousel twitch" id="twitch">
+        <div class="carousel-head">
+          <div class="site-title">
+            <h3><span class="dot tw" aria-hidden="true"></span>Twitch <span class="tag">New in 2.0</span></h3>
+            <p>The chat beside the stream, animated emotes, polls and predictions, channel points,
+              Browse and Following. Turn it on once from StreamXR's toolbar button.</p>
+          </div>
+          <div class="carousel-nav">
+            <button type="button" class="prev" aria-label="Previous Twitch screenshots">‹</button>
+            <button type="button" class="next" aria-label="Next Twitch screenshots">›</button>
+          </div>
+        </div>
+        <div class="carousel-track" tabindex="0" role="region" aria-label="Twitch screenshots">
+        <figure>
+          <img src="images/twitch-chat.jpg" width="1280" height="720" loading="lazy"
+            alt="A Twitch live stream on StreamXR's cinema screen, with the chat panel beside it and the controls below">
+          <figcaption><strong>The chat beside the stream.</strong> Badges, animated emotes, and a
+            prediction folded into a pill at the top.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/twitch-typing.jpg" width="1280" height="720" loading="lazy"
+            alt="StreamXR's Twitch chat panel with a message being typed on the VR keyboard below it">
+          <figcaption><strong>Chat from the headset.</strong> Type on the VR keyboard and send,
+            without taking it off.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/twitch-points.jpg" width="1280" height="720" loading="lazy"
+            alt="The channel points menu open on StreamXR's controls panel, over a Twitch stream">
+          <figcaption><strong>Channel points.</strong> Your balance, the bonus to claim, and the
+            channel's rewards.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/twitch-browse.jpg" width="1280" height="720" loading="lazy"
+            alt="StreamXR's Browse panel with Twitch's categories, beside a stream">
+          <figcaption><strong>Browse.</strong> Categories with all their tags, and live channels.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/twitch-search.jpg" width="1280" height="720" loading="lazy"
+            alt="Twitch search results for channels in a StreamXR panel, with the chat on the right">
+          <figcaption><strong>Search.</strong> Channels, categories and videos, typed in VR.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/twitch-channel.jpg" width="1280" height="720" loading="lazy"
+            alt="A Twitch channel's page in a StreamXR panel, with its videos, tabs and Following button">
+          <figcaption><strong>Channels.</strong> Videos, clips, the schedule and About, with
+            Follow.</figcaption>
+        </figure>
+        </div>
       </div>
     </div>
   </section>
@@ -291,7 +441,8 @@
         <div class="card">
           <div class="emoji" aria-hidden="true">🔒</div>
           <h3>Private by design</h3>
-          <p>StreamXR only has access to youtube.com. It has no servers, no analytics and no tracking,
+          <p>StreamXR only has access to youtube.com, and to twitch.tv once you turn Twitch on (Chrome
+            asks you first). It has no servers, no analytics and no tracking,
             and it collects nothing. Your settings stay in your browser.</p>
           <p><a href="https://github.com/FauxxYT/StreamXR/blob/main/PRIVACY.md">Privacy policy</a></p>
         </div>
@@ -306,7 +457,7 @@
         <div class="card">
           <div class="emoji" aria-hidden="true">🚧</div>
           <h3>Still growing</h3>
-          <p>More is on the way, including more sites like Twitch and your own Jellyfin and Plex
+          <p>More is on the way, including more sites and your own Jellyfin and Plex
             servers. See what's planned on the roadmap.</p>
           <p><a href="https://github.com/FauxxYT/StreamXR#-roadmap">Roadmap</a></p>
         </div>
@@ -319,7 +470,7 @@
       <h2>Get started in a minute</h2>
       <p class="sub">Two ways to watch, both from the Chrome Web Store: <a href="#steam-frame">right on
         the Steam Frame</a> or <a href="#pc-setup">on a Windows PC</a>. Either way it's free, with no
-        account beyond your own YouTube one (or none at all).</p>
+        account beyond your own YouTube or Twitch one (or none at all).</p>
 
       <h3 class="steps-title" id="steam-frame">🥽 Right on the Steam Frame</h3>
       <p class="sub" style="margin-bottom: 18px">StreamXR runs in the Frame's own Chromium browser, no PC
@@ -348,13 +499,14 @@
         <li><strong>Watch!</strong> On YouTube, click the 🥽 <strong>VR button</strong> (in the top bar
           next to <strong>+ Create</strong>, or in a video's player), then <strong>Enter VR</strong>. It
           can take a second or two. The first time, choose <strong>Allow while visiting the
-          site</strong>. 🍿</li>
+          site</strong>. 🍿 For <strong>Twitch</strong>, turn it on once first: StreamXR's button in
+          Chromium's toolbar → <strong>Turn on Twitch</strong> → <strong>Allow</strong>.</li>
         <li><strong>Make the text sharp</strong> (recommended): while you're in VR, press the
           <strong>Steam button</strong> to open Chromium's <strong>VR video settings</strong>, and set
           the <strong>per-eye resolution</strong> to the highest value (<strong>3408</strong>). The
           default makes text look blurry.</li>
       </ol>
-      <p class="note">Updates are automatic; after one, reload your YouTube tab. On the Frame's
+      <p class="note">Updates are automatic; after one, reload your YouTube or Twitch tab. On the Frame's
         desktop, right-click is a click of the right stick (press it in).</p>
 
       <h3 class="steps-title" id="pc-setup">🖥️ On a Windows PC</h3>
@@ -385,8 +537,11 @@
           next to <strong>+ Create</strong>, or in a video's player), then <strong>Enter VR</strong>. The
           first time, Chrome asks to use virtual reality devices: choose <strong>Allow while visiting
           the site</strong>. 🍿</li>
+        <li><strong>Twitch too? Turn it on once:</strong> StreamXR's button in the toolbar →
+          <strong>Turn on Twitch</strong> → <strong>Allow</strong>. Then on Twitch, click the 🥽
+          <strong>VR button</strong> (in the top bar, or in the player) → <strong>Enter VR</strong>.</li>
       </ol>
-      <p class="note">Updates are automatic; after one, reload your YouTube tab. Want to skip ads from
+      <p class="note">Updates are automatic; after one, reload your YouTube or Twitch tab. Want to skip ads from
         inside VR? Add the <a href="#skip-helper">Skip Helper</a> too. Stuck? See
         <a href="#troubleshooting">Quick troubleshooting</a>.</p>
     </div>
@@ -436,13 +591,27 @@
           <strong>Updates</strong> page. Then close Chromium and open it again.</p>
       </details>
       <details>
-        <summary>🔍 No VR button on YouTube</summary>
+        <summary>⏳ VR takes a few seconds to appear (PC, SteamVR beta)</summary>
+        <p>On SteamVR's beta (2.19.5), streaming to the Steam Frame from a PC, VR shows up about 5
+          to 7 seconds after <strong>Enter VR</strong>. It's on SteamVR's side, not StreamXR's: on
+          the stable SteamVR (2.18.4), and in the Frame's own browser, it's nearly instant. Wait a
+          moment, or go back to the stable SteamVR: Steam → Library → right-click
+          <strong>SteamVR</strong> → <strong>Properties</strong> → <strong>Betas</strong> →
+          <strong>None</strong>.</p>
+      </details>
+      <details>
+        <summary>🔍 No VR button on YouTube or Twitch</summary>
         <p>Make sure StreamXR is turned on in <code>chrome://extensions</code>, then reload the YouTube
-          tab.</p>
+          or Twitch tab.</p>
+        <p><strong>On Twitch:</strong> Twitch is off until you turn it on. Click StreamXR's button in
+          the toolbar → <strong>Turn on Twitch</strong> → <strong>Allow</strong>, then reload any Twitch
+          tab that was already open. Turned it on but still no button? On StreamXR's Dashboard, check
+          that Twitch shows <strong>Turn off</strong> (it's on); if it says <strong>Turn on</strong>,
+          Chrome's question was closed without allowing it, so try again.</p>
       </details>
       <details>
         <summary>🔄 StreamXR updated, but nothing changed</summary>
-        <p>Reload your YouTube tab: an open tab keeps the old version until it's reloaded.</p>
+        <p>Reload your YouTube or Twitch tab: an open tab keeps the old version until it's reloaded.</p>
       </details>
       <details>
         <summary>🪟 "Another tab is already in VR"</summary>
@@ -570,7 +739,7 @@
 
 <footer>
   <div class="wrap">
-    <span>StreamXR is not affiliated with, endorsed by, or sponsored by YouTube, Google or Valve.</span>
+    <span>StreamXR is not affiliated with, endorsed by, or sponsored by YouTube, Google, Twitch or Valve.</span>
     <nav aria-label="Links">
       <a href="https://github.com/FauxxYT/StreamXR">GitHub</a>
       <a href="https://github.com/FauxxYT/StreamXR/blob/main/PRIVACY.md">Privacy</a>
@@ -615,6 +784,27 @@
     }
   });
   openQuestion(location.hash);
+
+  // The carousels: the round buttons scroll by about a screenful of cards (each snaps into
+  // place), and grey out at either end, checked again on every scroll and resize.
+  document.querySelectorAll('.carousel').forEach(function (box) {
+    var track = box.querySelector('.carousel-track');
+    var prev = box.querySelector('.prev'), next = box.querySelector('.next');
+    function update() {
+      var max = track.scrollWidth - track.clientWidth - 2;
+      prev.disabled = track.scrollLeft <= 2;
+      next.disabled = track.scrollLeft >= max;
+    }
+    function go(dir) {
+      var smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      track.scrollBy({ left: dir * track.clientWidth * 0.9, behavior: smooth ? 'smooth' : 'auto' });
+    }
+    prev.addEventListener('click', function () { go(-1); });
+    next.addEventListener('click', function () { go(1); });
+    track.addEventListener('scroll', update, { passive: true });
+    addEventListener('resize', update);
+    update();
+  });
 </script>
 
 </body>

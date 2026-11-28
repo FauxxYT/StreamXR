@@ -1,20 +1,25 @@
 # StreamXR privacy policy
 
-*Last updated: November 6, 2026 (StreamXR 1.0.0)*
+*Last updated: November 28, 2026 (StreamXR 2.0.0)*
 
-StreamXR is a free, open-source browser extension that lets you watch YouTube in a VR headset.
-It doesn't collect, store, sell or share any of your data. There are no StreamXR servers, no
-analytics and no tracking.
+StreamXR is a free, open-source browser extension that lets you watch YouTube and Twitch in a
+VR headset. It doesn't collect, store, sell or share any of your data. There are no StreamXR
+servers, no analytics and no tracking.
 
 ## What StreamXR can access
 
-- **YouTube pages only** (`www.youtube.com`, the extension's one permission). It has no access
-  to other sites, your other tabs or your browsing history.
-- **What YouTube already shows you:** to draw YouTube in VR, StreamXR reads the YouTube page
-  you have open (the video, titles, comments, your subscriptions and playlists) and, when you
-  ask it to in VR, does what YouTube's own buttons do (subscribe, like, comment, save to a
-  playlist, search). These requests go **only to YouTube**, as you, the same way YouTube's
-  own website sends them. Nothing goes anywhere else.
+- **YouTube pages** (`www.youtube.com`, the permission it asks for when you install it).
+- **Twitch pages** (`www.twitch.tv`), **only if you turn Twitch on** from StreamXR's Sites list
+  (in its toolbar popup or Dashboard). Chrome asks you first, and you can turn it off again on
+  the Dashboard (or in Chrome's settings for the extension). Until you do, StreamXR has no
+  access to Twitch at all.
+- Nothing else: no access to other sites, your other tabs or your browsing history.
+- **What each site already shows you:** to draw a site in VR, StreamXR reads the page you have
+  open (the video, titles, comments, chat, your subscriptions, followed channels and
+  playlists) and, when you ask it to in VR, does what the site's own buttons do (subscribe or
+  follow, like, comment, chat, save to a playlist, vote in a poll, claim or redeem channel
+  points, search). These requests go **only to that site**, as you, the same way its own
+  website sends them. Nothing goes anywhere else.
 
 ## What stays on your computer
 
@@ -40,4 +45,4 @@ If this policy changes, the new version will be published here, with its date. Q
 Open an issue on [GitHub](https://github.com/FauxxYT/StreamXR/issues). The code is open source,
 so you can check everything above yourself.
 
-StreamXR is not affiliated with, endorsed by, or sponsored by YouTube, Google or Valve.
+StreamXR is not affiliated with, endorsed by, or sponsored by YouTube, Google, Twitch or Valve.

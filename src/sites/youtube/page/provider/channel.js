@@ -140,7 +140,7 @@
       const on = button === 'like' ? before !== 'liked' : before !== 'disliked';
       const what = button === 'like' ? (on ? 'like' : 'unlike') : (on ? 'dislike' : 'undislike');
       rated.set(p.id, on ? (button === 'like' ? 'liked' : 'disliked') : 'none'); bump();
-      const undo = err => { rated.set(p.id, before); bump(); console.warn('[streamxr] post rating failed:', err); };
+      const undo = err => { rated.set(p.id, before); bump(); ns.log.warn('[streamxr] post rating failed:', err); };
       Promise.resolve(actions.ratePost(p, what)).then(res => { if (!(res && res.ok)) undo(res && res.error); }, undo);
     }
 
@@ -148,7 +148,7 @@
     function vote(p, k) {
       const before = voteOf(p), on = before !== k;
       voted.set(p.id, on ? k : -1); bump();
-      const undo = err => { voted.set(p.id, before); bump(); console.warn('[streamxr] poll vote failed:', err); };
+      const undo = err => { voted.set(p.id, before); bump(); ns.log.warn('[streamxr] poll vote failed:', err); };
       Promise.resolve(actions.votePoll(p, on ? k : before, on)).then(res => { if (!(res && res.ok)) undo(res && res.error); }, undo);
     }
 
@@ -282,7 +282,7 @@
         if (h && h.tabs && h.tabs.home && actions.channelFeatured) {
           Promise.resolve(actions.channelFeatured(id)).then(item => {
             if (my === gen && item) { featured = item; bump(); }
-          }, err => console.warn('[streamxr] featured video unavailable:', err && err.message || err));
+          }, err => ns.log.warn('[streamxr] featured video unavailable:', err && err.message || err));
         }
       }, err => {
         if (my !== gen) return;
@@ -304,9 +304,9 @@
       Promise.resolve(actions.setSubscribed(id, on)).then(res => {
         if (id !== channelId) return;
         if (res && res.ok) sub = on ? 'subscribed' : 'unsubscribed';
-        else { sub = before; console.warn('[streamxr] subscription change failed:', res && res.error); }
+        else { sub = before; ns.log.warn('[streamxr] subscription change failed:', res && res.error); }
         bump();
-      }, err => { if (id === channelId) { sub = before; console.warn('[streamxr] subscription change failed:', err); bump(); } });
+      }, err => { if (id === channelId) { sub = before; ns.log.warn('[streamxr] subscription change failed:', err); bump(); } });
     }
 
     // ---- the membership offer (the Membership tab: levels, prices, perks; joining on desktop)
@@ -318,7 +318,7 @@
       offerLoading = true; bump();
       const done = o => { if (id !== channelId) return; offer = o || null; offerLoading = false; bump(); };
       Promise.resolve(actions.channelOffer(offerParams)).then(done,
-        err => { console.warn('[streamxr] membership offer unavailable:', err && err.message || err); done(null); });
+        err => { ns.log.warn('[streamxr] membership offer unavailable:', err && err.message || err); done(null); });
     }
     // Ask once per channel for your membership of it (actions.channelMembership: youtube-channel.js
     // membership()); the Promise of it (null: none).
@@ -327,7 +327,7 @@
         const id = channelId;
         const done = m => { if (id === channelId) { member = m || null; bump(); } return m || null; };
         memberAsk = Promise.resolve(actions.channelMembership(id)).then(done,
-          err => { console.warn('[streamxr] membership unavailable:', err && err.message || err); return done(null); });
+          err => { ns.log.warn('[streamxr] membership unavailable:', err && err.message || err); return done(null); });
       }
       return memberAsk;
     }
@@ -386,8 +386,8 @@
       b.busy = true; bump();
       Promise.resolve(actions.setBell(o)).then(res => {
         if (res && res.ok) b.options.forEach(x => { x.selected = x === o; });
-        else console.warn('[streamxr] bell change failed:', res && res.error);
-      }, err => console.warn('[streamxr] bell change failed:', err)).finally(() => { b.busy = false; if (id === channelId) bump(); });
+        else ns.log.warn('[streamxr] bell change failed:', res && res.error);
+      }, err => ns.log.warn('[streamxr] bell change failed:', err)).finally(() => { b.busy = false; if (id === channelId) bump(); });
     }
 
     function event(ev) {
