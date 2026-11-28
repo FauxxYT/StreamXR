@@ -57,8 +57,8 @@ for the code rules.
 - Code kept **modular** so it can target both **Chromium and Firefox**. Desktop Firefox has
   no WebXR today, so Firefox support is future work; keep browser-specific code isolated
   (today: `src/sites/youtube/ui/skip-helper.js` and the `skip-helper/` extension).
-- **Free and open source, forever.** Keep permissions minimal (today: only the youtube.com
-  host permission, no `permissions` at all). Forking is fine (MIT). Contributions go
+- **Free and open source, forever.** Keep permissions minimal (today: the youtube.com host
+  permission, `scripting`, and twitch.tv as an optional one each user turns on). Forking is fine (MIT). Contributions go
   through `CONTRIBUTING.md` and the issue forms in `.github/`; **pull requests are paused
   for now** (issues only). The README's "Adding a headset" section is the map for other
   hardware. Keep CONTRIBUTING.md, ARCHITECTURE.md, this file and the README in sync when the

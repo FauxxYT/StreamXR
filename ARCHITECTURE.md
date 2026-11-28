@@ -156,7 +156,7 @@ src/streamxr/                  STREAMXR (shell, part 2): the video player on the
     home.html, .js, .css       StreamXR Home: the first-run welcome, the headset, Quick troubleshooting, the sites
     home-ui.js, .css           what Home and the toolbar popup share: the status line, the sites' rows, troubleshooting
     action-popup.html, .js, .css   the toolbar popup: headset status, Open StreamXR Home, the sites, Quick troubleshooting
-    background.js              opens Home once on install (with its welcome); opens sites for Home and the popup, remembering when VR is meant; finds the tab in VR (vr-presence.js, or the Dashboard) and ends VR there
+    background.js              loads the scripts of sites the user turned on (chrome.scripting, from their home/site.js `access` and manifest.json's lists) and shows NEW after the update that brought one; opens Home once on install (with its welcome); opens sites for Home and the popup, remembering when VR is meant; finds the tab in VR (vr-presence.js, or the Dashboard) and ends VR there
     home-provider.js           Home's side of the VR shell for Test VR: no video, StreamXR's logo, a "Your setup" panel
 src/sites/youtube/             YOUTUBE
   page/
@@ -190,8 +190,9 @@ src/sites/youtube/             YOUTUBE
     main.js                    isolated-world entry: keeps the button in the page
   home/
     site.js                    YouTube's entry on StreamXR Home and the toolbar popup (name, address, color)
-src/sites/twitch/              TWITCH (in progress, docs/twitch.md; in manifest.json for development only:
-                               its host permission is decided before the release)
+src/sites/home-sites.js        the sites' Home entries for background.js (importScripts; keep in step with home.html, action-popup.html)
+src/sites/twitch/              TWITCH (in progress, docs/twitch.md; turned on by each user: an optional host
+                               permission; its scripts are listed in home/site.js, not manifest.json)
   page/
     twitch-data.js             plumbing: GraphQL (StreamXR's own queries, the page's saved ones),
                                what the page fetched, live-update topics, picture URLs
@@ -226,7 +227,7 @@ src/sites/twitch/              TWITCH (in progress, docs/twitch.md; in manifest.
     button.css                 their look
     main.js                    isolated-world entry: keeps the buttons on the page
   home/
-    site.js                    Twitch's entry on StreamXR Home and the toolbar popup
+    site.js                    Twitch's entry on StreamXR Home, the toolbar popup and background.js, with `access` (its optional permission and its script lists)
 icons/                         the extension's icons, 16-128 px (tools/icons/make-icons.html)
 skip-helper/                   SEPARATE optional extension: presses YouTube's Skip ad button
 site/                          NOT the extension: StreamXR's website (https://fauxxyt.github.io/StreamXR/),
@@ -511,7 +512,13 @@ and document it in the style's header.
    `main.js` (keeps the button in the page).
 4. `manifest.json`: the host in `host_permissions`, and a pair of `content_scripts` entries
    for it (copy YouTube's pair: core files, then StreamXR's, then the site's, then
-   `src/streamxr/page/main.js` last).
+   `src/streamxr/page/main.js` last). A new site normally ships **optional** instead
+   (docs/design-choices.md, "Turning a site on"; an update that adds a plain host
+   permission turns StreamXR off for every user until they accept it): its host goes in
+   `optional_host_permissions`, and its scripts in its `home/site.js` entry's `access` (its
+   files only, one list per slot YouTube's files take in manifest.json's two lists:
+   background.js builds the full lists from those and registers them while it's granted).
+   Add the entry to `src/sites/home-sites.js`, `home.html` and `action-popup.html`.
 5. Never change the shell for one site: add a generic option, slot or provider hook.
 
 ## Gotchas

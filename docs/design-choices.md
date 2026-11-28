@@ -220,6 +220,16 @@ even where they look like something to "fix".
 
 ## Behavior
 
+- **Turning a site on** (the maintainer, 2026-11-28): a site after YouTube (Twitch first) ships
+  as an **optional host permission** plus `scripting`, not a plain host permission: the update
+  then installs quietly (a new plain host permission would turn StreamXR off for every user
+  until they accept it), and only people who want the site ever see its prompt. The site's row
+  in the Sites list (toolbar popup and Dashboard) reads "Turn on <site>" with a **New** chip the
+  first time it's seen, and a line saying Chrome will ask; Chrome's own question turns it on;
+  then "Open <site>", a reminder to reload its tabs already open, and **Turn off** under the
+  row, **on the Dashboard only** (2026-11-28: the popup is for opening sites quickly; Turn off
+  there was clutter). The toolbar button shows **NEW** after the update that brought the site, until the popup
+  is opened. Rejected: a plain host permission; a separate extension per site.
 - **Shorts** play on the cinema screen in their own shape, fitted to its 16:9 frame (0.101.46: see
   "Cinema screen size" above). **The Shorts tab (the maintainer, 2026-10-28):** Explore → Shorts
   is YouTube's endless Shorts feed on **tall 9:16 cards** (0.101.48); **when a Short ends, the next

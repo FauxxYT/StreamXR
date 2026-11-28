@@ -37,7 +37,7 @@
         ${ui.CROSS_PAGE_VR ? `<label class="streamxr-switch"><span>${esc(t('home.enterOnOpen'))}</span>
           <input type="checkbox" role="switch" class="streamxr-enter-box" ${ui.enterOnOpen() ? 'checked' : ''}><i></i></label>
         <div class="streamxr-switch-note streamxr-enter-note"></div>` : ''}
-        ${ui.sitesHtml()}
+        ${ui.sitesHtml(true)}
       </section>
       ${ns.languagePicker.html()}
       <footer class="streamxr-version">${version ? esc(t('home.version', { version })) : ''}</footer>

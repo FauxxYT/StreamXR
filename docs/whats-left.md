@@ -254,29 +254,41 @@ desktop Chrome. To do:
   in 0.102.2.
 - [x] **Upload video frames only when a new one arrives** (`requestVideoFrameCallback`): already
   done: `media-source.js` uploads only on a new frame where the browser has it (audit, 2026-10-28).
-- [ ] **A second site: Twitch** (needs the maintainer's OK for its host permission): an
+- [ ] **A second site: Twitch** (its permission decided 2026-11-28: optional, below): an
   ordinary `<video>` with no DRM, chat on the page, mostly flat streams (the cinema screen),
   ads inside the stream (detect the ad overlay to show it in VR). The best test of the
   shell / provider split (`docs/Future-Plans.md`). Next after 1.0, ahead of barebones mode
   (the maintainer, 2026-11-10); colors in `design-choices.md` ("Twitch's colors"). First
   audit of its pages done (signed out, 2026-11-10): [twitch.md](twitch.md), with what's
   still to audit and the plan for `src/sites/twitch/`.
-  **Permissions, decided once the Twitch feature is complete** (the maintainer, 2026-11-10): the proposal is
-  an *optional* host permission (`optional_host_permissions: www.twitch.tv`) plus `scripting`,
-  so an update adds no warning and doesn't disable StreamXR for existing users. Twitch is
-  turned on from a Sites list in the toolbar popup and the Dashboard (Chrome's own question);
-  the background script registers Twitch's scripts (`chrome.scripting.registerContentScripts`,
-  the file list built from the manifest's) on grant and removes them on revoke; a NEW badge
-  after the update. A plain `host_permissions` entry (or Twitch in `content_scripts`) would
-  disable StreamXR on update until each user accepts it.
-  **For development only** (the maintainer, 2026-11-10): `manifest.json` lists `www.twitch.tv`
-  as a plain host permission with Twitch's two `content_scripts` entries (1.0.7), so the work
-  can be tested. **Not for a release:** replace them per the decision above before anything
-  ships, and don't merge to `main` before then.
+  **Permissions: decided** (the maintainer, 2026-11-28; `design-choices.md`, "Turning a site
+  on") **and built in 1.0.60 (to test):** an *optional* host permission
+  (`optional_host_permissions: www.twitch.tv`) plus `scripting`, so an update adds no warning
+  and doesn't disable StreamXR for existing users. Twitch is turned on from the Sites rows in
+  the toolbar popup and the Dashboard (Chrome's own question); `background.js` registers
+  Twitch's scripts (`chrome.scripting.registerContentScripts`, its lists built from the
+  manifest's YouTube ones and `src/sites/twitch/home/site.js`'s `access`, checked identical to
+  the old entries) on grant and removes them on revoke; NEW on the toolbar button after the
+  update (`access.since`: **1.1.0**, change it if the release gets another number). The
+  development-only plain host permission and Twitch's `content_scripts` entries are gone.
+  **Before the Twitch release:** the store listing's single purpose and permission
+  justifications (twitch.tv, `scripting`: `store-listing.md`), PRIVACY.md (it says YouTube
+  pages only), the README (what it runs on, "What's new"), the extension's description in
+  `manifest.json`.
   Build progress: step 1 (site modules) and step 2 (provider, controls panel, the screens
   Twitch won't play past, ads, raids, VR buttons) done; a live stream played in the headset
-  (2026-11-10). Step 3 (chat) works in the headset (1.0.13-1.0.17; a raid, deletions and blocked users not seen yet). Step 4 (About, Channel) works (1.0.18-1.0.21). Step 5 (Browse, Search) works (1.0.22-1.0.26, with "load more" and the vertical pages). Step 6: More like this, Following and Settings' Chat tab work (1.0.27-1.0.29); the "X is live" note (1.0.30) waits for a followed channel to go live. Step 7 works: the Points menu (1.0.31; its drops rows not tested yet), the poll, prediction, hype train and goal cards above the chat, folding into pills (1.0.32-1.0.34), the top supporters' line (1.0.35). Next: the permission decision, then the release.
-  The LIVE chip is Twitch's red since 1.0.39 (a `live` theme role; YouTube's unchanged; works).
+  (2026-11-10). Step 3 (chat) works in the headset (1.0.13-1.0.17; a raid, deletions and blocked users not seen yet). Step 4 (About, Channel) works (1.0.18-1.0.21). Step 5 (Browse, Search) works (1.0.22-1.0.26, with "load more" and the vertical pages). Step 6: More like this, Following and Settings' Chat tab work (1.0.27-1.0.29); the "X is live" note (1.0.30) waits for a followed channel to go live. Step 7 works: the Points menu (1.0.31; its drops rows not tested yet), the poll, prediction, hype train and goal cards above the chat, folding into pills (1.0.32-1.0.34), the top supporters' line (1.0.35). Then (all work): load more in the Channel panel's Videos
+  and Clips, the extensions line, All tags and tag search (1.0.36-1.0.38); the chat's person
+  button, the red LIVE chip (1.0.39), floating notes and the bonus note, the live viewer count
+  (1.0.40-1.0.44); chat text size, the chat's gear, a card's avatar button (1.0.45, set 1);
+  following another channel from its card (1.0.53-1.0.58, set 4); animated emotes, cheers and
+  GIFs at a capped frame rate (1.0.59, S8; PCVR, the Frame itself not yet).
+  Built, waiting on a stream or points to test: redeeming a reward (1.0.50-1.0.52, set 3),
+  voting in a Twitch poll or prediction, the drops rows, the "X is live" note, a raid,
+  deletions, timeouts, a cleared chat, sub-only and blocked users (`known-issues.md`).
+  Left to build (later): rewards that ask for text and Highlight My Message, message effects,
+  the cards' fold animation. Deferred: the screen card (S15), a muted stream during ads (S17).
+  **Next: the permission decision (above), then the release.**
 - [ ] **Jellyfin / Plex** (later; each needs a host permission for the user's own server):
   test first on a real server. WebXR needs HTTPS or localhost (a plain `http://192.168…`
   address blocks VR); Plex's video comes from the server's own address and needs CORS; Plex's

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "StreamXR",
-  "version": "1.0.59",
+  "version": "1.0.61",
   "description": "Watch YouTube in VR: 360° and VR180 videos around you, the rest on a cinema screen. Runs on the Steam Frame and SteamVR headsets.",
   "action": {
     "default_title": "StreamXR",
@@ -23,8 +23,13 @@
     "service_worker": "src/streamxr/home/background.js"
   },
   "host_permissions": [
-    "https://www.youtube.com/*",
+    "https://www.youtube.com/*"
+  ],
+  "optional_host_permissions": [
     "https://www.twitch.tv/*"
+  ],
+  "permissions": [
+    "scripting"
   ],
   "content_scripts": [
     {
@@ -158,129 +163,6 @@
       "css": [
         "src/streamxr/ui/popup.css",
         "src/sites/youtube/ui/button.css"
-      ]
-    },
-    {
-      "matches": [
-        "https://www.twitch.tv/*"
-      ],
-      "world": "MAIN",
-      "run_at": "document_idle",
-      "js": [
-        "third_party/material-color-utilities/material-color-utilities.js",
-        "src/core/page/log.js",
-        "src/core/shared/bridge.js",
-        "src/core/shared/i18n.js",
-        "src/core/shared/strings-en.js",
-        "src/core/shared/strings-es.js",
-        "src/core/shared/controls.js",
-        "src/streamxr/shared/strings-en.js",
-        "src/streamxr/shared/strings-es.js",
-        "src/streamxr/shared/formats.js",
-        "src/core/page/math3d.js",
-        "src/core/page/pose-smoother.js",
-        "src/core/page/gl-utils.js",
-        "src/core/page/storage.js",
-        "src/core/page/sites.js",
-        "src/core/page/frame-clock.js",
-        "src/core/page/diagnostics.js",
-        "src/core/page/input.js",
-        "src/core/page/controllers/config.js",
-        "src/core/page/controllers/icons.js",
-        "src/core/page/controllers/models.js",
-        "src/core/page/controllers/model-pass.js",
-        "src/core/page/controllers/icon-pass.js",
-        "src/core/page/controllers/controllers.js",
-        "src/core/page/vr-panel/config.js",
-        "src/core/page/vr-panel/tokens.js",
-        "src/core/page/vr-panel/glyphs.js",
-        "src/core/page/vr-panel/symbols.js",
-        "src/core/page/vr-panel/motion.js",
-        "src/core/page/vr-panel/panel-ui.js",
-        "src/core/page/vr-panel/styles/kit.js",
-        "src/core/page/vr-panel/styles/grid.js",
-        "src/core/page/vr-panel/styles/thread.js",
-        "src/core/page/vr-panel/styles/collection.js",
-        "src/core/page/vr-panel/anim-images.js",
-        "src/core/page/vr-panel/styles/chat.js",
-        "src/core/page/vr-panel/styles/queue.js",
-        "src/core/page/vr-panel/styles/catalog.js",
-        "src/core/page/vr-panel/styles/profile.js",
-        "src/core/page/vr-panel/styles/info.js",
-        "src/core/page/vr-panel/styles/options.js",
-        "src/core/page/vr-panel/orbiters-ui.js",
-        "src/core/page/vr-panel/popups-ui.js",
-        "src/core/page/vr-panel/laser-options.js",
-        "src/core/page/vr-panel/appearance-options.js",
-        "src/core/page/vr-panel/safe-zone.js",
-        "src/core/page/vr-panel/safe-zone-options.js",
-        "src/core/page/vr-panel/fade-options.js",
-        "src/core/page/vr-panel/keyboard-options.js",
-        "src/core/page/vr-panel/language-options.js",
-        "src/core/page/vr-panel/hover-card-ui.js",
-        "src/core/page/vr-panel/note-ui.js",
-        "src/core/page/vr-panel/keyboard.js",
-        "src/core/page/vr-panel/panel-pass.js",
-        "src/core/page/vr-panel/laser-pass.js",
-        "src/core/page/vr-panel/vr-panel.js",
-        "src/streamxr/page/media-source.js",
-        "src/streamxr/page/video-sphere.js",
-        "src/streamxr/page/cinema-screen.js",
-        "src/streamxr/page/cinema-options.js",
-        "src/streamxr/page/settings-panel.js",
-        "src/streamxr/page/pause-overlay.js",
-        "src/streamxr/page/captions-overlay.js",
-        "src/streamxr/page/fade-pass.js",
-        "src/streamxr/page/xr-session.js",
-        "src/sites/twitch/page/twitch-data.js",
-        "src/sites/twitch/page/twitch-player.js",
-        "src/sites/twitch/page/twitch-page.js",
-        "src/sites/twitch/page/twitch-chat.js",
-        "src/sites/twitch/page/twitch-browse.js",
-        "src/sites/twitch/page/twitch-channel.js",
-        "src/sites/twitch/page/provider/strings-en.js",
-        "src/sites/twitch/page/provider/badges.js",
-        "src/sites/twitch/page/provider/about.js",
-        "src/sites/twitch/page/provider/channel.js",
-        "src/sites/twitch/page/provider/chat.js",
-        "src/sites/twitch/page/provider/recs.js",
-        "src/sites/twitch/page/provider/following.js",
-        "src/sites/twitch/page/provider/browse.js",
-        "src/sites/twitch/page/provider/search.js",
-        "src/sites/twitch/page/provider/settings.js",
-        "src/sites/twitch/page/provider/panels.js",
-        "src/sites/twitch/page/provider/provider.js",
-        "src/streamxr/page/main.js"
-      ]
-    },
-    {
-      "matches": [
-        "https://www.twitch.tv/*"
-      ],
-      "run_at": "document_idle",
-      "js": [
-        "src/core/ui/shared/bridge.js",
-        "src/core/ui/shared/i18n.js",
-        "src/core/ui/shared/strings-en.js",
-        "src/core/ui/shared/strings-es.js",
-        "src/core/ui/shared/controls.js",
-        "src/streamxr/ui/shared/strings-en.js",
-        "src/streamxr/ui/shared/strings-es.js",
-        "src/streamxr/ui/shared/formats.js",
-        "src/sites/twitch/ui/site.js",
-        "src/streamxr/ui/goggles-icon.js",
-        "src/streamxr/ui/troubleshoot.js",
-        "src/streamxr/ui/vr-elsewhere.js",
-        "src/streamxr/ui/language-picker.js",
-        "src/streamxr/ui/panel.js",
-        "src/streamxr/ui/auto-enter.js",
-        "src/streamxr/ui/vr-presence.js",
-        "src/sites/twitch/ui/buttons.js",
-        "src/sites/twitch/ui/main.js"
-      ],
-      "css": [
-        "src/streamxr/ui/popup.css",
-        "src/sites/twitch/ui/button.css"
       ]
     }
   ]

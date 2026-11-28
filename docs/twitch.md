@@ -6,15 +6,15 @@ Twitch, desktop Chromium. Twitch changes often (its web app is "Twilight": React
 every few days), so re-check a fact live when something stops working. The plan for the
 site layer is at the end; how site layers fit the shell is in
 [ARCHITECTURE.md](../ARCHITECTURE.md). Colors: [design-choices.md](design-choices.md),
-"Twitch's colors". Permissions: [whats-left.md](whats-left.md), the Twitch item (decided at
-the end of the work).
+"Twitch's colors". Permissions: optional, each user turns Twitch on (decided 2026-11-28:
+design-choices.md, "Turning a site on"; whats-left.md, the Twitch item).
 
 ## The site modules (`src/sites/twitch/page/`, built 2026-11-10)
 
 The `twitch-*.js` files are the **only place** that reads, clicks or requests anything from
-Twitch (as YouTube's). Loaded by `manifest.json` **for development only** since 1.0.7 (a plain
-host permission; the real permission is decided when the Twitch work is complete:
-whats-left.md); checked live against Twitch in a browser (signed out from a local page,
+Twitch (as YouTube's). Loaded once each user turns Twitch on (since 1.0.60: an optional
+host permission; `background.js` registers the scripts listed in `src/sites/twitch/home/site.js`;
+before that, by `manifest.json` for development); checked live against Twitch in a browser (signed out from a local page,
 signed in in a Twitch tab).
 
 - `twitch-data.js` (`ns.twitchData`): `gql(query, vars)` (StreamXR's own query text, the
@@ -1089,7 +1089,7 @@ chats use as plain words.
 - In the headset: Twitch in the Steam Frame's Chromium, and quality / frame rate in VR.
 - Chat: a poll's live messages; voting and redeeming for real (likely the page's buttons,
   as Follow); the rare `unraid`, `giftpaidupgrade`, `bitsbadgetier`, `charitydonation`.
-- Permissions: decided once the Twitch feature is complete (`whats-left.md`).
+- Permissions: an optional host permission plus `scripting`, built in 1.0.60 (`design-choices.md`, "Turning a site on").
 - Ads: when one plays live, what marks it (label element, player events).
 - The player's event names (`addEventListener`).
 - An offline channel's home (a hosted / rerun state, the offline banner).

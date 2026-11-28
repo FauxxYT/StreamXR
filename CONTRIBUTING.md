@@ -143,7 +143,8 @@ before changing structure (it has the folder map, the layers and where common ch
   `ARCHITECTURE.md` when you change how things are structured.
 - **Bump `version` in `manifest.json`** in every pull request that changes the extension,
   so testers can confirm the reload picked it up.
-- **Keep permissions minimal.** The extension asks only for youtube.com. A change that needs
+- **Keep permissions minimal.** The extension asks only for youtube.com (other sites, like twitch.tv,
+  are optional: each user turns them on from the Sites list). A change that needs
   more permissions needs a very good reason, discussed in its issue first.
 - **Don't detect headsets by refresh rate** (it's a user setting). See the README's
   "Adding a headset" section for what to use instead.

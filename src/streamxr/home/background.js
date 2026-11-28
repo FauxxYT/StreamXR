@@ -9,13 +9,97 @@
 //   - tells StreamXR (the Dashboard, a site's "Watch in VR" popup) whether VR is running in
 //     another tab, and ends it there when asked (Chrome allows one VR session at a time:
 //     src/streamxr/ui/vr-elsewhere.js).
+//   - loads the scripts of the sites each user turns on (a site entry with `access`: an
+//     optional host permission, granted from the Sites rows, home-ui.js): registered with
+//     chrome.scripting ("scripting") while the permission is granted, removed when it's taken
+//     back, and registered again after each update (their file lists may have changed). A
+//     site's lists are built from manifest.json's own (the shell's files, with the site's in
+//     the slots the listed site's files take there). The toolbar's NEW badge after the update
+//     that brought such a site, until the popup is opened.
 // Opening a tab needs no permission.
 'use strict';
 
+importScripts('/src/streamxr/home/sites.js', '/src/sites/home-sites.js');
+const ns = globalThis.__streamxr;
+
 chrome.runtime.onInstalled.addListener(details => {
-  if (details.reason !== 'install') return;
-  chrome.tabs.create({ url: chrome.runtime.getURL('src/streamxr/home/home.html?welcome=1') });
+  if (details.reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('src/streamxr/home/home.html?welcome=1') });
+  syncSites().then(() => { if (details.reason === 'update') newBadge(details.previousVersion); });
 });
+
+// --- Sites the user turns on -----------------------------------------------------------------
+
+const SITE_FILE = /^src\/sites\//;
+const optionalSites = () => ns.homeSites.all().filter(s => s.access);
+const scriptIds = site => [`${site.id}-page`, `${site.id}-ui`];
+
+// A manifest list with its site slots (each run of src/sites/ files) filled by `slots` in
+// order (the k-th run becomes slots[k]). -> the list, or null when the counts differ.
+function fill(list, slots) {
+  const out = [];
+  let k = 0, inSite = false;
+  for (const f of list || []) {
+    if (!SITE_FILE.test(f)) { inSite = false; out.push(f); continue; }
+    if (!inSite) { inSite = true; out.push(...(slots[k++] || [])); }
+  }
+  return k === slots.length ? out : null;
+}
+
+// A site's two content scripts (page world, isolated world) for chrome.scripting, from
+// manifest.json's lists. -> [] if its slots don't fit them (then logged).
+function scriptsFor(site) {
+  const a = site.access, all = chrome.runtime.getManifest().content_scripts || [];
+  const pageList = all.find(e => e.world === 'MAIN'), uiList = all.find(e => !e.world || e.world === 'ISOLATED');
+  const page = pageList && fill(pageList.js, a.page || []), ui = uiList && fill(uiList.js, a.ui || []);
+  if (!page || !ui) { console.error(`[streamxr] ${site.id}'s script slots don't fit manifest.json's lists`); return []; }
+  const [pageId, uiId] = scriptIds(site);
+  const common = { matches: a.origins, runAt: 'document_idle', persistAcrossSessions: true };
+  return [
+    { ...common, id: pageId, world: 'MAIN', js: page },
+    { ...common, id: uiId, js: ui, css: [...(uiList.css || []).filter(f => !SITE_FILE.test(f)), ...(a.css || [])] },
+  ];
+}
+
+// Register each optional site's scripts if its permission is granted, remove them if not
+// (one sync at a time). -> Promise
+let syncing = Promise.resolve();
+function syncSites() {
+  syncing = syncing.then(async () => {
+    for (const site of optionalSites()) {
+      try {
+        const on = await chrome.permissions.contains({ origins: site.access.origins });
+        const have = (await chrome.scripting.getRegisteredContentScripts({ ids: scriptIds(site) })).map(s => s.id);
+        if (have.length) await chrome.scripting.unregisterContentScripts({ ids: have });
+        if (on) await chrome.scripting.registerContentScripts(scriptsFor(site));
+      } catch (e) {
+        console.error(`[streamxr] couldn't update ${site.id}'s scripts:`, e);
+      }
+    }
+  });
+  return syncing;
+}
+chrome.runtime.onStartup.addListener(() => { syncSites(); });
+chrome.permissions.onAdded.addListener(() => { syncSites(); });
+chrome.permissions.onRemoved.addListener(() => { syncSites(); });
+
+// Is version a older than b ('1.0.59' < '1.1.0')?
+function older(a, b) {
+  const x = String(a || '0').split('.').map(Number), y = String(b || '0').split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0);
+  return false;
+}
+
+// After an update: NEW on the toolbar button when it brought a site that isn't on yet (the
+// popup clears it when opened: action-popup.js).
+async function newBadge(previous) {
+  for (const site of optionalSites()) {
+    if (!older(previous, site.access.since)) continue;
+    if (await chrome.permissions.contains({ origins: site.access.origins }).catch(() => true)) continue;
+    chrome.action.setBadgeBackgroundColor({ color: '#FF0033' });
+    chrome.action.setBadgeText({ text: 'NEW' });
+    return;
+  }
+}
 
 const INTENT_MS = 60000;                     // how long a tab's "enter VR" waits to be asked for
 const vrIntents = new Map();                 // tab id -> when it was opened with VR meant

@@ -29,6 +29,29 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   Frame's tips, for the Skip Helper, whose README steps now cover the PC and the Frame
   separately.
 
+## 1.0.61
+
+### Changed
+- **Turn off** under a turned-on site (Twitch) shows on the Dashboard only; the toolbar popup's
+  row is just "Open Twitch" (the maintainer's choice: the popup is for opening sites quickly).
+
+## 1.0.60
+
+### Changed
+- **Twitch is turned on by each user** (docs/design-choices.md, "Turning a site on"): twitch.tv
+  is now an *optional* host permission, and StreamXR asks for `scripting`, so the update that
+  brings Twitch installs quietly and nobody loses StreamXR while it waits for an OK. The Sites
+  rows (toolbar popup, Dashboard) show **Turn on Twitch**, with a **New** chip the first time
+  and a line saying Chrome will ask; Chrome's own question turns it on, then **Open Twitch**, a
+  reminder to reload Twitch tabs already open, and **Turn off** under the row. The toolbar
+  button shows **NEW** after the update that brings Twitch (set to 1.1.0), until the popup is
+  opened.
+- The background loads Twitch's scripts while it's allowed (`chrome.scripting`), built from
+  manifest.json's own lists and Twitch's files (`src/sites/twitch/home/site.js`, `access`;
+  checked identical to the old entries), and again after each update. manifest.json no longer
+  lists twitch.tv or Twitch's scripts (the development-only entries since 1.0.7 are gone).
+  New: `src/sites/home-sites.js` (the sites' entries for the background).
+
 ## 1.0.59
 
 ### Added
