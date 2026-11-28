@@ -269,12 +269,16 @@ desktop Chrome. To do:
   Twitch's scripts (`chrome.scripting.registerContentScripts`, its lists built from the
   manifest's YouTube ones and `src/sites/twitch/home/site.js`'s `access`, checked identical to
   the old entries) on grant and removes them on revoke; NEW on the toolbar button after the
-  update (`access.since`: **1.1.0**, change it if the release gets another number). The
+  update (`access.since`: **2.0.0**, change it if the release gets another number). The
   development-only plain host permission and Twitch's `content_scripts` entries are gone.
-  **Before the Twitch release:** the store listing's single purpose and permission
-  justifications (twitch.tv, `scripting`: `store-listing.md`), PRIVACY.md (it says YouTube
-  pages only), the README (what it runs on, "What's new"), the extension's description in
-  `manifest.json`.
+  **Public texts for the Twitch release: written (1.0.62)**: the store listing (summary,
+  description, single purpose, the twitch.tv and `scripting` justifications:
+  `store-listing.md`), PRIVACY.md, the README ("What's new in v2.0.0", a Twitch section,
+  install steps, privacy, known issues, roadmap), the website (`site/index.html`), the
+  manifest's description; the website's Twitch section with six screenshots (1.0.62). **Still for
+  the release:** a Twitch screenshot for the store images (one of `site/images/twitch-*.jpg`, at 1280×800)
+  (the website's link preview is the 2.0 art since 2.0.0, `preview-2-0.jpg`); the version is **2.0.0** (since 2026-11-28; `access.since` expects it); enter
+  the store texts with the upload; then merge `develop` → `main` and tag.
   Build progress: step 1 (site modules) and step 2 (provider, controls panel, the screens
   Twitch won't play past, ads, raids, VR buttons) done; a live stream played in the headset
   (2026-11-10). Step 3 (chat) works in the headset (1.0.13-1.0.17; a raid, deletions and blocked users not seen yet). Step 4 (About, Channel) works (1.0.18-1.0.21). Step 5 (Browse, Search) works (1.0.22-1.0.26, with "load more" and the vertical pages). Step 6: More like this, Following and Settings' Chat tab work (1.0.27-1.0.29); the "X is live" note (1.0.30) waits for a followed channel to go live. Step 7 works: the Points menu (1.0.31; its drops rows not tested yet), the poll, prediction, hype train and goal cards above the chat, folding into pills (1.0.32-1.0.34), the top supporters' line (1.0.35). Then (all work): load more in the Channel panel's Videos

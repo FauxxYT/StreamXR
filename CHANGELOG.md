@@ -29,6 +29,51 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   Frame's tips, for the Skip Helper, whose README steps now cover the PC and the Frame
   separately.
 
+## 2.0.0
+
+### Changed
+- **The Twitch launch is StreamXR 2.0** (the maintainer, 2026-11-28): the version is now 2.0.0,
+  and every text that said 1.1 says 2.0 (the README's "What's new in v2.0.0" and its "Jump to"
+  link, the banner, the roadmap, PRIVACY.md, the store listing notes, the website). The
+  toolbar's NEW badge is for updates from before 2.0.0 (`access.since`).
+- The website has **Latest updates** (`#latest`, first in the top bar), right after the hero: the newest
+  release's picture (`site/images/update-2-0.jpg`, the "StreamXR 2.0" art) beside its title,
+  a few words, **See Twitch in VR** (a Twitch-purple button) and **What's new** (the README).
+  A later release adds its own card above it.
+- The website's top glow is **YouTube's red from the left and Twitch's purple from the right**,
+  behind Latest updates and the hero (one glow instead of the red one in the middle). The
+  Twitch section's label says "New in 2.0".
+- The website's screenshots are **two sideways carousels**: "YouTube in VR" (its four), then
+  "Twitch in VR" (its six) in the Twitch section. Swipe or scroll them sideways, or use the round
+  arrow buttons beside each title (greyed out at either end); each card snaps into place.
+- The website's top half is **reorganized to flow**: the hero, opened by a one-line **NEW pill** ("StreamXR 2.0:
+  Twitch is here →", leading to Latest updates), then Latest updates (a small label over the
+  release card), **Made for VR** (three cards in one row: Watch, Browse, Comfortable;
+  the Twitch card's points moved to Twitch's row), then **See it in the headset** with one row
+  per site: its name with a dot of its color, a line on what it does, and its carousel (YouTube,
+  then Twitch with "New in 2.0"). `#twitch` now points to Twitch's row.
+- The website's **link preview** (X, Reddit, Discord...) is the 2.0 art, cropped to 1200×630
+  (`site/images/preview-2-0.jpg`; a new name, so the sites fetch it fresh), and the lower glows
+  match the top: **red from the left, purple from the right** behind Quick troubleshooting and
+  the closing call (which rises from the bottom).
+
+## 1.0.62
+
+### Changed
+- The public texts now say YouTube **and Twitch**, ready for the Twitch release (1.1.0): the
+  extension's description ("YouTube and Twitch in VR: …", 131 characters), the README (intro,
+  "What's new in v1.1.0", a Twitch section under "What you get", turning Twitch on in the
+  install steps, the Sites row, privacy, known issues, the roadmap's Twitch item done, the
+  developer sections), PRIVACY.md (Twitch only once you turn it on), the store listing
+  (`docs/store-listing.md`: summary, description, single purpose, the twitch.tv and
+  `scripting` justifications) and the website (`site/index.html`: title, link previews, a
+  Twitch card, the install steps). The feature request form's example site is no longer
+  Twitch.
+- The website has a **Twitch section** ("New in 1.1", linked from the top bar): six headset
+  screenshots (the chat, typing, channel points, Browse, Search, a channel; `site/images/twitch-*.jpg`,
+  1280×720, re-encoded without the camera's metadata), and **Twitch's purple** (#9147FF) for
+  that section's glow, label and frames and for the Twitch feature card.
+
 ## 1.0.61
 
 ### Changed

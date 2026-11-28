@@ -13,7 +13,7 @@
     icon: 'https://www.twitch.tv/favicon.ico', color: '#9147FF',
     access: {
       origins: ['https://www.twitch.tv/*'],
-      since: '1.1.0',                       // the release that brought it (the toolbar's NEW badge)
+      since: '2.0.0',                       // the release that brought it (the toolbar's NEW badge)
       // The page world: one slot (before StreamXR's main.js).
       page: [[
         'src/sites/twitch/page/twitch-data.js',

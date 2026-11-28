@@ -82,7 +82,7 @@ chrome.runtime.onStartup.addListener(() => { syncSites(); });
 chrome.permissions.onAdded.addListener(() => { syncSites(); });
 chrome.permissions.onRemoved.addListener(() => { syncSites(); });
 
-// Is version a older than b ('1.0.59' < '1.1.0')?
+// Is version a older than b ('1.0.59' < '2.0.0')?
 function older(a, b) {
   const x = String(a || '0').split('.').map(Number), y = String(b || '0').split('.').map(Number);
   for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0);
