@@ -62,6 +62,12 @@ developers are in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/](docs/).
   website's troubleshooting say so, with how to go back to stable SteamVR (docs/hardware.md).
 - Everything tested on PCVR also works in the Steam Frame's own browser (SteamOS 0.5.11),
   animated emotes included (2026-11-28).
+- **Docs say Twitch is built:** AGENTS.md and ARCHITECTURE.md list YouTube and Twitch (optional)
+  as the supported sites, and docs/twitch.md no longer says "not built yet". "No VR button" (the
+  README's troubleshooting and the website's) covers Twitch: turn it on first, then reload its
+  tabs. The store listing lists a Twitch screenshot (`Store 6 - Twitch.png`, 1280×800).
+- The Twitch screenshots' swear words are pixelated (the website's chat, typing, search and
+  points pictures, and the store screenshot), so the store and the website stay family-friendly.
 
 ## 1.0.62
 

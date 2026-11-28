@@ -4,8 +4,8 @@ How StreamXR is built today, for people and AI agents changing the code. Read th
 changing structure. The *why* behind the big decisions is in
 [docs/decisions/](docs/decisions/), what changed when is in [CHANGELOG.md](CHANGELOG.md),
 and the code rules are in [CONTRIBUTING.md](CONTRIBUTING.md). What's been learned about
-YouTube and the hardware, the interface's design choices and the open questions are in
-[docs/](docs/) (youtube.md, hardware.md, design-choices.md, known-issues.md).
+YouTube, Twitch and the hardware, the interface's design choices and the open questions are in
+[docs/](docs/) (youtube.md, twitch.md, hardware.md, design-choices.md, known-issues.md).
 
 StreamXR is a Manifest V3 browser extension that plays a website's own `<video>` in a
 SteamVR headset through WebXR: 360° and VR180 videos as a sphere around you, regular videos
@@ -38,7 +38,8 @@ the Material 3 palettes): the repo folder is the extension.
 site-specific field or check; when a site needs something new, add a generic option (a
 model field, a card flag, a slot, a provider hook) and let the provider fill it.
 
-Supported sites: **YouTube** (`src/sites/youtube/`).
+Supported sites: **YouTube** (`src/sites/youtube/`) and **Twitch** (`src/sites/twitch/`, since
+2.0.0; optional: each user turns it on, "Adding a site" below).
 
 ## Two JavaScript worlds
 
@@ -191,7 +192,7 @@ src/sites/youtube/             YOUTUBE
   home/
     site.js                    YouTube's entry on StreamXR Home and the toolbar popup (name, address, color)
 src/sites/home-sites.js        the sites' Home entries for background.js (importScripts; keep in step with home.html, action-popup.html)
-src/sites/twitch/              TWITCH (in progress, docs/twitch.md; turned on by each user: an optional host
+src/sites/twitch/              TWITCH (since 2.0.0, docs/twitch.md; turned on by each user: an optional host
                                permission; its scripts are listed in home/site.js, not manifest.json)
   page/
     twitch-data.js             plumbing: GraphQL (StreamXR's own queries, the page's saved ones),

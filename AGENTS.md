@@ -5,7 +5,7 @@ goals, rules and map; what has been learned lives in `docs/` (see the end).
 
 **StreamXR** is a browser extension (Manifest V3) that plays streaming video in a VR headset
 through **WebXR**: from desktop Chrome with SteamVR, or in the Steam Frame's own Chromium,
-built and tested on the **Valve Steam Frame**. Supported site: **YouTube**. It draws the
+built and tested on the **Valve Steam Frame**. Supported sites: **YouTube**, and **Twitch** (since 2.0.0, optional: each user turns it on). It draws the
 site's own `<video>` element: 360° / VR180 around you, regular videos on a cinema screen. No
 libraries (one vendored exception: Google's Material Color Utilities in `third_party/`), no
 build step: load the folder unpacked to develop. Users install it from the
@@ -137,7 +137,7 @@ for the code rules.
   streams, long playlists, comments / description / transcript, captions, audio tracks.
   Add new YouTube findings there.
 - [docs/twitch.md](docs/twitch.md): Twitch's pages, GraphQL data, player, chat and tags (the
-  audit for the Twitch site layer, not built yet). Add new Twitch findings there.
+  audit, and how the Twitch site layer is built, since 2.0.0). Add new Twitch findings there.
 - [docs/hardware.md](docs/hardware.md): the Steam Frame and its controllers in Chrome.
 - [docs/design-choices.md](docs/design-choices.md): the decisions about placement, sizes,
   colors and behavior. Don't change these without asking; add new ones when they're made.

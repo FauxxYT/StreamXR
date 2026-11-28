@@ -284,7 +284,7 @@ setup without any site.
 | 🛠️ **SteamVR says it's already the OpenXR runtime, but nothing finds the headset** (the WebXR samples too) | SteamVR's registration as the runtime can be broken even while its settings say it's set (often after other VR software was installed and removed). **Reinstall SteamVR**: in Steam's Library, right-click **SteamVR → Manage → Uninstall**, then install it again, and say **yes** when it asks to become the OpenXR runtime. Then quit Chrome fully and open it again. (Found with [u/Timtronic125](https://www.reddit.com/user/Timtronic125).) |
 | 🪟 **"Another tab is already in VR"** | Chrome allows one VR session at a time. The popup names the tab that's in VR: click **Exit VR there**, then Enter VR again. |
 | ⚠️ **"Couldn't start VR: InvalidStateError…"** | The headset was found but SteamVR wouldn't start a session. Close any other browser or app that's in VR, check the headset for a SteamVR prompt or error, then restart SteamVR and try again. |
-| 🔍 **No VR button on YouTube** | Make sure StreamXR is turned on in `chrome://extensions`, then reload the YouTube tab. |
+| 🔍 **No VR button on YouTube or Twitch** | Make sure StreamXR is turned on in `chrome://extensions`, then reload the tab. **On Twitch**, turn it on first: StreamXR's toolbar button → **Turn on Twitch** → **Allow**, then reload Twitch tabs that were already open. |
 | 🔄 **Just updated StreamXR and nothing changed** | Reload your YouTube tab too: an open tab keeps the old version until it's reloaded. |
 | 🌀 **A video looks stretched, doubled or split into squares** | Pick another format in the popup before entering VR, or with the **Format** button on the controls panel. |
 | 🎯 **The laser feels jittery** | Settings → **Laser** → turn up the steadiness. |

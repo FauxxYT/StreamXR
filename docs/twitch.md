@@ -1,7 +1,7 @@
 # Twitch notes
 
 What has been learned about Twitch's pages, data and player for StreamXR's Twitch site layer
-(`src/sites/twitch/`, not built yet). First audit: 2026-11-10, **signed out**, English
+(`src/sites/twitch/`, built for 2.0.0). First audit: 2026-11-10, **signed out**, English
 Twitch, desktop Chromium. Twitch changes often (its web app is "Twilight": React, a new build
 every few days), so re-check a fact live when something stops working. The plan for the
 site layer is at the end; how site layers fit the shell is in
