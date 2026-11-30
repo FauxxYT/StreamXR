@@ -17,19 +17,27 @@
 //                                    items: [cards for this page], page, pageCount, more,
 //                                    loading (with no items: the loading indicator above
 //                                      emptyText), now (seconds, its clock), emptyText,
+//                                    choices: [{ id, label (the current choice), icon (optional:
+//                                      drawn instead of the chevron, e.g. 'search') }] (dropdown
+//                                      chips at the pills row's right end, e.g. a sort and a
+//                                      language; the pills stop before them; the panel opens
+//                                      a menu under one: rectOf), choiceOpen (the id of the one
+//                                      whose menu shows: drawn tonal),
 //                                    shape: 'square' (square cards, e.g. podcasts' covers:
-//                                      grid.js) | 'tall' (9:16 cards, e.g. Shorts) | null (the standard 16:9 ones),
+//                                      grid.js) | 'tall' (9:16 cards, e.g. Shorts) | 'portrait'
+//                                      (3:4 cards, e.g. a game's box art) | null (the standard 16:9 ones),
 //                                    body: null | { kind: 'collection', ... } (a playlist or
 //                                      other list opened from a card: collection.js, under a
 //                                      back button in the pills' place, scrolling: scroll px),
 //                                    emptyIcon (with no items: emptyText larger in the
 //                                      middle with this icon after it: a placeholder) }
-//   Control ids: 'tab:<id>', 'pill:<id>', 'item:<index on page>', 'page:prev', 'page:next',
+//   Control ids: 'tab:<id>', 'pill:<id>', 'choice:<id>', 'item:<index on page>', 'page:prev', 'page:next',
 //   'field:<id>' (the field), 'clear:<id>' (its ×), 'submit:<id>' (its button),
 //   'suggest:<index>' (a suggestion); with a collection: 'back', 'action:<id>', 'row:<index>',
 //   'text' (the page itself: a drag can start there).
 //   Scrolling (a collection): scrollAt(u, v), maxScroll(), shownScroll(), pxPerV.
-//   Also: hitTest(u, v) -> { id } | null, has(id), imagesReady(), perPage, perPageFor(shape),
+//   Also: hitTest(u, v) -> { id } | null, has(id), rectOf(id) -> { x, y, w, h } (px) | null,
+//   imagesReady(), perPage, perPageFor(shape),
 //   canvas, aspect.
 (function (ns) {
   'use strict';
@@ -74,10 +82,14 @@
       // and the grid's place, scrolling.
       if (m.body && m.body.kind === 'collection') { drawCollection(m.body, m, ui); return; }
 
-      // A text field, or filter pills (left-aligned; ones that don't fit are left out), or a note.
+      // A text field, or filter pills (left-aligned, sliding when they don't fit) or a note,
+      // with the dropdown chips (sort, language: m.choices) at the row's right end.
       if (m.field) drawField(m.field, ui);
-      else if (m.pills && m.pills.length) grid.pills(m.pills, m.pill, PILL_Y, PILL_H, ui, regions, 'left');
-      else if (m.note) { g.fillStyle = P.onSurfaceVariant; g.font = T.font('bodyMedium', 22); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(m.note, PAD, PILL_Y + PILL_H / 2); }
+      else {
+        const pillsEnd = m.choices && m.choices.length ? grid.choices(m.choices, m.choiceOpen, PILL_Y, PILL_H, ui, regions) - 16 : W - PAD;
+        if (m.pills && m.pills.length) grid.pills(m.pills, m.pill, PILL_Y, PILL_H, ui, regions, 'left', PAD, pillsEnd);
+        else if (m.note) { g.fillStyle = P.onSurfaceVariant; g.font = T.font('bodyMedium', 22); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(m.note, PAD, PILL_Y + PILL_H / 2); }
+      }
       grid.divider(DIVIDER_Y);
 
       grid.grid(m.items || [], ui, regions, m.emptyText || '', m.loading ? m.now || 0 : null, m.emptyIcon || null, m.shape || null);
@@ -130,12 +142,15 @@
     // (It also tells the sliding rows where the laser is: grid.js strips.)
     const hitTest = (u, v) => { grid.point(u * W, v * H); const r = regionAt(regions, u, v, W, H); return r ? { id: r.id } : null; };
     const has = id => regions.some(r => r.id === id);    // an enabled control from the last draw?
+    // Where a control was drawn (px), e.g. a dropdown chip to open its menu under; or null.
+    const rectOf = id => { const r = regions.find(x => x.id === id); return r ? { x: r.x, y: r.y, w: r.w, h: r.h } : null; };
     // Is (u, v) on the scrolling collection page of the last draw?
     const scrollAt = (u, v) => scrollable && u * W >= VIEW.x - 8 && u * W <= W - 16 && v * H >= VIEW.y && v * H <= VIEW.y + VIEW.h;
 
-    return { canvas, aspect: H / W, draw, hitTest, has, scrollAt, imagesReady: kit.imagesReady, perPage: grid.PER_PAGE,
+    return { canvas, aspect: H / W, draw, hitTest, has, rectOf, scrollAt, imagesReady: kit.imagesReady, perPage: grid.PER_PAGE,
       maxScroll: () => maxScrollPx, shownScroll: () => scrollPx, pxPerV: H,   // (a collection page's scrolling)
-      perPageFor: shape => (shape === 'square' ? grid.PER_PAGE_SQUARE : shape === 'tall' ? grid.PER_PAGE_TALL : grid.PER_PAGE),   // cards per page in a layout
+      perPageFor: shape => (shape === 'square' ? grid.PER_PAGE_SQUARE : shape === 'tall' ? grid.PER_PAGE_TALL
+        : shape === 'portrait' ? grid.PER_PAGE_PORTRAIT : grid.PER_PAGE),   // cards per page in a layout
       animating: () => motion.moving() || grid.moving() || kit.scrolling() };
   }
 

@@ -11,7 +11,7 @@ body:
         (`video-page.md`, `channel-page.md`, `home-page.md`, `subscriptions-page.md`).
         If it's there, a 👍 on an existing issue helps more than a new one.
 
-        Asking for another website (Twitch, ...)? Use **Support for another site** instead.
+        Asking for another website (Kick, Vimeo, ...)? Use **Support for another site** instead.
         Something broken? Use **Bug report**.
   - type: textarea
     id: what

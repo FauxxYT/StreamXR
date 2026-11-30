@@ -61,7 +61,7 @@
     const next = items[i + 1];
     if (!next || !autoplayOn()) return;
     goTo(next.id);
-    if (!ns.youtubePage.openVideo(next.id)) console.warn('[streamxr] couldn’t open the next Short');
+    if (!ns.youtubePage.openVideo(next.id)) ns.log.warn('[streamxr] couldn’t open the next Short');
   }
 
   function upcoming() {

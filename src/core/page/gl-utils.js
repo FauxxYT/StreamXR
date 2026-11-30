@@ -10,12 +10,12 @@
       const sh = gl.createShader(type);
       gl.shaderSource(sh, src);
       gl.compileShader(sh);
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) console.warn(`[streamxr] ${label} shader:`, gl.getShaderInfoLog(sh));
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) ns.log.warn(`[streamxr] ${label} shader:`, gl.getShaderInfoLog(sh));
       gl.attachShader(prog, sh);
       gl.deleteShader(sh);                     // freed once the program is deleted
     }
     gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) console.warn(`[streamxr] ${label} link:`, gl.getProgramInfoLog(prog));
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) ns.log.warn(`[streamxr] ${label} link:`, gl.getProgramInfoLog(prog));
     return prog;
   }
 

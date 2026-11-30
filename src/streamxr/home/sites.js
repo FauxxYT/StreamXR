@@ -7,6 +7,13 @@
 //       icon: the site's own icon, an https address on the site itself (loaded from there
 //       when shown, never copied into StreamXR; optional); color: the site's brand color, for
 //       the plain mark shown instead when there's no icon or it can't load (#rrggbb)
+//       access (optional): a site each user turns on (an optional host permission; the
+//         Sites rows ask, background.js loads its scripts once granted):
+//         { origins: [match patterns], since: the version that brought it (the NEW badge),
+//           page: [[files]...], ui: [[files]...] (its scripts for the page / isolated world,
+//           one list per slot the listed site's files take in manifest.json's lists),
+//           css: [files] }
+// Loaded by Home, the toolbar popup and the background (a service worker: no window).
 //   ns.homeSites.all() -> every entry, in the order they registered
 (function (ns) {
   'use strict';

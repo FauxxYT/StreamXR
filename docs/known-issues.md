@@ -6,6 +6,33 @@ permissions, Firefox) are in [ARCHITECTURE.md](../ARCHITECTURE.md#known-limits).
 
 ## Not verified yet
 
+- **Twitch (development only): still to see in the headset** (steps 2-3 work otherwise,
+  2026-11-10). These need something to happen on a stream, so they wait for it:
+  - Chat: a **raid** by the channel you watch (the raid card, its countdown, and **Leave
+    Raid**, whose Twitch button markup is unconfirmed: `twitchPage.leaveRaid`); the info line's
+    "Raiding … in 0:42".
+  - Chat: a moderator **deleting a message**, a **timeout or ban**, a **cleared chat**.
+  - Chat: messages from a **blocked user** left out.
+  - Chat rules: **subscribers-only** (the note instead of the field), **emote-only** (the
+    line over the field), being a **moderator or VIP** (not held by the rules).
+  - A stream or VOD for **subscribers only** (the restriction screen).
+  - A **Stream Display Ad** ("An ad is showing on the page" in the info line).
+  - The **"<channel> is live" note** (1.0.30; a floating note since 1.0.41): needs a followed channel to go live while you're
+    in VR (the note above the controls panel, also with the panels hidden; pressing it opens the stream). Deferred by the maintainer,
+    2026-11-10: no one was expected to go live soon.
+  - **Channel points** still rising during a long VR session (the Points button's label, 1.0.31,
+    read every minute).
+  - The cards above the chat (1.0.32) need a channel running a **poll** (none was seen in the
+    audit, nor its live messages), a **prediction** or a **hype train**: busy channels often
+    have a prediction; goals are common.
+  - **Redeeming a reward** from the Points menu (1.0.50): needs a channel with a reward that's on,
+    asks for no text and costs no more than your points there; the maintainer has too few points
+    so far (2026-11-16). The rest is checked: greyed rewards say why (1.0.51), Bits rewards are
+    never offered (1.0.52).
+  - The Points menu's **drops** rows: need a stream in a game with a drop campaign you're
+    progressing (1.0.31). Deferred by the maintainer, 2026-11-10: to test later.
+  Tick them in `docs/features/twitch-chat.md` (or move them out of here) as they're seen.
+
 - **No headset found on some PCs (reported after v0.101.7, three users)**: two saw
   `headsetFound: false` with SteamVR running before the browser (Chrome, Edge, Vivaldi;
   Windows 11), one had the headset found but "Couldn't start VR" with an InvalidStateError.
@@ -48,6 +75,13 @@ permissions, Firefox) are in [ARCHITECTURE.md](../ARCHITECTURE.md#known-limits).
 
 ## Known quirks
 
+- **Twitch: Low latency switched in VR doesn't always show in Twitch's own menu** (the
+  maintainer, 2026-11-10, 1.0.12: "it works, mark it as a known issue"). The setting itself
+  takes effect, but Twitch's player menu (Settings → Advanced) may keep showing the old value
+  until the page is reloaded. VR presses Twitch's own switch (`twitchPage.setLowLatency`);
+  when that doesn't reach the menu (e.g. the page held back while in VR), it saves Twitch's
+  stored setting (`lowLatencyModeEnabled`), which the menu reads on the next load. Ideas if it
+  matters later: check in the headset whether the menu press runs at all while VR is up.
 - **Captions on 180°/360° need improvement** (the maintainer, 0.77.1: "good enough for now"): they
   sit 22° below the horizon and glide after your view once you look 25° aside
   (`captions-overlay.js` `headAnchor`, `SETTINGS`). Ideas to try: a placement setting (height,

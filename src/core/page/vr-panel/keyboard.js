@@ -13,6 +13,9 @@
 //   const kb = ns.vrKeyboard.create();
 //   kb.setEmojis([{ text, image, label }])   the panel's own emojis (text: what the key types,
 //                                          e.g. ':_wave:'; image: its picture's URL); [] for none
+//   kb.showPage(name)                      switch to a page: 'letters' | 'symbols' | 'emoji'
+//   kb.turnsPages() -> bool, kb.turnPage(dir)   the emoji pages turn (dir < 0: the page before),
+//                                          as their ‹ / › keys do: vr-panel.js gives it the stick
 //   kb.canvas, kb.aspect (height / width), kb.version() (changes when its look changes),
 //   kb.animating() (a key's hover / press is still easing: redraw)
 //   kb.draw({ hover, hovers, pressed, target })   hover / pressed: its own control ids (hovers:
@@ -93,6 +96,19 @@
       const key = (list || []).map(e => e.text).join('\u0001');
       if (key === ownKey) return;
       ownKey = key; ownEmojis = (list || []).filter(e => e && e.text); emojiPage = 0; bump();
+    }
+    // Show one of the pages ('letters' | 'symbols' | 'emoji'), e.g. the emoji page when a
+    // panel's emoji button opened the keyboard.
+    function showPage(name) {
+      if (!['letters', 'symbols', 'emoji'].includes(name) || name === page) return;
+      page = name; shift = 'off'; bump();
+    }
+    // The emoji pages can be turned (by the stick, as the ‹ / › keys do) while they show.
+    const turnsPages = () => page === 'emoji';
+    function turnPage(dir) {
+      if (page !== 'emoji') return;
+      const to = Math.max(0, Math.min(emojiPages() - 1, emojiPage + (dir < 0 ? -1 : 1)));
+      if (to !== emojiPage) { emojiPage = to; bump(); }
     }
 
     // What a key types now (Shift applied), or '' for a key this layout doesn't have.
@@ -260,7 +276,7 @@
       return (x >= SIDE && x <= SIDE + BODY_W && y <= BODY_H) || !!hitTest(u, v);
     };
 
-    return { canvas, aspect: H / W, width: W, height: H, draw, hitTest, solidAt, press, repeats, setEmojis, animating: motion.moving, version: () => `${ver}.${ns.vrKeyboardOptions.layout().version}` };   // its own changes, and the layout's
+    return { canvas, aspect: H / W, width: W, height: H, draw, hitTest, solidAt, press, repeats, setEmojis, showPage, turnsPages, turnPage, animating: motion.moving, version: () => `${ver}.${ns.vrKeyboardOptions.layout().version}` };   // its own changes, and the layout's
   }
 
   ns.vrKeyboard = { create };

@@ -8,8 +8,11 @@
 //     flags: [{ text, bg, fg (colour role specs, tokens.js resolve: e.g. 'primary',
 //              'surface/0.75'), dot (a "●" before the text), matchWidth: [texts] (as wide as
 //              the widest of these, so a set of flags lines up) }]  (top-left, left to right),
-//     lines: [{ text, badge (a registered badge name) }]  (grey lines under the title; a video's
-//            stats in the interface language from viewsText() / agoText() below),
+//     lines: [{ text, badge (a registered badge name) } | { pills: [text] }]  (grey lines under
+//            the title; a video's stats in the interface language from viewsText() / agoText()
+//            below; a pills line: small outlined pills, e.g. a stream's tags, as many as fit),
+//     avatar (a picture URL: a small round picture left of the title, e.g. the channel; the
+//             title and lines start after it; avatarName: its letter while it loads),
 //     current (outlined in blue: the item playing now),
 //     progress (0-1: how much of it you've watched, a bar along the thumbnail's bottom in
 //               the brand colour (the site's theme); 0 or missing: no bar),
@@ -22,6 +25,8 @@
 //     quick: { icon, on } (a round button on the thumbnail's bottom-left while the card is
 //            pointed at, e.g. Add to queue; region 'quick:<n>' for a card 'item:<n>'; on: done,
 //            a check),
+//     avatarAction (with avatar: the small picture is a button of its own, 'avatar:<n>' for a
+//                   card 'item:<n>', e.g. opening the channel rather than the stream),
 //     inert (just to look at: not clickable, no hover highlight) }
 // Badges: a site registers its own (registerBadge); drawBadge(name) draws one if registered.
 (function (ns) {
@@ -54,20 +59,38 @@
     g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
   }
 
-  // Wrap text into at most `maxLines` lines that fit `width`, ending with … if cut.
+  // A word wider than `width` cut into pieces that fit, between its characters (emoji kept
+  // whole): [[piece, joinsWithSpace]] (the first piece joins with a space like a word, the
+  // rest join without one). A word that fits is one piece.
+  function pieces(g, word, width) {
+    if (g.measureText(word).width <= width) return [[word, true]];
+    const out = [];
+    let part = '';
+    for (const ch of Array.from(word)) {
+      if (part && g.measureText(part + ch).width > width) { out.push([part, !out.length]); part = ''; }
+      part += ch;
+    }
+    if (part) out.push([part, !out.length]);
+    return out;
+  }
+
+  // Wrap text into at most `maxLines` lines that fit `width`, ending with … if cut. A word
+  // too long for a line (e.g. a title written without spaces) breaks between its characters.
   function wrap(g, text, width, maxLines) {
-    const words = String(text || '').split(/\s+/), lines = [];
+    const words = [].concat(...String(text || '').split(/\s+/).map(w => pieces(g, w, width))), lines = [];
+    const join = (a, [w, space]) => (a ? (space ? `${a} ${w}` : a + w) : w);
     let line = '';
     for (let i = 0; i < words.length; i++) {
-      const test = line ? `${line} ${words[i]}` : words[i];
+      const test = join(line, words[i]);
       if (g.measureText(test).width <= width) { line = test; continue; }
       if (line) lines.push(line);
-      line = words[i];
+      line = words[i][0];
       if (lines.length === maxLines - 1) {
-        let rest = words.slice(i).join(' ');
+        let rest = words.slice(i + 1).reduce(join, line);
         if (g.measureText(rest).width > width) {
-          while (rest.length > 1 && g.measureText(rest + '…').width > width) rest = rest.slice(0, -1);
-          rest += '…';
+          const chars = Array.from(rest);                    // (by character: an emoji isn't split in half)
+          while (chars.length > 1 && g.measureText(chars.join('') + '…').width > width) chars.pop();
+          rest = chars.join('') + '…';
         }
         lines.push(rest);
         return lines;
@@ -202,6 +225,10 @@
       const quickId = card.quick && !card.inert ? `quick:${String(id).slice(String(id).indexOf(':') + 1)}` : null, QS = 48;
       const quickR = quickId ? { x: x + 8, y: y + TH - QS - (card.progress > 0 ? 14 : 8), w: QS, h: QS } : null;
       if (quickR) regions.push({ id: quickId, ...quickR });
+      // Its small picture's own button (card.avatarAction, e.g. the channel): 'avatar:<n>', also
+      // pushed before the card's own region.
+      const avId = card.avatar && card.avatarAction && !card.inert ? `avatar:${String(id).slice(String(id).indexOf(':') + 1)}` : null;
+      if (avId) regions.push({ id: avId, x: x - 6, y: y + TH + 4, w: 48, h: 48 });
       if (!card.inert) regions.push({ id, x, y, w: W_, h: box.h });
       // How far it's pointed at / pressed (motion.js: eased; 0 for a card just to look at).
       const own = card.inert ? { h: 0, p: 0 } : ns.vrMotion.of(ui, id), qm = quickId ? ns.vrMotion.of(ui, quickId) : { h: 0, p: 0 };
@@ -279,36 +306,68 @@
         hoverRing(g, quickR.x, quickR.y, QS, QS, QS / 2, qm.h);
       }
 
-      // Title (2 lines), then the grey lines (each with an optional badge after its text)
+      // A small round picture left of the title (card.avatar, e.g. the channel): the title
+      // and the lines then start after it.
+      const AV = 36, ax = card.avatar ? AV + 12 : 0, X = x + ax, TW = W_ - ax;
+      if (card.avatar) avatar(card.avatar, card.avatarName || card.title, x, y + TH + 10, AV);
+      if (avId) hoverRing(g, x, y + TH + 10, AV, AV, AV / 2, ns.vrMotion.of(ui, avId).h);   // (its button pointed at: ringed)
+      // Title (2 lines), then the grey lines (each with an optional badge after its text, or
+      // a row of small pills: line.pills)
       g.textAlign = 'left'; g.textBaseline = 'top';
       g.fillStyle = P.onSurface; g.font = '500 22px Roboto, Arial, sans-serif';
-      const lines = wrap(g, card.title, W_, 2);
-      lines.forEach((l, i) => g.fillText(l, x, y + TH + 8 + i * 26));
+      const lines = wrap(g, card.title, TW, 2);
+      lines.forEach((l, i) => g.fillText(l, X, y + TH + 8 + i * 26));
       let ty = y + TH + 8 + lines.length * 26 + 2;
       g.fillStyle = P.onSurfaceVariant; g.font = '19px Roboto, Arial, sans-serif';
       // (pointed at: a line that doesn't fit scrolls instead of being cut; see SCROLL above)
       const now = performance.now(), pointed = !card.inert && hv > 0.5, since = pointed ? pointedFor(id, now) : 0;
       for (const line of card.lines || []) {
-        const room = W_ - (line.badge ? 26 : 0), full = String(line.text || ''), overflow = g.measureText(full).width - room;
+        if (line.pills) { drawPillLine(line.pills, X, ty, TW, pointed ? since : null); ty += 25; continue; }
+        const room = TW - (line.badge ? 26 : 0), full = String(line.text || ''), overflow = g.measureText(full).width - room;
         if (pointed && overflow > 0) {
           const off = scrollOffset(overflow, since);
-          g.save(); g.beginPath(); g.rect(x, ty - 4, W_, 30); g.clip();
-          g.fillText(full, x - off, ty);
-          if (line.badge) drawBadge(g, line.badge, x - off + g.measureText(full).width + 14, ns.vrGlyphs.textMiddle(g, ty), 17);
+          g.save(); g.beginPath(); g.rect(X, ty - 4, TW, 30); g.clip();
+          g.fillText(full, X - off, ty);
+          if (line.badge) drawBadge(g, line.badge, X - off + g.measureText(full).width + 14, ns.vrGlyphs.textMiddle(g, ty), 17);
           g.restore();
           g.fillStyle = P.onSurfaceVariant; g.textBaseline = 'top'; g.font = '19px Roboto, Arial, sans-serif';
           lastScroll = now;
         } else {
           const text = wrap(g, full, room, 1)[0] || '';
-          g.fillText(text, x, ty);
+          g.fillText(text, X, ty);
           if (line.badge && text) {
-            drawBadge(g, line.badge, x + g.measureText(text).width + 14, ns.vrGlyphs.textMiddle(g, ty), 17);
+            drawBadge(g, line.badge, X + g.measureText(text).width + 14, ns.vrGlyphs.textMiddle(g, ty), 17);
             g.fillStyle = P.onSurfaceVariant; g.textBaseline = 'top';
           }
         }
         ty += 25;
       }
       hoverRing(g, tile.x, tile.y, tile.w, tile.h, tile.r, hv);
+    }
+
+    // A grey line made of small outlined pills (a card's line.pills: [text], e.g. a stream's
+    // tags) from x, in the line's 25 px, cut at w (the one that doesn't fit shows in part, as
+    // a long line of text is cut). While the card is pointed at (since: ms it has been) and
+    // they don't all fit, they scroll instead, as a long grey line does (scrollOffset).
+    function drawPillLine(pills, x, ty, w, since) {
+      const P = ns.vrTokens.m3, H = 22;
+      g.font = '16px Roboto, Arial, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+      const widths = pills.map(t => g.measureText(String(t)).width + 18);
+      const total = widths.reduce((s, pw) => s + pw, 0) + 6 * Math.max(0, pills.length - 1);
+      const over = total > w, scroll = since != null && over;
+      let px = x;
+      if (over) { g.save(); g.beginPath(); g.rect(x, ty, w, 25); g.clip(); }
+      if (scroll) { px -= scrollOffset(total - w, since); lastScroll = performance.now(); }
+      pills.forEach((t, i) => {
+        const pw = widths[i];
+        if (px < x + w) {                                // (past the cut: not drawn)
+          g.strokeStyle = P.outlineVariant; g.lineWidth = 1.5; roundRect(g, px + 0.75, ty + 1.75, pw - 1.5, H - 1.5, H / 2); g.stroke();
+          g.fillStyle = P.onSurfaceVariant; g.fillText(String(t), px + 9, ty + H / 2 + 2);
+        }
+        px += pw + 6;
+      });
+      if (over) g.restore();
+      g.textBaseline = 'top'; g.font = '19px Roboto, Arial, sans-serif'; g.fillStyle = P.onSurfaceVariant;
     }
 
     return { image, imagesReady, drawImageCover, drawImageContain, avatar, drawCard, scrolling };
@@ -350,6 +409,27 @@
     hoverRing(g, x, y, w, h, r, hv);
   }
 
+  // An M3 chip that opens a dropdown (a sort, a language): outlined like a filter chip, its
+  // label (the current choice) then a ▾ on its right; `open` (its menu showing): tonal.
+  // dropChipWidth(g, label): the width it needs at 22 px.
+  const DROP_ARROW = 30;                                  // room for the ▾
+  const dropChipWidth = (g, label) => chipWidth(g, label, false) + DROP_ARROW;
+  // (icon: a Material Symbols name drawn in the chevron's place, e.g. 'search' for a chip that
+  // opens a search rather than a menu; default the chevron)
+  function dropChip(g, regions, id, x, y, w, h, label, open, ui, icon = 'expand_more') {
+    const T = ns.vrTokens, P = T.m3, r = T.shape.small, { h: hv, p: pv } = ns.vrMotion.of(ui, id);
+    regions.push({ id, x, y, w, h });
+    roundRect(g, x, y, w, h, r);
+    if (open) { g.fillStyle = P.secondaryContainer; g.fill(); }
+    else { g.strokeStyle = P.outlineVariant; g.lineWidth = 2; roundRect(g, x + 1, y + 1, w - 2, h - 2, r); g.stroke(); }
+    const fg = open ? P.onSecondaryContainer : P.onSurfaceVariant;
+    if (pv > 0.01) { g.fillStyle = fg; g.globalAlpha = 0.12 * Math.min(1, pv); roundRect(g, x, y, w, h, r); g.fill(); g.globalAlpha = 1; }
+    g.fillStyle = fg; g.font = T.font('labelLarge', 22); g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillText(label, x + 18, y + h / 2 + 1);
+    ns.vrSymbols.draw(g, icon, x + w - 12 - DROP_ARROW / 2 + 6, y + h / 2, 26, false);
+    hoverRing(g, x, y, w, h, r, hv);
+  }
+
   // The white ring around whatever the laser points at (Material 3 Expressive look, as on
   // the controls panel): 3 px, 5 px outside the rectangle x, y, w, h with corner radius r.
   // amount (0..1, default 1): how far it has faded in (motion.js); nothing drawn at 0.
@@ -360,6 +440,38 @@
     g.strokeStyle = ns.vrTokens.m3.hoverRing; g.lineWidth = 3;
     roundRect(g, x - 5, y - 5, w + 10, h + 10, Math.max(0, r) + 5); g.stroke();
     g.globalAlpha = a0;
+  }
+
+  // A list of choices as bars (a poll's, a prediction's outcomes), from x, y, each w wide:
+  // a rounded bar per choice, filled to its share once results show, yours outlined, its
+  // text on the left and the share (or `right`) on the right. Returns the y after the last.
+  // choices: [{ text, on (yours: outlined, bolder), percent (0-100, null: no results shown),
+  //   color (optional spec, tokens.js resolve: the fill instead of the default grey / tertiary),
+  //   right (optional text instead of the percentage) }]
+  // o: { h (bar height, 44), gap (8), size (text px, 20), base (optional colour: the unfilled bar's
+  //   colour, e.g. on a raised tile), idOf(k) -> a region id (clickable)
+  //   or null, region(id, x, y, w, h) (adds a clickable area) }
+  function choiceBars(g, x, y, w, choices, o, ui) {
+    const T = ns.vrTokens, P = T.m3, PA = T.m3Alpha;
+    const h = o.h || 44, gap = o.gap != null ? o.gap : 8, size = o.size || 20;
+    choices.forEach((choice, k) => {
+      const id = o.idOf ? o.idOf(k) : null, on = !!choice.on, shown = choice.percent != null;
+      if (id && o.region) o.region(id, x, y, w, h);
+      const hot = !!id && (ui.hover === id || ui.pressed === id);
+      g.save(); roundRect(g, x, y, w, h, 10); g.clip();
+      g.fillStyle = hot ? P.surfaceContainerHighest : o.base || P.surfaceContainerHigh; g.fillRect(x, y, w, h);
+      if (shown) { g.fillStyle = choice.color ? T.resolve(choice.color) : on ? PA('tertiary', 0.45) : PA('onSurface', 0.16); g.fillRect(x, y, w * Math.min(100, choice.percent) / 100, h); }
+      g.restore();
+      if (on) { g.strokeStyle = P.tertiary; g.lineWidth = 2; roundRect(g, x + 1, y + 1, w - 2, h - 2, 9); g.stroke(); }
+      if (id && ui.hover === id) hoverRing(g, x, y, w, h, 10);
+      g.fillStyle = P.onSurface; g.font = `${on ? '500 ' : ''}${size}px ${FONT}`; g.textBaseline = 'middle';
+      const pct = choice.right != null ? choice.right : shown ? `${Math.round(choice.percent)}%` : '';
+      g.fillText(wrap(g, choice.text, w - 32 - (pct ? 70 : 0), 1)[0] || '', x + 16, y + h / 2);
+      if (pct) { g.textAlign = 'right'; g.fillText(pct, x + w - 16, y + h / 2); g.textAlign = 'left'; }
+      g.textBaseline = 'top';
+      y += h + gap;
+    });
+    return y;
   }
 
   // An M3 button: a full-round pill x, y (top-left), w, h with an optional icon
@@ -556,5 +668,5 @@
     return best;
   }
 
-  ns.vrKit = { FONT, fitFont, roundRect, wrap, parseClock, viewsText, agoText, registerBadge, drawBadge, cardHeight, createCardKit, buttonFill, hoverArea, hoverRing, button, chip, chipWidth, drawTabs, headerTabs, createStrip, regionAt, TARGET };
+  ns.vrKit = { FONT, fitFont, roundRect, wrap, parseClock, viewsText, agoText, registerBadge, drawBadge, cardHeight, createCardKit, buttonFill, hoverArea, hoverRing, choiceBars, button, chip, chipWidth, dropChip, dropChipWidth, drawTabs, headerTabs, createStrip, regionAt, TARGET };
 })(globalThis.__streamxr = globalThis.__streamxr || {});

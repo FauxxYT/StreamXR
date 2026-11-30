@@ -100,7 +100,7 @@
       if (tb && tb[key] != null) { text = tb[key]; from = id; break; }
     }
     if (text == null) {
-      if (!warned.has(key)) { warned.add(key); console.warn(`[streamxr] no text for "${key}"`); }
+      if (!warned.has(key)) { warned.add(key); (ns.log || console).warn(`[streamxr] no text for "${key}"`); }   // (log.js where loaded)
       return key;
     }
     if (typeof text === 'object') text = text[pluralOf(from, vars && vars.n)] ?? text.other ?? '';

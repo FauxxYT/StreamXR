@@ -101,6 +101,19 @@ published; what matters from them is in this file and docs/youtube.md).
 - [x] **Add to queue** (0.100.0 to 0.101.7, works in the headset: a button on cards, a Queue tab in Up Next with Clear and Save (to a new or existing playlist); desktop: for everyone, not Premium): queue a video from a card and
   play the queue in order. Find out first how the page's queue can be driven.
 
+- [x] **Emoji button beside the live chat field** (1.0.3, works in the headset; 1.0.4: the
+  stick turns the emoji pages, and tapping the field goes back to the letters, both work;
+  small; the maintainer, 2026-11-10, with
+  the Twitch shell work, docs/twitch.md S7): a button between the chat field and Send that
+  opens the VR keyboard straight on its emoji page (the channel's member emojis first, as
+  now). A generic option of the Info style's chat field (`input.emojiButton`), shared with
+  Twitch.
+- [x] **Live chat polls** (1.0.46-1.0.49, works: shown at once, voting signed in, your vote marked, a voted poll kept; the maintainer, 2026-11-10, with the Twitch shell work,
+  docs/twitch.md S4): a poll a streamer runs in YouTube's live chat, shown as live bars above
+  the chat (the generic pinned-cards area, the same bars as community posts). **Audit
+  YouTube's live chat polls first** (how they arrive in the chat data, their updates and
+  results, whether voting is possible; add the findings to docs/youtube.md, "Live chat").
+
 ## Medium: new panels with scrolling or long text
 
 - [x] ~~**Captions**~~ DONE (v0.77.0: a Captions button and menu (Off + tracks) on the controls

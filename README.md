@@ -1,8 +1,8 @@
 # 🥽 StreamXR
-**YouTube, all around you.** StreamXR turns YouTube in your desktop browser into a full VR
-experience: 360° and VR180 videos wrap around you, regular videos play on a giant cinema
-screen, and you can browse, search, subscribe, like, save and comment without ever
-taking your headset off. 🎬✨
+**YouTube and Twitch, all around you.** StreamXR turns YouTube and Twitch in your desktop
+browser into a full VR experience: 360° and VR180 videos wrap around you, regular videos and
+live streams play on a giant cinema screen, and you can browse, search, chat, subscribe,
+follow, like, save and comment without ever taking your headset off. 🎬✨
 
 ### 👉 [Add it to Chrome](https://chromewebstore.google.com/detail/streamxr/oddgidbdfeehaldomogopedpogcdomnd) · [Get started in a minute](#-get-started-in-a-minute) 👈
 
@@ -10,12 +10,12 @@ taking your headset off. 🎬✨
 
 **Works with:** 🥽 the Valve Steam Frame on its own (its Chromium browser), or 🖥️ Windows + 🌐 Chrome + 🎮 SteamVR with the Steam Frame, Meta Quest 2,
 Pimax Crystal Light and likely other SteamVR headsets ([full requirements](#-what-you-need))<br>
-**Jump to:** [Install](#-get-started-in-a-minute) · [What's new](#-whats-new-in-v100) ·
+**Jump to:** [Install](#-get-started-in-a-minute) · [What's new](#-whats-new-in-v200) ·
 [What you get](#-what-you-get) · [Controls](#-controls) ·
 [Quick troubleshooting](#-quick-troubleshooting) · [Your privacy](#-your-privacy) ·
 [Roadmap](#-roadmap) · [How you can help](#-how-you-can-help)
 
-> **Version 1.0, now on the [Chrome Web Store](https://chromewebstore.google.com/detail/streamxr/oddgidbdfeehaldomogopedpogcdomnd)!**
+> **Version 2.0: Twitch is here!** 🟣 On the [Chrome Web Store](https://chromewebstore.google.com/detail/streamxr/oddgidbdfeehaldomogopedpogcdomnd).
 > Free and open source, forever. It works every day; it's still growing fast, and your
 > feedback shapes what comes next.
 >
@@ -54,6 +54,9 @@ Two ways to run it:
 6. **Watch!** On YouTube, click the 🥽 **VR button** (in the top bar next to **+ Create**, or in
    a video's player), then **Enter VR**. The first time, Chrome asks to use virtual reality
    devices: choose **Allow while visiting the site**. That's it! 🍿
+7. **Twitch too? Turn it on once:** click StreamXR's button in the toolbar → **Turn on Twitch**
+   → **Allow**. Then on Twitch, click the 🥽 **VR button** (in the top bar, or in the
+   player) → **Enter VR**. ([Why it asks](#-your-privacy).)
 
 No video playing yet? No problem: you'll see YouTube's logo on the big screen; pick
 something from **Explore**, **You** or **Search** right inside VR.
@@ -62,7 +65,7 @@ something from **Explore**, **You** or **Search** right inside VR.
 ([what it is and how](#-skipping-ads)); YouTube Premium members don't need it.
 
 **Updates are automatic:** Chrome installs new versions by itself. After an update, reload
-your YouTube tab (an open tab keeps the old version until it's reloaded).
+your YouTube or Twitch tab (an open tab keeps the old version until it's reloaded).
 
 **Installed a downloaded copy before?** Remove it first: in `chrome://extensions`, click
 **Remove** on the old StreamXR, then install it from the Web Store. Your settings stay (they're
@@ -85,12 +88,13 @@ Frame's **System** settings, under **Beta Participation**, set **System Update C
    click **Add to Chrome**, then **Add extension**.
 3. **Watch!** On YouTube, click the 🥽 **VR button** (in the top bar next to **+ Create**, or in
    a video's player), then **Enter VR**. It can take a second or two. The first time, choose
-   **Allow while visiting the site**. 🍿
+   **Allow while visiting the site**. 🍿 For **Twitch**, turn it on once first: StreamXR's
+   button in Chromium's toolbar → **Turn on Twitch** → **Allow**.
 4. **Make the text sharp** (recommended): while you're in VR, press the **Steam button** to open
    Chromium's **VR video settings**, and set the **per-eye resolution** to the highest value
    (**3408**). The default makes text look blurry.
 
-**Updates are automatic.** After one, reload your YouTube tab. Your settings stay.
+**Updates are automatic.** After one, reload your YouTube or Twitch tab. Your settings stay.
 
 **Installed it from the terminal before?** Remove that copy first: in `chrome://extensions`,
 click **Remove** on the old StreamXR, then add it from the Web Store. You can delete the
@@ -119,26 +123,29 @@ Stuck? See [Quick troubleshooting](#-quick-troubleshooting).
 | 🌐 **Browser** | **Google Chrome** on a PC<br>**Chromium 157+** on the Steam Frame | Tested. On the Frame: SteamOS 0.5.7 or later. Other Chromium browsers (Edge, Brave) should work but haven't been tried. Firefox can't yet: desktop Firefox has no WebXR (a 🦊 Firefox version will come once it does). |
 | 🥽 **Headset** | **Valve Steam Frame**<br>**Meta Quest 2** (reported by [u/TehSuperFruitSnack](https://www.reddit.com/user/TehSuperFruitSnack))<br>**Pimax Crystal Light** (reported by [u/Livid-Escape-4820](https://www.reddit.com/user/Livid-Escape-4820)) | **Steam Frame:** tested and tuned for it, controller models and all, either streamed from your PC or right in the Frame's own Chromium browser (no PC).<br>**Quest 2:** reported working through SteamVR, 8K videos included. Its controllers show as Steam Frame models.<br>**Pimax Crystal Light:** reported working through SteamVR.<br>Other SteamVR headsets may well work too; their buttons may be mapped differently ([help add yours](#-adding-a-headset)). |
 | 🎮 **VR software** | **SteamVR** (on a PC) | Running **before** you open Chrome, and set as your OpenXR runtime. To use the Steam Frame from a PC, stream it with **Stream VR without game** ([how](#on-a-pc)). Nothing extra on the Frame's own browser. |
-| 📺 **Site** | **YouTube** | Signed in or out. With YouTube Premium, even better (no ads). |
-| 🧩 **Optional** | **Skip Helper** | A tiny second extension that lets you skip ads from inside VR ([why it's separate](#-skipping-ads)). |
+| 📺 **Sites** | **YouTube**<br>**Twitch** (turn it on once) | Signed in or out. With YouTube Premium, even better (no ads). Twitch is off until you turn it on from StreamXR's toolbar button ([how](#on-a-pc)). |
+| 🧩 **Optional** | **Skip Helper** | A tiny second extension that lets you skip YouTube ads from inside VR ([why it's separate](#-skipping-ads)). |
 
-## ✨ What's new in v1.0.0
+## ✨ What's new in v2.0.0
 
-- 🏪 **StreamXR is on the Chrome Web Store!** [Add it to Chrome](https://chromewebstore.google.com/detail/streamxr/oddgidbdfeehaldomogopedpogcdomnd)
-  in one click, and updates arrive by themselves. No more downloading new versions by hand.
-- 🌐 **Choose your language outside VR too:** a language picker in the VR button's popup, the
-  toolbar popup and the StreamXR Dashboard, so the popups never get stuck in a language you
-  can't read.
-- 🗣️ **Views and dates in your language:** "1.2M views · 3 days ago" on every card, the
-  controls panel and the Description panel now follows StreamXR's language, not YouTube's.
-  Spanish now says "En vivo" and "vistas", as YouTube does in Latin America.
-- 📜 **Long card lines scroll:** point at a card whose line is cut off, and it slides to show
-  the rest.
-- 🔒 **A privacy policy of its own:** [PRIVACY.md](PRIVACY.md) (StreamXR still collects
-  nothing).
+- 🟣 **Twitch in VR!** Live streams, videos and clips on the cinema screen, with everything
+  around them ([the full tour](#-twitch)):
+  - 💬 **The chat** beside the stream, with badges, **animated emotes**, cheers and GIFs; type
+    on the VR keyboard, and pick the text size.
+  - 📊 **Polls, predictions, hype trains and goals** as cards above the chat, which fold into
+    small pills; the channel's **top supporters** along the top.
+  - 🪙 **Channel points:** your balance, the bonus chest to claim, and rewards to redeem.
+  - 🧭 **Browse** categories and tags, **Search**, your **Following** list, and every
+    channel's videos, clips and About; **follow or unfollow** any channel.
+  - 🔔 A note floats up when a channel you follow **goes live**.
+- 🔐 **Twitch is yours to turn on:** click StreamXR's toolbar button → **Turn on Twitch**.
+  Updating doesn't ask for anything new, and only people who want Twitch ever see its prompt.
+- 🗳️ **YouTube live polls:** vote right from the card above the live chat.
+- 😀 **Emoji, faster:** an emoji button beside the chat field, and the stick turns the
+  keyboard's emoji pages.
 
-Missed **v0.103.0**? It brought StreamXR right onto the Steam Frame (no PC needed), passthrough
-to see your room, and sharper panel text: see the [changelog](CHANGELOG.md#01030).
+Missed **v1.0.0**? StreamXR arrived on the Chrome Web Store, with a language picker outside VR
+and views and dates in your language: see the [changelog](CHANGELOG.md#100).
 
 ## 🌟 What you get
 ### 🎥 Every kind of video, the way it was meant to be seen
@@ -189,6 +196,24 @@ glassy toolbars on each side:
   channel's member emojis); see your **XP** and the **Top fans**. Every side can be moved
   by the grab bar beside its toolbar.
 
+### 🟣 Twitch
+The same VR interface, built around Twitch (turn it on once from StreamXR's toolbar button):
+- 📺 **Live streams, videos and clips** on the cinema screen; ads show in VR, then your stream
+  comes right back. The controls panel has the live viewer count, a red **LIVE** chip, quality,
+  volume and **Follow**.
+- 💬 **The chat** opens beside the stream: badges, replies, **animated emotes**, cheers and
+  GIFs (switch the animations off, or set their frame rate, in Settings → Chat), the chat's
+  rules and slow mode. Type on the VR keyboard, and choose the **text size**.
+- 📊 **Polls, predictions, hype trains and goals** show as cards above the chat; each folds
+  into a small pill so the chat keeps its room. The channel's **top supporters** run along the
+  top.
+- 🪙 **Channel points:** your balance, the **bonus chest** to claim (a note pops up when it's
+  ready), and the channel's rewards to redeem.
+- ⬅️ **About** the channel and its **Channel** page (videos, clips and more, with "load more");
+  ➡️ **More like this**, **Browse** (categories with all their tags, live channels, tag search)
+  and **Following**. 🔎 **Search** above the stream. Follow or unfollow any channel, and get a
+  note when one you follow **goes live**.
+
 ### 🎨 Make it yours (Settings)
 - Looks: **YouTube** or **Material 3** colors, **glass** panels with an adjustable tint, the
   **panel size**, the **text sharpness**, and **Passthrough** (your room around the video, how
@@ -206,15 +231,15 @@ A page of StreamXR's own, before any site is open: click StreamXR's button in Ch
 - **Your headset:** whether it's ready, and **Quick troubleshooting** when it isn't.
 - **Test VR:** StreamXR's VR interface with nothing playing, to check your setup without any
   site.
-- **Sites:** open YouTube from here; more sites are coming.
+- **Sites:** open YouTube or Twitch from here, turn Twitch on or off; more sites are coming.
 
 ### 🌍 Speaks your language
 StreamXR's own words (buttons, menus, settings, the popup) come in **English** 🇺🇸 and
 **Español** 🇪🇸, and it picks your browser's language by default (you can switch in
 Settings → Language in VR, or with 🌐 in the VR button's popup, the toolbar popup and the
 Dashboard). Video cards' views and dates ("1.2M views · 3 days ago") follow it too. Everything
-else YouTube itself writes (titles, descriptions, comments)
-already arrives in your YouTube language.
+else the site itself writes (titles, descriptions, comments, chat)
+already arrives in your language on that site.
 
 **Adding your language is easy, no coding needed:** open a **Translation** issue on GitHub,
 copy the English word lists (three small files) into its boxes, translate the right-hand side
@@ -231,7 +256,7 @@ shows in English, so even a partial translation works. More tips in
 | B (right) | swap the controls panel for the keyboard (same place), and back: click its keys with the laser to type into a text box (Search, a comment); the bar under it moves it (and the controls panel with it), its bottom corners resize it |
 | Left D-pad | show / hide the panels |
 | Grip | recenter, or grab (its icon turns into a hand when it will grab): the bar under the panel moves it (the bar beside a side's toolbar moves that whole side; recentering keeps what you moved, unless you turn on Settings → Safe zone → "Recenter resets panels", and holding the right stick for 3 s puts it all back); on the cinema screen the corner arcs resize it and the bar under it moves it (remembered) |
-| Stick left / right | ±10 s. On a panel with page arrows: previous / next page (the stick's icon changes to ◀▯▶) |
+| Stick left / right | ±10 s. On a panel with page arrows, or the keyboard's emoji pages: previous / next page (the stick's icon changes to ◀▯▶) |
 | Stick up / down | on a scrolling area (Description, Transcript, Comments, a long menu): scroll (icon ▲≡▼) |
 | Right stick click, held 3 s | reset all settings to their defaults and recenter (the stick's icon counts down 3-2-1 with a ring; let go to cancel) |
 
@@ -259,7 +284,7 @@ setup without any site.
 | 🛠️ **SteamVR says it's already the OpenXR runtime, but nothing finds the headset** (the WebXR samples too) | SteamVR's registration as the runtime can be broken even while its settings say it's set (often after other VR software was installed and removed). **Reinstall SteamVR**: in Steam's Library, right-click **SteamVR → Manage → Uninstall**, then install it again, and say **yes** when it asks to become the OpenXR runtime. Then quit Chrome fully and open it again. (Found with [u/Timtronic125](https://www.reddit.com/user/Timtronic125).) |
 | 🪟 **"Another tab is already in VR"** | Chrome allows one VR session at a time. The popup names the tab that's in VR: click **Exit VR there**, then Enter VR again. |
 | ⚠️ **"Couldn't start VR: InvalidStateError…"** | The headset was found but SteamVR wouldn't start a session. Close any other browser or app that's in VR, check the headset for a SteamVR prompt or error, then restart SteamVR and try again. |
-| 🔍 **No VR button on YouTube** | Make sure StreamXR is turned on in `chrome://extensions`, then reload the YouTube tab. |
+| 🔍 **No VR button on YouTube or Twitch** | Make sure StreamXR is turned on in `chrome://extensions`, then reload the tab. **On Twitch**, turn it on first: StreamXR's toolbar button → **Turn on Twitch** → **Allow**, then reload Twitch tabs that were already open. |
 | 🔄 **Just updated StreamXR and nothing changed** | Reload your YouTube tab too: an open tab keeps the old version until it's reloaded. |
 | 🌀 **A video looks stretched, doubled or split into squares** | Pick another format in the popup before entering VR, or with the **Format** button on the controls panel. |
 | 🎯 **The laser feels jittery** | Settings → **Laser** → turn up the steadiness. |
@@ -311,19 +336,23 @@ button you asked for. The main extension only ever needs access to youtube.com. 
 
 ## 🔒 Your privacy
 
-StreamXR only talks to the sites it supports (today that's just YouTube), as you, the same way
-their own websites do. That's it.
+StreamXR only talks to the sites it supports (YouTube, and Twitch if you turn it on), as you,
+the same way their own websites do. That's it.
 
-- **Only the supported sites:** today that's one permission, `www.youtube.com`. Each new site
-  (like Twitch, on the roadmap) adds just that site. No access to other sites, your tabs or
+- **Only the supported sites:** `www.youtube.com` when you install it. **Twitch is opt-in:**
+  StreamXR has no access to `www.twitch.tv` until you press **Turn on Twitch** and Chrome asks
+  you; **Turn off** on the Dashboard takes it back. No access to other sites, your tabs or
   your history.
+- **Why it asks for `scripting`:** to load StreamXR's own Twitch scripts (packaged with it,
+  nothing downloaded) only once you've turned Twitch on. It shows no warning of its own.
 - **No servers, no analytics, no tracking.** I don't collect anything, and there's nowhere for
   it to go.
 - **Your settings stay in your browser.**
 - **The StreamXR Dashboard and the toolbar popup** run on your PC: they check your headset
   right there, and show each site's own icon, loaded from that site. A small background script
-  only opens the Dashboard once after you install StreamXR, opens sites when you pick them, and
-  finds which StreamXR tab is in VR when another one wants to start. No new permissions.
+  only opens the Dashboard once after you install StreamXR, opens sites when you pick them,
+  loads Twitch's scripts while Twitch is on, and finds which StreamXR tab is in VR when another
+  one wants to start.
 - **Copy details** (in the VR button's menu) copies troubleshooting info to your clipboard only
   when you click it, so you can paste it into a bug report if you want to: your browser and
   operating system versions, your graphics cards, whether a headset is found, headset and
@@ -347,6 +376,11 @@ what bugs you most):
 - **B, X and Y act as one button.** Chrome reports the Steam Frame controllers as Oculus
   Touch controllers, so those three arrive as the same button
   ([more](#-controls)).
+- **VR takes 5 to 7 seconds to appear from a PC on the SteamVR beta (2.19.5).** Streaming to
+  the Steam Frame from a PC, VR shows up a few seconds after **Enter VR** on SteamVR's beta;
+  on the stable SteamVR (2.18.4), and in the Frame's own browser, it's nearly instant. It's on
+  SteamVR's side, not StreamXR's: just wait a moment, or go back to the stable SteamVR (Steam →
+  Library → right-click **SteamVR** → **Properties** → **Betas** → **None**).
 - **No controller vibration.** Chrome doesn't give the Steam Frame controllers a way to
   vibrate yet, so Settings → Appearance → Vibration is greyed out.
 - **Only Steam Frame controller models.** Other controllers are drawn as Steam Frame
@@ -382,11 +416,18 @@ what bugs you most):
 - A channel's **Featured** tab only shows for channels you subscribe to when the creator
   picked a video for returning subscribers (that's YouTube's behavior).
 
+**🟣 Twitch**
+- **Twitch changes often** (a new version of its site every few days), so a panel can break
+  for a while until StreamXR catches up.
+- **Not seen in VR yet:** voting in a Twitch poll or prediction, a raid, a moderator deleting
+  messages, and drops. They're built; if one misbehaves, please report it.
+- **Turned Twitch on with a Twitch tab already open?** Reload that tab.
+
 **🌐 Browsers**
 - **Firefox can't run it yet:** desktop Firefox has no WebXR (the web's VR support). The code is
   already written to port, so a 🦊 **Firefox version will come** as soon as Firefox supports
   it ([you can help](#-how-you-can-help)). Edge and Brave are untested.
-- **After updating StreamXR, reload your YouTube tab:** an open tab keeps the old version.
+- **After updating StreamXR, reload your YouTube or Twitch tab:** an open tab keeps the old version.
 
 The developer's list, with the technical details, is in
 [docs/known-issues.md](docs/known-issues.md).
@@ -397,7 +438,7 @@ First, try the [Quick troubleshooting](#-quick-troubleshooting) table, and check
 [Known issues](#-known-issues) (it may already be on the list). Still broken? Please
 open an issue! 🙏
 
-StreamXR reads YouTube's own page and data to build its VR panels. When YouTube changes its
+StreamXR reads each site's own page and data to build its VR panels. When YouTube or Twitch changes its
 site (it does, often!), a feature can break for a while until StreamXR catches up. 🛠️ Some
 panels also expect English YouTube today, so a few labels may be missing in other languages.
 
@@ -411,7 +452,7 @@ Each form asks for exactly what's needed to fix your kind of problem:
 | 🌀 **Video looks wrong in VR** | A video plays but looks stretched, doubled, split into squares, upside down or black. |
 | 🥽 **Headset / controller compatibility** | It doesn't work right with your headset or controllers. |
 | 💡 **New feature request** | You'd love StreamXR to do something it doesn't yet. |
-| 🌐 **Support for another site** | You'd like StreamXR on Twitch or another video site. |
+| 🌐 **Support for another site** | You'd like StreamXR on another video site. |
 | 📝 **Documentation problem** | Something in this README or the docs is wrong, unclear or missing. |
 | ❓ **Question or setup help** | You can't get it running, or you're not sure how something works. |
 | ♿ **Accessibility or comfort** | Something in VR is hard to see, reach, press or sit through comfortably. |
@@ -440,7 +481,8 @@ No dates, just what I'll work on next, in this order:
 7. ✅ **Chrome Web Store release, StreamXR 1.0:** done (v1.0.0): install StreamXR in one click
    from the [Chrome Web Store](https://chromewebstore.google.com/detail/streamxr/oddgidbdfeehaldomogopedpogcdomnd)
    and get updates automatically. Still free, of course.
-8. 🟣 **Twitch.tv support:** the first site after YouTube.
+8. ✅ **Twitch.tv support:** done (v2.0.0): live streams, chat, channel points and browsing
+   in VR, the first site after YouTube.
 9. 🪼 **Jellyfin** and 🟠 **Plex support:** your own media server's movies and shows in VR, on the
    cinema screen. Your own files aren't copy-protected, so they will be able to play.
 10. 🎵 **Music streaming**, starting with **Spotify:** listen while you're in VR, with the player's
@@ -506,8 +548,8 @@ It started life as "YouTube VR for SteamVR", then briefly "StreamVR" (a little *
 Valve's SteamVR 😅). The name it has now says what it's meant to become:
 
 - 📺 **Stream, not just YouTube.** Thanks to the [three-layer design](#-built-to-grow-three-layers),
-  StreamXR isn't tied to one website: YouTube is simply the first site plugged into it, with
-  Twitch and others to follow.
+  StreamXR isn't tied to one website: YouTube was simply the first site plugged into it,
+  Twitch is the second, and others will follow.
 - 🥽 **XR, not just VR.** **XR** ("extended reality") is the umbrella for both **VR** (virtual
   reality, a whole world around you) and **AR** (augmented reality: your real room, with
   things floating in it). I want StreamXR to work on **AR glasses and passthrough devices**
@@ -589,7 +631,7 @@ You don't have to write code to make StreamXR better:
   paste it into a **Translation** issue, no coding needed ([how](#-speaks-your-language)).
 - 💡 **Suggest and vote:** ask for what you'd love to see with the **New feature request**
   form, and 👍 the issues you care about most so I know what to build first.
-- 📺 **Help add a site:** know Twitch (or another streaming site) well? Share what you know in a
+- 📺 **Help add a site:** know another streaming site well? Share what you know in a
   **Support for another site** issue: the [three-layer
   design](#-built-to-grow-three-layers) means a site is just a provider.
 - ⏸️ **Pull requests are paused for now:** while I focus on bug fixes and the roadmap, I'm
@@ -624,7 +666,7 @@ Everything below is about how StreamXR is built. You don't need any of it to use
 
 ## 🧱 Built to grow: three layers
 
-StreamXR isn't a YouTube hack; it's a small VR platform with YouTube plugged into it. It's
+StreamXR isn't a YouTube hack; it's a small VR platform with YouTube and Twitch plugged into it. It's
 built in three layers, each with one job:
 
 1. 🥽 **The core** (`src/core/`): the VR interface itself. Panels, toolbars, lasers,
@@ -632,7 +674,7 @@ built in three layers, each with one job:
 2. 🎬 **StreamXR** (`src/streamxr/`): the video player on top of it. The cinema screen, the
    360° / VR180 sphere, formats, captions, the "Watch in VR" popup. It knows about video,
    but still nothing about any particular website.
-3. 📺 **Sites** (`src/sites/youtube/`): everything about one website, behind a single
+3. 📺 **Sites** (`src/sites/youtube/`, `src/sites/twitch/`): everything about one website, behind a single
    **provider**. The provider tells the player where the video is and what's playing, and
    fills the panels with the site's content (videos, comments, channels) using five
    standard panel styles.
@@ -640,7 +682,7 @@ built in three layers, each with one job:
 So **adding a new site doesn't mean touching the VR code at all**: you add one folder with a
 provider that answers the same questions YouTube's does ("where's the video?", "what's on
 the Home page?", "subscribe to this channel"), register it, and the whole VR interface
-lights up for it. That's what puts Twitch.tv on the [roadmap](#-roadmap). The full tour
+lights up for it. That's how Twitch arrived in v2.0.0. The full tour
 is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 **Building with AI agents?** 🤖 Fork away! The repo comes with a preconfigured
@@ -652,7 +694,7 @@ start contributing right away.
 
 A reusable VR **shell** in two parts, the **core** (`src/core/`: the VR interface) and
 **StreamXR** (`src/streamxr/`: the video player on it), plus one folder per supported
-**site** (`src/sites/youtube/`). The shell never names a site; each site registers itself
+**site** (`src/sites/youtube/`, `src/sites/twitch/`). The shell never names a site; each site registers itself
 and plugs in through its **provider** (a middle layer), its panels (built on five standard
 styles) and its page buttons. No build step and no ES modules: plain scripts loaded in
 order by `manifest.json` (one vendored library, Google's Material Color Utilities, in
@@ -662,6 +704,7 @@ order by `manifest.json` (one vendored library, Google's Material Color Utilitie
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | how the code is built, the folder map, where to make common changes, adding a site, gotchas |
 | [docs/youtube.md](docs/youtube.md) | the YouTube modules, and what's been learned about YouTube's data, player, ads, live streams, playlists and comments |
+| [docs/twitch.md](docs/twitch.md) | the Twitch modules, and what's been learned about Twitch's pages, data, player, chat and channel points |
 | [docs/hardware.md](docs/hardware.md) | the Steam Frame and its controllers as Chrome sees them |
 | [docs/design-choices.md](docs/design-choices.md) | how the interface is meant to look and behave (agree changes first) |
 | [docs/known-issues.md](docs/known-issues.md) | what's unverified, quirky, or tried and dropped |
@@ -788,6 +831,6 @@ paid features, or ads. To use the code commercially, remove `models.js` (or repl
 your own models). For commercial use of Valve's CAD, contact Valve
 (steamframecompatible at valvesoftware com).
 
-Not affiliated with, endorsed by, or sponsored by Valve Corporation or YouTube/Google.
+Not affiliated with, endorsed by, or sponsored by Valve Corporation, YouTube/Google or Twitch.
 Steam, SteamVR and Steam Frame are trademarks of Valve Corporation; YouTube is a trademark
-of Google LLC.
+of Google LLC; Twitch is a trademark of Twitch Interactive, Inc.

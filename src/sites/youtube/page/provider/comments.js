@@ -112,7 +112,7 @@
       if (s.loading || s.pager.done || s.pages >= SUB_PAGES) return;
       const my = gen;
       s.loading = true; bump();
-      s.pager.next().catch(err => console.warn('[streamxr] replies to a reply unavailable:', err && err.message || err))
+      s.pager.next().catch(err => ns.log.warn('[streamxr] replies to a reply unavailable:', err && err.message || err))
         .finally(() => { if (my !== gen) return; s.loading = false; s.pages++; bump(); nextSub(s); });
     }
     // The comment at "<i>" (a thread) or "<i>.<j>" (its reply j), or null.
@@ -136,8 +136,8 @@
       const what = button === 'like' ? (on ? 'like' : 'unlike') : (on ? 'dislike' : 'undislike');
       rated.set(c.id, on ? (button === 'like' ? 'liked' : 'disliked') : 'none'); bump();
       Promise.resolve(actions.rateComment(c, what)).then(res => {
-        if (!(res && res.ok)) { rated.set(c.id, before); bump(); console.warn('[streamxr] comment rating failed:', res && res.error); }
-      }, err => { rated.set(c.id, before); bump(); console.warn('[streamxr] comment rating failed:', err); });
+        if (!(res && res.ok)) { rated.set(c.id, before); bump(); ns.log.warn('[streamxr] comment rating failed:', res && res.error); }
+      }, err => { rated.set(c.id, before); bump(); ns.log.warn('[streamxr] comment rating failed:', err); });
     }
 
     // Start the list over (new video or new sort) and load its first page.
@@ -167,7 +167,7 @@
       if (!r || r.loading || r.pager.done) return;
       const my = gen;
       r.loading = true; bump();
-      r.pager.next().catch(err => console.warn('[streamxr] replies unavailable:', err && err.message || err))
+      r.pager.next().catch(err => ns.log.warn('[streamxr] replies unavailable:', err && err.message || err))
         .finally(() => { if (my === gen) { r.loading = false; bump(); } });
     }
 
@@ -239,13 +239,13 @@
       if (!ed || !text || sending) return Promise.resolve(false);
       sending = true; sendError = ''; bump();
       return Promise.resolve(actions.editComment(ed.target, text)).then(res => {
-        if (!(res && res.ok)) { sendError = tr('yt.comments.saveFailed'); console.warn('[streamxr] comment not edited:', res && res.error); return false; }
+        if (!(res && res.ok)) { sendError = tr('yt.comments.saveFailed'); ns.log.warn('[streamxr] comment not edited:', res && res.error); return false; }
         if (videoId !== forVideo) return true;
         edited.set(ed.target.id, { text: (res.comment && res.comment.text) || text, published: res.comment && res.comment.published });
         if (editing === ed) editing = null;
         if (draft.trim() === text) draft = '';
         return true;
-      }, err => { sendError = tr('yt.comments.saveFailed'); console.warn('[streamxr] comment not edited:', err && err.message || err); return false; })
+      }, err => { sendError = tr('yt.comments.saveFailed'); ns.log.warn('[streamxr] comment not edited:', err && err.message || err); return false; })
         .finally(() => { sending = false; bump(); });
     }
     const deleteQuestion = spot => {
@@ -258,7 +258,7 @@
       const c = at(spot), forVideo = videoId;
       if (!c || !c.own || !c.own.deleteAction || !actions.deleteComment) return Promise.resolve(false);
       return Promise.resolve(actions.deleteComment(c)).then(res => {
-        if (!(res && res.ok)) { console.warn('[streamxr] comment not deleted:', res && res.error); return false; }
+        if (!(res && res.ok)) { ns.log.warn('[streamxr] comment not deleted:', res && res.error); return false; }
         if (videoId !== forVideo) return true;
         if (!String(spot).includes('.')) {
           const i = Number(spot);
@@ -269,7 +269,7 @@
         if (replying && replying.target.id === c.id) { replying = null; draft = ''; }
         bump();
         return true;
-      }, err => { console.warn('[streamxr] comment not deleted:', err && err.message || err); return false; });
+      }, err => { ns.log.warn('[streamxr] comment not deleted:', err && err.message || err); return false; });
     }
 
     function post() {
@@ -279,7 +279,7 @@
       if (!box || !text || sending) return Promise.resolve(false);
       sending = true; sendError = ''; bump();
       return Promise.resolve(actions.sendComment(box, text)).then(res => {
-        if (!(res && res.ok)) { sendError = tr('yt.comments.postFailed'); console.warn('[streamxr] comment not posted:', res && res.error); return false; }
+        if (!(res && res.ok)) { sendError = tr('yt.comments.postFailed'); ns.log.warn('[streamxr] comment not posted:', res && res.error); return false; }
         if (videoId !== forVideo) return true;                          // (another video since: posted, not shown here)
         // Shown at the top at once; the threads below move down one, their opened replies with them.
         posted.unshift(res.comment || { id: `local:${Date.now()}`, text, author: tr('yt.comments.you'), authorAvatar: box.avatar || '',
@@ -287,7 +287,7 @@
         replies = new Map([...replies].map(([k, v]) => [k + 1, v]));
         if (draft.trim() === text) draft = '';
         return true;
-      }, err => { sendError = tr('yt.comments.postFailed'); console.warn('[streamxr] comment not posted:', err && err.message || err); return false; })
+      }, err => { sendError = tr('yt.comments.postFailed'); ns.log.warn('[streamxr] comment not posted:', err && err.message || err); return false; })
         .finally(() => { sending = false; bump(); });
     }
     // Post the draft as a reply; it shows first under its comment, with that thread's replies opened.
@@ -296,7 +296,7 @@
       if (!rp || !text || sending) return Promise.resolve(false);
       sending = true; sendError = ''; bump();
       return Promise.resolve(actions.sendReply(rp.target, text)).then(res => {
-        if (!(res && res.ok)) { sendError = tr('yt.comments.postFailed'); console.warn('[streamxr] reply not posted:', res && res.error); return false; }
+        if (!(res && res.ok)) { sendError = tr('yt.comments.postFailed'); ns.log.warn('[streamxr] reply not posted:', res && res.error); return false; }
         if (videoId !== forVideo) return true;
         const list = rp.parentId ? addedSub : added, key = rp.parentId || rp.threadId;
         const mine = list.get(key) || [];
@@ -309,7 +309,7 @@
         if (replying === rp) replying = null;
         if (draft.trim() === text) draft = '';
         return true;
-      }, err => { sendError = tr('yt.comments.postFailed'); console.warn('[streamxr] reply not posted:', err && err.message || err); return false; })
+      }, err => { sendError = tr('yt.comments.postFailed'); ns.log.warn('[streamxr] reply not posted:', err && err.message || err); return false; })
         .finally(() => { sending = false; bump(); });
     }
     // The field for the Info style ('thread' input), or null where you can't write.

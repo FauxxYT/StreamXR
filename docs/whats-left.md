@@ -70,7 +70,10 @@ until another headset or two has been tried and the unverified items are cleared
 10. Barebones mode, **experimental** (the maintainer, 2026-10-17: kept out of 1.0 and after the
     full providers, since how well it works depends on each site and first impressions
     matter): any `<video>` on any site on the cinema screen with basic controls (play, seek,
-    volume, format), a generic provider for sites without one. Likely shape: `activeTab` +
+    volume, format), a generic provider for sites without one. It follows **the video you
+    picked** (its in-page Watch in VR button) and never switches by guessing; an ad playing in
+    a separate video over it shows "Ad playing on the page" until yours plays again
+    (`design-choices.md`, "Behavior"). Likely shape: `activeTab` +
     `scripting` (it runs only on a page where you click StreamXR's button; nothing added to
     the install warning), to agree on first. Unprotected video only (DRM: see 11), and videos
     served cross-origin without CORS can't be drawn in WebGL, so many sites will refuse.
@@ -145,10 +148,12 @@ movies are copy-protected, so they can't play in VR yet: `features/video-page.md
 ## After 1.0: being found
 
 - [ ] **Website and search** (`site/`, built 2026-11-09): StreamXR wasn't showing on Google
-  for its own name. Left: turn on Pages (Settings → Pages → Source: GitHub Actions) and
-  publish it with the next merge to `main`; verify it in Google Search Console and submit
-  `sitemap.xml`; set it as the store listing's Official URL; fill in the repository's About
-  box (description, website, topics).
+  for its own name. Done: the site is live at https://fauxxyt.github.io/StreamXR/ and verified
+  in Google Search Console, with `sitemap.xml` submitted and indexing requested (2026-11-09).
+  Left: check in a few days that the site shows on Google and the sitemap reads "Success"
+  (if it still says "Couldn't fetch", resubmit it as `sitemap.xml?v=2`); check that the store
+  listing update (Official URL, homepage, support and privacy links, submitted 2026-11-09)
+  went through. The repository's About box is filled in.
 
 ## Next: from u/TehSuperFruitSnack's Reddit feedback (after 0.88.1)
 
@@ -227,7 +232,7 @@ shown by `src/streamxr/ui/panel.js`). Left for later, most useful first:
   `gpus` proves not enough; run it only when asked (a button in Details), never on its own.
 - [ ] **Screen size, language, signed-in state**: not needed for VR problems; add only if a
   report needs them.
-- [ ] **A logger instead of wrapping the console** (optional cleanup): `diagnostics.js` wraps
+- [x] **A logger instead of wrapping the console** (done in 1.0.9: `log.js`): `diagnostics.js` wraps
   the page's `console.warn` / `console.error` to keep StreamXR's warnings, so DevTools links
   every warning (YouTube's too) to `diagnostics.js`. An `ns.log.warn()` that keeps the copy
   and then calls the real console would keep the links right; it means switching the 67
@@ -249,10 +254,45 @@ desktop Chrome. To do:
   in 0.102.2.
 - [x] **Upload video frames only when a new one arrives** (`requestVideoFrameCallback`): already
   done: `media-source.js` uploads only on a new frame where the browser has it (audit, 2026-10-28).
-- [ ] **A second site: Twitch** (needs the maintainer's OK for its host permission): an
+- [ ] **A second site: Twitch** (its permission decided 2026-11-28: optional, below): an
   ordinary `<video>` with no DRM, chat on the page, mostly flat streams (the cinema screen),
   ads inside the stream (detect the ad overlay to show it in VR). The best test of the
-  shell / provider split (`docs/Future-Plans.md`).
+  shell / provider split (`docs/Future-Plans.md`). Next after 1.0, ahead of barebones mode
+  (the maintainer, 2026-11-10); colors in `design-choices.md` ("Twitch's colors"). First
+  audit of its pages done (signed out, 2026-11-10): [twitch.md](twitch.md), with what's
+  still to audit and the plan for `src/sites/twitch/`.
+  **Permissions: decided** (the maintainer, 2026-11-28; `design-choices.md`, "Turning a site
+  on") **and built in 1.0.60 (to test):** an *optional* host permission
+  (`optional_host_permissions: www.twitch.tv`) plus `scripting`, so an update adds no warning
+  and doesn't disable StreamXR for existing users. Twitch is turned on from the Sites rows in
+  the toolbar popup and the Dashboard (Chrome's own question); `background.js` registers
+  Twitch's scripts (`chrome.scripting.registerContentScripts`, its lists built from the
+  manifest's YouTube ones and `src/sites/twitch/home/site.js`'s `access`, checked identical to
+  the old entries) on grant and removes them on revoke; NEW on the toolbar button after the
+  update (`access.since`: **2.0.0**, change it if the release gets another number). The
+  development-only plain host permission and Twitch's `content_scripts` entries are gone.
+  **Public texts for the Twitch release: written (1.0.62)**: the store listing (summary,
+  description, single purpose, the twitch.tv and `scripting` justifications:
+  `store-listing.md`), PRIVACY.md, the README ("What's new in v2.0.0", a Twitch section,
+  install steps, privacy, known issues, roadmap), the website (`site/index.html`), the
+  manifest's description; the website's Twitch section with six screenshots (1.0.62). **Still for
+  the release:** a Twitch screenshot for the store images (one of `site/images/twitch-*.jpg`, at 1280×800)
+  (the website's link preview is the 2.0 art since 2.0.0, `preview-2-0.jpg`); the version is **2.0.0** (since 2026-11-28; `access.since` expects it); enter
+  the store texts with the upload; then merge `develop` → `main` and tag.
+  Build progress: step 1 (site modules) and step 2 (provider, controls panel, the screens
+  Twitch won't play past, ads, raids, VR buttons) done; a live stream played in the headset
+  (2026-11-10). Step 3 (chat) works in the headset (1.0.13-1.0.17; a raid, deletions and blocked users not seen yet). Step 4 (About, Channel) works (1.0.18-1.0.21). Step 5 (Browse, Search) works (1.0.22-1.0.26, with "load more" and the vertical pages). Step 6: More like this, Following and Settings' Chat tab work (1.0.27-1.0.29); the "X is live" note (1.0.30) waits for a followed channel to go live. Step 7 works: the Points menu (1.0.31; its drops rows not tested yet), the poll, prediction, hype train and goal cards above the chat, folding into pills (1.0.32-1.0.34), the top supporters' line (1.0.35). Then (all work): load more in the Channel panel's Videos
+  and Clips, the extensions line, All tags and tag search (1.0.36-1.0.38); the chat's person
+  button, the red LIVE chip (1.0.39), floating notes and the bonus note, the live viewer count
+  (1.0.40-1.0.44); chat text size, the chat's gear, a card's avatar button (1.0.45, set 1);
+  following another channel from its card (1.0.53-1.0.58, set 4); animated emotes, cheers and
+  GIFs at a capped frame rate (1.0.59, S8; PCVR and the Frame itself, 2026-11-28).
+  Built, waiting on a stream or points to test: redeeming a reward (1.0.50-1.0.52, set 3),
+  voting in a Twitch poll or prediction, the drops rows, the "X is live" note, a raid,
+  deletions, timeouts, a cleared chat, sub-only and blocked users (`known-issues.md`).
+  Left to build (later): rewards that ask for text and Highlight My Message, message effects,
+  the cards' fold animation. Deferred: the screen card (S15), a muted stream during ads (S17).
+  **Next: the permission decision (above), then the release.**
 - [ ] **Jellyfin / Plex** (later; each needs a host permission for the user's own server):
   test first on a real server. WebXR needs HTTPS or localhost (a plain `http://192.168…`
   address blocks VR); Plex's video comes from the server's own address and needs CORS; Plex's

@@ -46,3 +46,25 @@
 /* "More sites coming": plain, greyed text, not a button. */
 .streamxr-pop .streamxr-more { margin: 8px 6px 4px; color: var(--m3-onSurfaceVariant, #c4c4c4); opacity: 0.7; font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .streamxr-pop .streamxr-site { transition: none; } }
+/* A site the user turns on (home-ui.js showAccess()): a "New" chip in its row the first time
+   it's seen, and a line under the row: what turning it on does (off), or Turn off (on). */
+.streamxr-pop .streamxr-site-new {
+  flex: none; padding: 2px 8px; border-radius: 8px;
+  background: var(--m3-brand, #ff0033); color: var(--m3-onBrand, #fff);
+  font: 600 11px Roboto, Arial, sans-serif; letter-spacing: 0.04em; text-transform: uppercase;
+}
+.streamxr-pop .streamxr-site-access {
+  display: flex; align-items: center; gap: 8px; min-height: 28px; margin: 2px 6px 0;
+  color: var(--m3-onSurfaceVariant, #c4c4c4); font-size: 12px;
+}
+.streamxr-pop .streamxr-site-access[hidden] { display: none; }
+.streamxr-pop .streamxr-site-access span { flex: 1; }
+.streamxr-pop .streamxr-site-access span:empty { display: none; }
+.streamxr-pop .streamxr-site-off {
+  margin-left: auto; height: 28px; padding: 0 12px; border: 0; border-radius: 14px; background: none;
+  color: var(--m3-onSurfaceVariant, #c4c4c4); font: 500 12px Roboto, Arial, sans-serif; cursor: pointer;
+}
+.streamxr-pop .streamxr-site-off[hidden] { display: none; }
+.streamxr-pop .streamxr-site-off:hover { background: rgba(255, 255, 255, 0.08); }
+.streamxr-pop .streamxr-site-off:focus-visible { outline: 3px solid var(--m3-brand, #ff0033); outline-offset: 2px; }
+.streamxr-pop .streamxr-site-access + .streamxr-site { margin-top: 6px; }

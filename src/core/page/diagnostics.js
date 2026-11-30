@@ -230,8 +230,8 @@
     timeline.wasFound = found;
   }
 
-  // StreamXR's own recent warnings and errors (its console.warn / console.error lines starting
-  // with "[streamxr]", and uncaught errors from the extension's scripts): the last 10, each
+  // StreamXR's own recent warnings and errors (its ns.log.warn / ns.log.error lines, log.js,
+  // and uncaught errors from the extension's scripts): the last 10, each
   // { after (seconds after load), level, text (cut to 240 characters) }, so a report can show
   // what went wrong without the console. Ids that could name what was watched (video,
   // playlist and channel ids) and every URL's query are replaced with "…" (scrub).
@@ -255,14 +255,8 @@
       if (warnings.length > WARN_MAX) warnings.shift();
     } catch (_) { /* never let the log itself fail */ }
   }
-  for (const level of ['warn', 'error']) {
-    const orig = console[level];
-    if (typeof orig !== 'function') continue;
-    console[level] = function (...args) {
-      if (typeof args[0] === 'string' && args[0].startsWith('[streamxr]')) remember(level, args);
-      return orig.apply(this, args);
-    };
-  }
+  // (StreamXR's own, through log.js: the page's console is never wrapped)
+  if (ns.log) ns.log.listen(remember);
   // (uncaught errors from the extension's own files: their file name, not the page's address)
   const ownFile = f => /^(chrome|moz)-extension:\/\//.test(f || '');
   window.addEventListener('error', e => { if (ownFile(e.filename)) remember('uncaught', [`${e.message} (${String(e.filename).split('/').pop()}:${e.lineno})`]); });

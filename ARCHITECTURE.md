@@ -4,8 +4,8 @@ How StreamXR is built today, for people and AI agents changing the code. Read th
 changing structure. The *why* behind the big decisions is in
 [docs/decisions/](docs/decisions/), what changed when is in [CHANGELOG.md](CHANGELOG.md),
 and the code rules are in [CONTRIBUTING.md](CONTRIBUTING.md). What's been learned about
-YouTube and the hardware, the interface's design choices and the open questions are in
-[docs/](docs/) (youtube.md, hardware.md, design-choices.md, known-issues.md).
+YouTube, Twitch and the hardware, the interface's design choices and the open questions are in
+[docs/](docs/) (youtube.md, twitch.md, hardware.md, design-choices.md, known-issues.md).
 
 StreamXR is a Manifest V3 browser extension that plays a website's own `<video>` in a
 SteamVR headset through WebXR: 360° and VR180 videos as a sphere around you, regular videos
@@ -38,7 +38,8 @@ the Material 3 palettes): the repo folder is the extension.
 site-specific field or check; when a site needs something new, add a generic option (a
 model field, a card flag, a slot, a provider hook) and let the provider fill it.
 
-Supported sites: **YouTube** (`src/sites/youtube/`).
+Supported sites: **YouTube** (`src/sites/youtube/`) and **Twitch** (`src/sites/twitch/`, since
+2.0.0; optional: each user turns it on, "Adding a site" below).
 
 ## Two JavaScript worlds
 
@@ -81,6 +82,7 @@ src/core/                      THE CORE (shell, part 1): the VR interface, site-
   page/                        page world
     math3d.js                  mat4 / vector helpers, head yaw
     pose-smoother.js           steadies the laser's pose against hand tremor (One Euro filter)
+    log.js                     StreamXR's own warnings (ns.log.warn / error; loaded first; the page's console is never wrapped)
     gl-utils.js                shader programs, VAOs, buffers, textures
     storage.js                 remembered settings (streamxr.* in localStorage)
     sites.js                   the site registry: each site registers its provider; current()
@@ -101,11 +103,11 @@ src/core/                      THE CORE (shell, part 1): the VR interface, site-
       symbols.js               Material Symbols icons (Rounded; outlined + filled) as Path2D outlines
       panel-ui.js              the controls panel: layout, drawing, hit testing
       styles/                  the chevron panels' five styles + shared pieces
-        kit.js                 generic card (with viewsText / agoText: a video's stats in the interface language from a site's plain values), images, badge registry, the M3 tabs (drawTabs, headerTabs), the M3 button, the hover ring, regionAt (hit tests; small controls reach out to 56 dp), createStrip (a row that slides sideways when the laser nears its end)
+        kit.js                 generic card (with viewsText / agoText: a video's stats in the interface language from a site's plain values), images, badge registry, the M3 tabs (drawTabs, headerTabs), the M3 button, the hover ring, choiceBars (a poll's or prediction's choices as bars), regionAt (hit tests; small controls reach out to 56 dp), createStrip (a row that slides sideways when the laser nears its end)
         grid.js                tabs, pills, text field, card grid, paging (Catalog + Profile)
         thread.js              a threaded comment list (Info's Comments, Profile's opened post)
         collection.js          a collection page (a playlist opened from its card: picture, details, buttons, rows; Catalog + Profile)
-        chat.js                a live chat list (Info's 'chat' content): rows with inline pictures, cards, a pinned banner
+        chat.js                a live chat list (Info's 'chat' content): rows with inline pictures, cards, a pinned banner, pinned cards above the list (a poll, a goal …)
         info.js / catalog.js / queue.js / profile.js / options.js
       orbiters-ui.js           the side toolbars (upright M3E floating toolbars on the Safe Zone line), the pill (Settings) and the search bar; a side toolbar has a grab bar on its video side (moves its whole side)
       popups-ui.js             the controls panel's floating menus and the dialog (raised in front: Android XR's popup and dialog levels)
@@ -118,6 +120,8 @@ src/core/                      THE CORE (shell, part 1): the VR interface, site-
       keyboard-options.js      the Keyboard settings tab: style and language (or yours), and the layout keyboard.js draws
       language-options.js      the Language settings tab: the interface language (or the browser's)
       hover-card-ui.js         floating card (Previous / Next hover in a list)
+      note-ui.js               floating note above the controls panel (a site's state.notes, e.g. "X is live")
+      anim-images.js           animated pictures (GIF / WebP) decoded into frames for the panels (a chat's emotes)
       keyboard.js              the in-VR keyboard: keys (layout from keyboard-options.js), Shift, symbols, grab bar
       panel-pass.js            draws a panel in the world; the glass: the video behind it, blurred (from the renderer's backdrop())
       laser-pass.js            draws laser beams + hit dot
@@ -153,7 +157,7 @@ src/streamxr/                  STREAMXR (shell, part 2): the video player on the
     home.html, .js, .css       StreamXR Home: the first-run welcome, the headset, Quick troubleshooting, the sites
     home-ui.js, .css           what Home and the toolbar popup share: the status line, the sites' rows, troubleshooting
     action-popup.html, .js, .css   the toolbar popup: headset status, Open StreamXR Home, the sites, Quick troubleshooting
-    background.js              opens Home once on install (with its welcome); opens sites for Home and the popup, remembering when VR is meant; finds the tab in VR (vr-presence.js, or the Dashboard) and ends VR there
+    background.js              loads the scripts of sites the user turned on (chrome.scripting, from their home/site.js `access` and manifest.json's lists) and shows NEW after the update that brought one; opens Home once on install (with its welcome); opens sites for Home and the popup, remembering when VR is meant; finds the tab in VR (vr-presence.js, or the Dashboard) and ends VR there
     home-provider.js           Home's side of the VR shell for Test VR: no video, StreamXR's logo, a "Your setup" panel
 src/sites/youtube/             YOUTUBE
   page/
@@ -187,6 +191,44 @@ src/sites/youtube/             YOUTUBE
     main.js                    isolated-world entry: keeps the button in the page
   home/
     site.js                    YouTube's entry on StreamXR Home and the toolbar popup (name, address, color)
+src/sites/home-sites.js        the sites' Home entries for background.js (importScripts; keep in step with home.html, action-popup.html)
+src/sites/twitch/              TWITCH (since 2.0.0, docs/twitch.md; turned on by each user: an optional host
+                               permission; its scripts are listed in home/site.js, not manifest.json)
+  page/
+    twitch-data.js             plumbing: GraphQL (StreamXR's own queries, the page's saved ones),
+                               what the page fetched, live-update topics, picture URLs
+    twitch-player.js           the player core (Amazon IVS): playback, quality, speed, volume,
+                               latency, its events, the ad on screen
+    twitch-page.js             which page, in-page navigation, Twitch's own buttons (Follow,
+                               the bonus chest, Start Watching)
+    twitch-chat.js             live chat over IRC (read, send, reply), its messages, history,
+                               badges, emotes, cheers, blocked users, a VOD's chat replay
+    twitch-browse.js           featured, live channels, categories and tags, search, Following
+    twitch-channel.js          a channel, its videos / clips / schedule, a VOD (and its seek
+                               previews), a clip, goals, the poll, Stream Together, your points,
+                               streaks and drops
+    provider/                  the provider: the middle layer to the shell
+      provider.js              what's playing (live, VOD, a clip as its VOD), the controls panel,
+                               the screens Twitch won't play past (warning, restriction, offline),
+                               ads, raids; registers Twitch in core/page/sites.js
+      about.js                 the About panel: the stream / video, its chapters, the channel (Stream Together tiles)
+      channel.js               the Channel panel: header, Follow, Home / Videos / Clips / Schedule / About
+      recs.js                  More like this: viewers also watch, more in the category, more from the channel
+      following.js             Following (signed in): live, videos, categories, channels, notifications
+      browse.js                the Browse panel: categories (box art, tag pills), live channels, a category (sort, language)
+      search.js                the search bar's suggestions and its results (channels, categories, videos)
+      chat.js                  the Chat panel: live chat (socket, history, cards, deletions, pinned) and VOD replay
+      panels.js                Twitch's panels (About, Channel, Chat, Browse, Search, Settings; more in step 6)
+      settings.js              Settings: Twitch's Playback tab (Low latency) + the shell's tabs
+      badges.js                the partner badge beside a channel's name
+      strings-en.js            the words of Twitch's panels (keys 'tw.*')
+  ui/                          isolated world, on Twitch's page
+    site.js                    the site's name and color for the popup
+    buttons.js                 the VR buttons in the player's controls and the top bar
+    button.css                 their look
+    main.js                    isolated-world entry: keeps the buttons on the page
+  home/
+    site.js                    Twitch's entry on StreamXR Home, the toolbar popup and background.js, with `access` (its optional permission and its script lists)
 icons/                         the extension's icons, 16-128 px (tools/icons/make-icons.html)
 skip-helper/                   SEPARATE optional extension: presses YouTube's Skip ad button
 site/                          NOT the extension: StreamXR's website (https://fauxxyt.github.io/StreamXR/),
@@ -264,8 +306,11 @@ is the source of truth. In short:
   - `ad()` (optional): the ad playing now, or null.
   - `site`: `{ name, panels (the registry), onControl(id, panel) }`.
 - Optional features simply aren't provided: ads, live streams, the storyboard preview,
-  chapters, a queue, action buttons. Quality, speed and volume are not optional yet (the
-  controls panel always shows those buttons).
+  chapters, a queue, action buttons, and the actions behind them (only `toggle` is required;
+  a missing action's control does nothing). The controls panel always shows Quality, Speed
+  and Volume, but greys out what the site can't offer now (`vr-panel.js` `off`): Quality or
+  Volume when its state is `null`, Speed when `speeds` holds one rate or none, and -10 s /
+  +10 s on a live stream without DVR (the stick then doesn't seek either: `xr-session.js`).
 
 **`nowPlaying`** is what the controls panel draws under the title (`panel-ui.js` documents
 it): `info` (coloured pieces on one line, e.g. views · date, then the playlist),
@@ -325,7 +370,9 @@ are hidden.
   `'p:<panel>|<control>'` and its items `'pi:<index>'` (`panelMenu`). `host.panel(id)` is another
   panel's controller (the You panel opens a channel in the Channel panel with it).
 - Typing: a panel with a text field calls `host.typeInto(true)` to get the keys (and
-  `false` to give them back). One panel types at a time: when another asks, the one that had
+  `false` to give them back); `opts.emojis` hands the keyboard the panel's own emojis, and
+  `opts.page: 'emoji'` opens it on its emoji page (a chat field's 😀 button, the Info
+  style's `input.emojiButton`). One panel types at a time: when another asks, the one that had
   the keys is sent `Escape` (as for a click on nothing) and should stop typing. While it's shown, each key reaches its controller as
   `{ type: 'key', value }`: a character (or an emoji, or a panel emoji's `text`, from the
   keyboard's 😀 pages), `Backspace`, `Enter` or `Escape`. The keys come
@@ -350,7 +397,7 @@ control's id there is `<panel id>|<style id>`.
 | Style | YouTube panel | Draws |
 |---|---|---|
 | **Info** (`info.js`) | Description, Comments, Live chat | header tabs; each tab one content kind: `text` (rich text, links), `paged` (rows in two columns: chapters), `rows` (scrolling, current row followed: transcript), `thread` (pills, count, rows with children and "show more", optionally a message field under them: comments), `chat` (chat.js: a pinned banner, messages with inline pictures and coloured cards, following the newest or paused with a "jump to newest" button; optionally a message field with Send, reaction buttons and a Support button, an XP pill and a ranked Top fans list: live chat), `message` (optional loading indicator) |
-| **Catalog** (`catalog.js`) | Explore, You, Search | title, source tabs, filter pills (tabs and left-aligned pills slide when they don't fit: kit.js createStrip) or a note or a text field with its button (and a suggestions list dropping down from it), card grid (16:9, square or tall 9:16: `shape`), paging, or a `collection` page under a back button (collection.js: an opened playlist, scrolling); trims its height to its cards |
+| **Catalog** (`catalog.js`) | Explore, You, Search | title, source tabs, filter pills (tabs and left-aligned pills slide when they don't fit: kit.js createStrip) with optional dropdown chips at the row's right end (`choices`: a sort, a language; their menus open under them: `rectOf`) or a note or a text field with its button (and a suggestions list dropping down from it), card grid (16:9, square, tall 9:16 or portrait 3:4: `shape`), paging, or a `collection` page under a back button (collection.js: an opened playlist, scrolling); trims its height to its cards |
 | **Queue** (`queue.js`) | Up Next | title or tabs, paging in the header, 3 x 2 cards (or tall 9:16 ones: `shape: 'tall'`, Shorts), a "current" card, or a `collection` page (collection.js: the playing playlist, or one opened from a card under a back button; scrolling) |
 | **Profile** (`profile.js`) | Channel | banner, picture, name + badge, stats line, one action button (looks: primary / secondary / danger / busy) and an optional round icon button beside it (the bell), tabs (shrinking to fit beside the pills), pills, a search button (searching: a back button and a text field in place of the tabs), card grid, paging, or one featured card, or a scrolling body: a text `page` (paragraphs, then label / value facts), a `tiers` page (plans or levels to join: title, price, button, items with small pictures, a note), a `feed` of posts (picture, author, text, pictures, a card, a poll with result bars, buttons with icons and counts), or one opened `post` with a back button and its comments (thread.js), or a `collection` page with a back button (collection.js) |
 | **Options** (`options.js`) | Settings | tabs (with icons); up to 3 rows (name with its hint under it; at the right: a switch, a slider with a Default button and end captions, a ‹ value › stepper, or a button; faded) or a 4 x 4 choice grid with "More" paging |
@@ -466,7 +513,13 @@ and document it in the style's header.
    `main.js` (keeps the button in the page).
 4. `manifest.json`: the host in `host_permissions`, and a pair of `content_scripts` entries
    for it (copy YouTube's pair: core files, then StreamXR's, then the site's, then
-   `src/streamxr/page/main.js` last).
+   `src/streamxr/page/main.js` last). A new site normally ships **optional** instead
+   (docs/design-choices.md, "Turning a site on"; an update that adds a plain host
+   permission turns StreamXR off for every user until they accept it): its host goes in
+   `optional_host_permissions`, and its scripts in its `home/site.js` entry's `access` (its
+   files only, one list per slot YouTube's files take in manifest.json's two lists:
+   background.js builds the full lists from those and registers them while it's granted).
+   Add the entry to `src/sites/home-sites.js`, `home.html` and `action-popup.html`.
 5. Never change the shell for one site: add a generic option, slot or provider hook.
 
 ## Gotchas

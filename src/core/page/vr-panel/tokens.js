@@ -18,7 +18,8 @@
 //                                 ('tonalSpot' default, 'fidelity' ...), swap: [[roleA,
 //                                 roleB], ...] (roles that trade colours), palette: { M3
 //                                 role: '#rrggbb' } (optional: roles set by hand, last),
-//                                 onAccent: the colour on `accent` (default white) }
+//                                 onAccent: the colour on `accent` (default white), live /
+//                                 onLive: the LIVE chip's colours (default accent / onAccent) }
 //   ns.vrTokens.m3.<role>         the Material 3 palette (see below), plus brand / onBrand
 //                                 (the site's exact accent) and hoverRing; m3Alpha(role, a)
 //   ns.vrTokens.scheme(seed, variant)  a whole M3 dark palette from one colour (e.g. for
@@ -83,9 +84,10 @@
   const M3_ROLES = Object.keys(m3);            // the roles a scheme fills (the rest below are ours)
   // Our own roles beside M3's: `brand` / `onBrand`, the site's exact brand colour (theme.accent)
   // and the colour on it, for its signature components (e.g. YouTube's red seek bar);
-  // `hoverRing`, the outline round whatever a laser points at (it must never look like an
+  // `live` / `onLive`, the LIVE chip's colour and the colour on it (theme.live / onLive;
+  // default the brand colour); `hoverRing`, the outline round whatever a laser points at (it must never look like an
   // accent).
-  Object.assign(m3, { brand: '#cfbdfe', onBrand: '#36275d', hoverRing: '#FFFFFF' });
+  Object.assign(m3, { brand: '#cfbdfe', onBrand: '#36275d', live: '#cfbdfe', onLive: '#36275d', hoverRing: '#FFFFFF' });
 
   // The scheme variants a theme can ask for (theme.scheme; M3's names). Tonal Spot is M3's
   // default; Fidelity keeps containers closer to the seed colour.
@@ -98,7 +100,7 @@
   // for every M3 role, or null if the library isn't loaded. About 0.4 ms each.
   function scheme(seed, variant = 'tonalSpot') {
     const mc = ns.materialColor;
-    if (!mc) { console.warn('[streamxr] Material Color Utilities missing: keeping the default palette'); return null; }
+    if (!mc) { ns.log.warn('[streamxr] Material Color Utilities missing: keeping the default palette'); return null; }
     const Cls = mc[VARIANTS[variant] || VARIANTS.tonalSpot];
     const s = new Cls(mc.Hct.fromInt(mc.argbFromHex(seed)), true, 0);
     const out = {};
@@ -160,7 +162,7 @@
     if (!spec || spec[0] === '#' || spec.startsWith('rgb')) return spec;
     let [role, a] = spec.split('/');
     if (!color[role]) {
-      if (!warned.has(role)) { warned.add(role); console.warn(`[streamxr] no colour role "${role}"`); }
+      if (!warned.has(role)) { warned.add(role); ns.log.warn(`[streamxr] no colour role "${role}"`); }
       role = 'onSurfaceVariant';
     }
     return a != null ? alpha(role, a) : color[role];
@@ -189,6 +191,8 @@
     for (const [role, value] of Object.entries(t.palette || {})) if (M3_ROLES.includes(role) && HEX.test(value)) m3[role] = value;
     m3.brand = HEX.test(t.accent || '') ? t.accent : m3.primary;
     m3.onBrand = HEX.test(t.onAccent || '') ? t.onAccent : HEX.test(t.accent || '') ? '#FFFFFF' : m3.onPrimary;
+    m3.live = HEX.test(t.live || '') ? t.live : m3.brand;
+    m3.onLive = HEX.test(t.live || '') ? (HEX.test(t.onLive || '') ? t.onLive : '#FFFFFF') : m3.onBrand;
   }
 
   ns.vrTokens = { color, alpha, resolve, apply, glass, panelFill, m3, m3Alpha, scheme, type, font, shape };

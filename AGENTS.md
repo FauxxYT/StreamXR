@@ -5,7 +5,7 @@ goals, rules and map; what has been learned lives in `docs/` (see the end).
 
 **StreamXR** is a browser extension (Manifest V3) that plays streaming video in a VR headset
 through **WebXR**: from desktop Chrome with SteamVR, or in the Steam Frame's own Chromium,
-built and tested on the **Valve Steam Frame**. Supported site: **YouTube**. It draws the
+built and tested on the **Valve Steam Frame**. Supported sites: **YouTube**, and **Twitch** (since 2.0.0, optional: each user turns it on). It draws the
 site's own `<video>` element: 360° / VR180 around you, regular videos on a cinema screen. No
 libraries (one vendored exception: Google's Material Color Utilities in `third_party/`), no
 build step: load the folder unpacked to develop. Users install it from the
@@ -57,8 +57,8 @@ for the code rules.
 - Code kept **modular** so it can target both **Chromium and Firefox**. Desktop Firefox has
   no WebXR today, so Firefox support is future work; keep browser-specific code isolated
   (today: `src/sites/youtube/ui/skip-helper.js` and the `skip-helper/` extension).
-- **Free and open source, forever.** Keep permissions minimal (today: only the youtube.com
-  host permission, no `permissions` at all). Forking is fine (MIT). Contributions go
+- **Free and open source, forever.** Keep permissions minimal (today: the youtube.com host
+  permission, `scripting`, and twitch.tv as an optional one each user turns on). Forking is fine (MIT). Contributions go
   through `CONTRIBUTING.md` and the issue forms in `.github/`; **pull requests are paused
   for now** (issues only). The README's "Adding a headset" section is the map for other
   hardware. Keep CONTRIBUTING.md, ARCHITECTURE.md, this file and the README in sync when the
@@ -99,7 +99,7 @@ for the code rules.
   controllers in a Headset / controller compatibility issue (per-controller model selection
   still has to be built).
 - Feature backlogs live in `docs/features/` (`video-page.md`, `home-page.md`,
-  `subscriptions-page.md`, `channel-page.md`), ordered from least to most work. Tick items
+  `subscriptions-page.md`, `channel-page.md`; Twitch's: `twitch-chat.md`, `twitch-about-channel.md`, `twitch-browse-search.md`, `twitch-more-following.md`), ordered from least to most work. Tick items
   off there when they ship in VR. Items set aside move to the page's "Deferred" section with
   the reason (they come back on demand). The overall list of what's open is
   [docs/whats-left.md](docs/whats-left.md).
@@ -110,7 +110,7 @@ for the code rules.
   `src/streamxr/` (the video player: session, media source, renderers, formats, captions,
   popup, `main.js`). The shell never names a site. YouTube: `src/sites/youtube/` (page/ with
   the youtube-*.js files and provider/, which registers it in `sites.js`; ui/ with the VR
-  buttons). Namespace `globalThis.__streamxr`, logs `[streamxr]`, events and CSS classes
+  buttons). Namespace `globalThis.__streamxr`, logs `[streamxr]` (through `ns.log.warn` / `ns.log.error`, log.js; never wrap the page's console), events and CSS classes
   `streamxr-*`, storage `streamxr.*` (storage.js moves old `streamvr.*` / `ytvr.*` values over).
 - No ES modules: each file is a plain script that adds to `globalThis.__streamxr`, and
   `manifest.json` holds the load order.
@@ -136,6 +136,8 @@ for the code rules.
   identities, Subscribe / Like, formats and VR180 detection, ads and the Skip Helper, live
   streams, long playlists, comments / description / transcript, captions, audio tracks.
   Add new YouTube findings there.
+- [docs/twitch.md](docs/twitch.md): Twitch's pages, GraphQL data, player, chat and tags (the
+  audit, and how the Twitch site layer is built, since 2.0.0). Add new Twitch findings there.
 - [docs/hardware.md](docs/hardware.md): the Steam Frame and its controllers in Chrome.
 - [docs/design-choices.md](docs/design-choices.md): the decisions about placement, sizes,
   colors and behavior. Don't change these without asking; add new ones when they're made.

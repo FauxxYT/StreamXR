@@ -36,6 +36,10 @@ changes: tick off what's done, and add anything new that BrowseXR would need or 
   Known exceptions, left as they are: the controls panel lives in the core (item 3 below),
   and the Dashboard's pages (`home.html`, `action-popup.html`) list each site's `home/site.js`
   by path, as `manifest.json` does (a new site adds a line there).
+- **1.0.7: a second site** (Twitch, development only: docs/twitch.md): its provider registers
+  in `sites.js` and its Dashboard entry in `home/sites.js` with no change to `src/core/` or
+  `src/streamxr/` beyond the generic options built for it first (S1-S14, proven on YouTube).
+  Its page world loads the same core and StreamXR files as YouTube's, with its own site files.
 
 ## Planned: StreamXR Home (a 1.0 item, 2026-10-28)
 
